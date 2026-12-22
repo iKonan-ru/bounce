@@ -5638,7 +5638,10 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
           { encoding: 'utf8', input }
         );
       runPb(['migrate', 'up']);
-      runPb(['migrate', 'down', '1'], 'y\n');
+      const rollbackCount = readdirSync(MIGRATIONS_DIR).filter(
+        (file) => file.endsWith('.js') && file >= '1793602000_project_tasks.js'
+      ).length;
+      runPb(['migrate', 'down', String(rollbackCount)], 'y\n');
       const idsPath = join(dataDir, 'ids.json');
       const dumpPath = join(dataDir, 'dump.json');
       runPb(['test-task-seed', idsPath]);
@@ -5670,7 +5673,9 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
         expect(note.visibility).toBe(note.text);
         expect(note.other_stage).toBe(note.text === 'project' ? '' : ids.stage);
       }
-      expect(() => runPb(['migrate', 'down', '1'], 'y\n')).toThrow();
+      expect(() =>
+        runPb(['migrate', 'down', String(rollbackCount)], 'y\n')
+      ).toThrow();
     });
 
     it('перенос зависимых видеопубликаций сохраняет даты, часовые пояса и записи', () => {

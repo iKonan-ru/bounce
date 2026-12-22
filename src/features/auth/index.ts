@@ -3,8 +3,8 @@ export {
   enableTotp,
   login,
   logout,
-  refreshAuth,
   resetUserTotp,
+  startSessionRefresh,
   startTotpSetup,
 } from './api/auth';
 

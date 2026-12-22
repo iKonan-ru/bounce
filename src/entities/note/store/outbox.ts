@@ -265,7 +265,7 @@ export async function flushOutbox(client: QueryClient): Promise<void> {
   }
 }
 
-/** После refreshAuth (ready): с закрытой сессией первый проход только пометил бы черновики отклонёнными */
+/** После продления сессии (ready): с закрытой сессией первый проход только пометил бы черновики отклонёнными */
 export function startOutbox(
   client: QueryClient,
   ready: Promise<unknown>

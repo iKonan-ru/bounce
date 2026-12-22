@@ -7,9 +7,17 @@ import {
   clearTextDrafts,
   checkHasStringField,
 } from '@/shared/utils';
-import { AUTH_ERROR_CODES, SESSION_REJECTED_STATUSES } from '../constants/auth';
+import {
+  AUTH_ERROR_CODES,
+  SESSION_CHECK_INTERVAL_MS,
+  SESSION_REFRESH_INTERVAL_MS,
+  SESSION_REJECTED_STATUSES,
+} from '../constants/auth';
 import type { AuthErrorCode, TotpSetup } from '../types/auth';
 import { LoginResult } from '../types/auth';
+
+/** Когда сессия продлена в последний раз, мс; 0 - ещё не продлевалась */
+let lastRefreshedAt = 0;
 
 /** Код отказа из ответа хуков; другая ошибка - undefined */
 function getAuthErrorCode(error: unknown): AuthErrorCode | undefined {
@@ -83,23 +91,47 @@ function checkIsSessionRejected(error: unknown): boolean {
 }
 
 /**
- * При запуске: продлить токен и перечитать запись. Отозванный или истёкший токен - на вход
+ * Продлить токен и перечитать запись. Отозванный или истёкший токен - на вход
  *
  * Без сети, при сбое сервера (5xx) или прокси (502 во время выкладки) сессия остаётся: выход
  * стёр бы данные, сохранённые на устройстве для работы без сети
  */
-export async function refreshAuth(): Promise<void> {
+async function refreshAuth(): Promise<void> {
   if (!pb.authStore.isValid) {
     return;
   }
 
   try {
     await pb.collection(Collections.Users).authRefresh();
+    lastRefreshedAt = Date.now();
   } catch (error) {
     if (checkIsSessionRejected(error)) {
       dropSession();
     }
   }
+}
+
+/**
+ * Продлить сессию сразу, а потом раз в сутки, пока приложение открыто
+ *
+ * На телефоне оно живёт днями без перезагрузки, а таймеры в фоне стоят, поэтому срок проверяется и
+ * при возвращении к нему. Неудачное продление повторяется при следующей проверке. Возвращает
+ * первое продление
+ */
+export function startSessionRefresh(): Promise<void> {
+  const refreshIfStale = (): void => {
+    if (Date.now() - lastRefreshedAt >= SESSION_REFRESH_INTERVAL_MS) {
+      void refreshAuth();
+    }
+  };
+  setInterval(refreshIfStale, SESSION_CHECK_INTERVAL_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      refreshIfStale();
+    }
+  });
+
+  return refreshAuth();
 }
 
 /** Получить новый ключ 2FA для подключения */

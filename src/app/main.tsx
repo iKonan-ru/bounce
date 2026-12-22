@@ -3,7 +3,7 @@ import { ClientResponseError } from 'pocketbase';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { dropForeignDrafts, flushOutbox, startOutbox } from '@/entities/note';
-import { dropSession, refreshAuth } from '@/features/auth';
+import { dropSession, startSessionRefresh } from '@/features/auth';
 import { startOfflineSync } from '@/features/offline-sync';
 import { initTheme } from '@/features/theme';
 import {
@@ -141,7 +141,7 @@ pb.authStore.onChange((token, record): void => {
   void dropForeignDrafts(userId).then(() => flushOutbox(queryClient));
 });
 
-startOutbox(queryClient, refreshAuth());
+startOutbox(queryClient, startSessionRefresh());
 
 startOfflineSync(queryClient);
 

@@ -1,3 +1,4 @@
+import { DAY_MS, MINUTE_MS } from '@/shared/constants';
 import type { AuthErrorCode } from '../types/auth';
 import { LoginResult } from '../types/auth';
 
@@ -12,3 +13,9 @@ export const AUTH_ERROR_CODES: readonly AuthErrorCode[] = [
 export const SESSION_REJECTED_STATUSES: ReadonlySet<number> = new Set([
   401, 403,
 ]);
+
+/** Открытое приложение продлевает сессию не чаще раза в сутки */
+export const SESSION_REFRESH_INTERVAL_MS = DAY_MS;
+
+/** Как часто открытое приложение проверяет, не пора ли продлить сессию */
+export const SESSION_CHECK_INTERVAL_MS = 60 * MINUTE_MS;
