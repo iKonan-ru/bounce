@@ -12,3 +12,6 @@ export const GROUP_ROWS = cn(
   GROUP,
   'divide-y divide-border/70 dark:divide-border/50'
 );
+
+/** Разделитель сведений в строке: точка посередине */
+export const FACTS_SEPARATOR = ' \u00B7 ';

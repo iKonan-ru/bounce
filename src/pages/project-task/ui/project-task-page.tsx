@@ -6,6 +6,7 @@ import { AddRow } from '@/features/mentions';
 import { GROUP_ROWS } from '@/shared/constants';
 import {
   PageHeader,
+  HeaderStatus,
   Section,
   Columns,
   Loading,
@@ -94,6 +95,15 @@ export function ProjectTaskPage(): ReactNode {
     </Section>
   );
 
+  const status = (
+    <HeaderStatus
+      label="Статус задачи"
+      value={state.shownStatus ?? state.task.status}
+      options={TASK_STATUS_OPTIONS}
+      isBusy={state.isSaving}
+      onChange={canEdit ? state.onStatusChange : undefined}
+    />
+  );
   const edit = canEdit
     ? {
         link: {
@@ -110,11 +120,7 @@ export function ProjectTaskPage(): ReactNode {
         crumbs={state.crumbs}
         title={state.task.title}
         edit={edit}
-        meta={
-          TASK_STATUS_OPTIONS.find(
-            (option) => option.value === state.task?.status
-          )?.label
-        }
+        meta={status}
       />
       <Columns main={main} side={side} />
     </>

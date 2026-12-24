@@ -49,6 +49,7 @@ export function useReleaseSection({
   const fileUrl = useFileUrl();
   const coverInputRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
+  const [isReturning, setIsReturning] = useState(false);
   const status = getSongStatus(song);
   const isOnLabel = status === SongStatus.sent;
   const isReleased = status === SongStatus.released;
@@ -142,6 +143,14 @@ export function useReleaseSection({
     save.mutate({ status: SongStatus.done });
   };
 
+  const onReturnClick = (): void => {
+    setIsReturning(true);
+  };
+  const onReturnConfirm = (): void => {
+    setIsReturning(false);
+    save.mutate({ status: SongStatus.active });
+  };
+
   let releaseDateLabel = 'Не выбрана';
 
   if (song.target_release) {
@@ -213,5 +222,9 @@ export function useReleaseSection({
     onBandlinkSave,
     onSendClick,
     onCancelSendClick,
+    isReturning,
+    setIsReturning,
+    onReturnClick,
+    onReturnConfirm,
   };
 }

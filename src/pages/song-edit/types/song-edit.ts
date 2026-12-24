@@ -1,10 +1,10 @@
 import type { RefObject, ChangeEvent } from 'react';
-import type { Song, SongStatus } from '@/entities/song';
+import type { Song } from '@/entities/song';
 import type { Crumb, ImageViewerGallery } from '@/shared/types';
 
 /** Правка полей песни из формы */
 export interface SongPatch extends Partial<
-  Pick<Song, 'status' | 'bpm' | 'key' | 'target_release'>
+  Pick<Song, 'bpm' | 'key' | 'target_release'>
 > {}
 
 /** Правка обложек песни: поля записи и их значения */
@@ -29,14 +29,6 @@ export interface UseSongEditPageResult {
   onTitleSave: (title: string) => void;
 }
 
-/** Пропсы пункта выбора статуса */
-export interface StatusMenuItemProps {
-  status: SongStatus;
-  /** Статус, сохранённый в записи песни */
-  currentStatus: SongStatus;
-  onStatusSelect: (status: SongStatus) => void;
-}
-
 /** Пропсы формы песни */
 export interface SongFormProps {
   song: Song;
@@ -44,7 +36,6 @@ export interface SongFormProps {
 
 /** Действия формы песни */
 export interface UseSongFormResult {
-  onStatusSelect: (status: SongStatus) => void;
   onBpmSave: (value: string) => void;
   onKeyChange: (key: string) => void;
 }

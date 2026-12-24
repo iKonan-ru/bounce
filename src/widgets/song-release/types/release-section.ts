@@ -52,6 +52,11 @@ export interface UseReleaseSectionResult {
   onBandlinkSave: (bandlink: string) => void;
   onSendClick: () => void;
   onCancelSendClick: () => void;
+  /** Открыто подтверждение: вернуть выпущенную песню в работу */
+  isReturning: boolean;
+  setIsReturning: (isReturning: boolean) => void;
+  onReturnClick: () => void;
+  onReturnConfirm: () => void;
 }
 
 /** Пропсы финальной версии трека */

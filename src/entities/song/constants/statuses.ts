@@ -42,3 +42,14 @@ export const MANUAL_SONG_STATUSES: SongStatus[] = [
   SongStatus.paused,
   SongStatus.done,
 ];
+
+/** Все статусы песни с подписями */
+export const SONG_STATUS_OPTIONS = SONG_STATUSES.map((status) => ({
+  value: status,
+  label: SONG_STATUS_LABEL[status],
+}));
+
+/** Статусы, которые выбирают руками, с подписями */
+export const MANUAL_SONG_STATUS_OPTIONS = SONG_STATUS_OPTIONS.filter((option) =>
+  MANUAL_SONG_STATUSES.includes(option.value)
+);

@@ -8,7 +8,7 @@ import {
 } from '@/entities/project';
 import { songsQuery } from '@/entities/song';
 import { reorderVideoStages, videoQuery } from '@/entities/video';
-import type { VideoPatch } from '@/entities/video';
+import type { Video, VideoPatch } from '@/entities/video';
 import {
   pb,
   getCollection,
@@ -55,6 +55,8 @@ export function useVideoPage(projectId: string, videoId: string) {
   const onSave = async (patch: VideoPatch): Promise<void> => {
     await save.mutateAsync(patch);
   };
+  const onStatusChange = (status: Video['status']): void =>
+    save.mutate({ status });
   const add = useMutation({
     mutationFn: (title: string) =>
       getCollection(pb, Collections.VideoStages).create({
@@ -124,6 +126,9 @@ export function useVideoPage(projectId: string, videoId: string) {
     isConfirming,
     setIsConfirming,
     isSaving: save.isPending,
+    // выбранный статус виден сразу, не дожидаясь сервера
+    shownStatus: save.isPending ? save.variables.status : undefined,
+    onStatusChange,
     isRemoving: remove.isPending,
     isAdding: add.isPending,
     isApplying: apply.isPending,

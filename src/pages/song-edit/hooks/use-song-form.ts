@@ -1,5 +1,5 @@
 import { toast } from 'sonner';
-import type { Song, SongStatus } from '@/entities/song';
+import type { Song } from '@/entities/song';
 import { getCollection, pb, Collections, queryKeys } from '@/shared/api';
 import { SAVE_FAILED } from '@/shared/constants';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
@@ -18,10 +18,6 @@ export function useSongForm(song: Song): UseSongFormResult {
     },
   });
 
-  const onStatusSelect = (status: SongStatus): void => {
-    save.mutate({ status });
-  };
-
   const onBpmSave = (value: string): void => {
     if (!value) {
       save.mutate({ bpm: 0 });
@@ -36,5 +32,5 @@ export function useSongForm(song: Song): UseSongFormResult {
     save.mutate({ key });
   };
 
-  return { onStatusSelect, onBpmSave, onKeyChange };
+  return { onBpmSave, onKeyChange };
 }

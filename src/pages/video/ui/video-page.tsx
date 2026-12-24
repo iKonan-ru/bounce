@@ -8,6 +8,7 @@ import { AddRow } from '@/features/mentions';
 import { GROUP_ROWS } from '@/shared/constants';
 import {
   PageHeader,
+  HeaderStatus,
   Section,
   Columns,
   Button,
@@ -77,12 +78,16 @@ export function VideoPage(): ReactNode {
         label: 'Настройки видео',
       }
     : undefined;
-  const facts = [
-    VIDEO_STATUS_OPTIONS.find((option) => option.value === video.status)?.label,
-    video.aspect,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const status = (
+    <HeaderStatus
+      label="Статус видео"
+      value={state.shownStatus ?? video.status}
+      options={VIDEO_STATUS_OPTIONS}
+      facts={video.aspect ? [video.aspect] : []}
+      isBusy={state.isSaving}
+      onChange={canEdit ? state.onStatusChange : undefined}
+    />
+  );
   const progress = getSongProgress(stages);
   const linkedSong = video.song && (
     <Button
@@ -210,7 +215,7 @@ export function VideoPage(): ReactNode {
         title={video.title}
         media={media}
         edit={headerEdit}
-        meta={facts}
+        meta={status}
         below={linkedSong}
       />
       <Columns main={main} side={side} />

@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import type { ChangeEvent, ReactNode } from 'react';
-import { VIDEO_STATUS_OPTIONS, VIDEO_ASPECT_OPTIONS } from '@/entities/video';
+import { VIDEO_ASPECT_OPTIONS } from '@/entities/video';
 import { GROUP_ROWS } from '@/shared/constants';
 import {
   Section,
@@ -21,15 +21,6 @@ export function VideoEditor(props: VideoEditorProps): ReactNode {
     <form onSubmit={state.onSubmit} className="flex flex-col gap-8">
       <Section title="Видео">
         <div className={GROUP_ROWS}>
-          <PropRow label="Статус">
-            <MenuSelect
-              label="Статус видео"
-              value={state.status}
-              options={VIDEO_STATUS_OPTIONS}
-              onChange={state.onStatusChange}
-              disabled={props.isSaving}
-            />
-          </PropRow>
           <PropRow label="Кадр">
             <MenuSelect
               label="Формат кадра"

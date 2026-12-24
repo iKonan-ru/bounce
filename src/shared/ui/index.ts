@@ -34,6 +34,8 @@ export { Loading } from './loading';
 
 export { Logo } from './logo';
 
+export { HeaderStatus } from './header-status';
+
 export { MenuSelect } from './menu-select';
 
 export { NotFoundScreen } from './not-found-screen';

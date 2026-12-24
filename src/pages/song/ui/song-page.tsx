@@ -2,28 +2,35 @@ import { FileText, ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Song } from '@/entities/song';
 import {
-  SONG_STATUS_LABEL,
+  SONG_STATUS_OPTIONS,
+  MANUAL_SONG_STATUS_OPTIONS,
   getSongStatus,
   getOrderedStages,
   SongCover,
   SongCoverSize,
 } from '@/entities/song';
 import type { PageHeaderEdit } from '@/shared/types';
-import { Button, Loading, Section, PageHeader, Columns } from '@/shared/ui';
+import {
+  Button,
+  HeaderStatus,
+  Loading,
+  Section,
+  PageHeader,
+  Columns,
+} from '@/shared/ui';
 import { getDateLabel, getSafeUrl, cn } from '@/shared/utils';
 import { NotesFeed } from '@/widgets/notes';
 import { SongPosts } from '@/widgets/posts';
 import { ReleaseSection } from '@/widgets/song-release';
 import { Link } from '@tanstack/react-router';
-import { FACTS_SEPARATOR } from '../constants/song';
 import { useSongPage } from '../hooks/use-song-page';
 import type { SongLinksProps } from '../types/song';
 import { RelatedVideos } from './related-videos';
 import { StagesSection } from './stages-section';
 
-/** Сведения о песне под заголовком: статус, темп, тональность и дата релиза */
+/** Сведения о песне после статуса: темп, тональность и дата релиза */
 function getSongFacts(song: Song): string[] {
-  const facts = [SONG_STATUS_LABEL[getSongStatus(song)]];
+  const facts: string[] = [];
 
   if (song.bpm) {
     facts.push(`${song.bpm} BPM`);
@@ -122,6 +129,8 @@ export function SongPage(): ReactNode {
     notesScope,
     onCoverPick,
     coverPending,
+    isStatusSaving,
+    onStatusChange,
   } = useSongPage();
 
   if (isPending) {
@@ -134,10 +143,21 @@ export function SongPage(): ReactNode {
 
   // только http(s): адрес приходит из записи, а не из формы
   const bandlink = getSafeUrl(song.bandlink ?? '');
-  const factsText = getSongFacts(song).join(FACTS_SEPARATOR);
   const headerEdit = getHeaderEdit(canEdit, projectId, songId);
   const stages = getOrderedStages(song);
 
+  const status = (
+    <HeaderStatus
+      label="Статус песни"
+      value={getSongStatus(song)}
+      options={
+        onStatusChange ? MANUAL_SONG_STATUS_OPTIONS : SONG_STATUS_OPTIONS
+      }
+      facts={getSongFacts(song)}
+      isBusy={isStatusSaving}
+      onChange={onStatusChange}
+    />
+  );
   const cover = (
     <SongCover
       song={song}
@@ -193,7 +213,7 @@ export function SongPage(): ReactNode {
         media={cover}
         title={song.title}
         edit={headerEdit}
-        meta={factsText}
+        meta={status}
         below={isDesktop ? undefined : links}
         actions={isDesktop ? links : undefined}
       />

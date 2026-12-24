@@ -4,7 +4,6 @@ import { InlineTitle } from '@/features/mentions';
 import { PageHeader, Loading, Button, ConfirmDialog } from '@/shared/ui';
 import { Navigate, useParams } from '@tanstack/react-router';
 import { useProjectTaskPage } from '../hooks/use-project-task-page';
-import { ProjectTaskEditor } from './project-task-editor';
 
 /** Настройки и удаление задачи с теми же правами, что у видео. */
 export function ProjectTaskEditPage(): ReactNode {
@@ -58,23 +57,15 @@ export function ProjectTaskEditPage(): ReactNode {
   return (
     <>
       <PageHeader crumbs={crumbs} title={title} meta="Настройки задачи" />
-      <div className="grid max-w-5xl grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-2 lg:gap-12">
-        <ProjectTaskEditor
-          key={taskId}
-          task={state.task}
-          onSave={state.onSave}
-          isSaving={state.isSaving}
-        />
-        <div className="lg:col-span-2">
-          <Button
-            variant="ghost"
-            className="text-led-red hover:bg-led-red/10 hover:text-led-red"
-            onClick={state.onDelete}
-          >
-            <Trash2 data-icon="inline-start" />
-            Удалить задачу
-          </Button>
-        </div>
+      <div>
+        <Button
+          variant="ghost"
+          className="text-led-red hover:bg-led-red/10 hover:text-led-red"
+          onClick={state.onDelete}
+        >
+          <Trash2 data-icon="inline-start" />
+          Удалить задачу
+        </Button>
       </div>
       <ConfirmDialog
         open={state.isConfirming}

@@ -11,7 +11,10 @@ import {
   taskStagesQuery,
   reorderTaskStages,
 } from '@/entities/project-task';
-import type { ProjectTaskPatch } from '@/entities/project-task';
+import type {
+  ProjectTaskPatch,
+  ProjectTaskStatus,
+} from '@/entities/project-task';
 import {
   pb,
   getCollection,
@@ -57,6 +60,8 @@ export function useProjectTaskPage(projectId: string, taskId: string) {
   const onSave = async (patch: ProjectTaskPatch): Promise<void> => {
     await save.mutateAsync(patch);
   };
+  const onStatusChange = (status: ProjectTaskStatus): void =>
+    save.mutate({ status });
   const add = useMutation({
     mutationFn: (title: string) =>
       getCollection(pb, Collections.OtherStages).create({
@@ -97,6 +102,9 @@ export function useProjectTaskPage(projectId: string, taskId: string) {
     isError: query.isError || stagesQuery.isError,
     onSave,
     isSaving: save.isPending,
+    // выбранный статус виден сразу, не дожидаясь сервера
+    shownStatus: save.isPending ? save.variables.status : undefined,
+    onStatusChange,
     onStageAdd: (title: string): Promise<unknown> => add.mutateAsync(title),
     isAdding: add.isPending,
     onReorder,

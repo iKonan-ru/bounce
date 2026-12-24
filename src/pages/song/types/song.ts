@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { SongStage, SongWithStages } from '@/entities/song';
+import type { SongStage, SongStatus, SongWithStages } from '@/entities/song';
 import type { User } from '@/entities/user';
 import type { Crumb, NoteScope, PendingImage } from '@/shared/types';
 
@@ -69,6 +69,9 @@ export interface UseSongPageResult {
   canWork: boolean;
   meId: string | undefined;
   isPending: boolean;
+  isStatusSaving: boolean;
+  /** Только редактору и пока песня не у лейбла: отправку отменяют в разделе "Релиз" */
+  onStatusChange: ((status: SongStatus) => void) | undefined;
   song: SongWithStages | undefined;
   notesScope: NoteScope;
   /** Загрузить первую обложку: нажатие на пустую обложку в шапке */

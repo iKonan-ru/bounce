@@ -18,6 +18,7 @@ import {
   Button,
   Progress,
   AutosaveInput,
+  ConfirmDialog,
 } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 import { Link } from '@tanstack/react-router';
@@ -82,6 +83,10 @@ export function ReleaseSection({
     onBandlinkSave,
     onSendClick,
     onCancelSendClick,
+    isReturning,
+    setIsReturning,
+    onReturnClick,
+    onReturnConfirm,
   } = useReleaseSection({ song, isEditable });
 
   const badgeClassName = cn('text-sm', {
@@ -263,12 +268,33 @@ export function ReleaseSection({
             </>
           )}
           {isReleased && (
-            <p className="flex-1 text-sm text-dim">
-              Выпущена{releasedDateSuffix}
-            </p>
+            <>
+              <p className="flex-1 text-sm text-dim">
+                Выпущена{releasedDateSuffix}
+              </p>
+              {isEditable && (
+                <Button
+                  variant="ghost"
+                  className="text-dim"
+                  disabled={isSavePending}
+                  onClick={onReturnClick}
+                >
+                  Вернуть в работу
+                </Button>
+              )}
+            </>
           )}
         </div>
       </div>
+      <ConfirmDialog
+        open={isReturning}
+        onOpenChange={setIsReturning}
+        title="Вернуть песню в работу?"
+        description="Песня перестанет считаться выпущенной. Дата релиза, обложка и файлы останутся."
+        confirmLabel="Вернуть в работу"
+        isBusy={isSavePending}
+        onConfirm={onReturnConfirm}
+      />
     </Section>
   );
 }

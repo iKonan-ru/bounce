@@ -19,8 +19,10 @@ export { TEXT_CLASS } from './constants/status';
 export {
   CLOSED_STAGE_STATUSES,
   MANUAL_SONG_STATUSES,
+  MANUAL_SONG_STATUS_OPTIONS,
   SONG_STATUSES,
   SONG_STATUS_LABEL,
+  SONG_STATUS_OPTIONS,
   STAGE_STATUS_LABEL,
 } from './constants/statuses';
 

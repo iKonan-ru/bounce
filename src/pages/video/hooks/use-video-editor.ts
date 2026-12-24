@@ -2,14 +2,13 @@ import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { normalizeUrl } from '@/entities/service';
 import { songsQuery } from '@/entities/song';
-import type { VideoMaterial, VideoPatch, Video } from '@/entities/video';
+import type { VideoMaterial, VideoPatch } from '@/entities/video';
 import { useDraft } from '@/shared/hooks';
 import { useQuery } from '@tanstack/react-query';
 import type { VideoEditorProps } from '../types/video';
 
 /** Свойства сохраняются сразу, список материалов - целиком после проверки адресов */
 export function useVideoEditor({ video, onSave, isSaving }: VideoEditorProps) {
-  const status = video.status;
   const description = useDraft(video.description);
   const script = useDraft(video.script);
   const aspect = video.aspect || '';
@@ -37,8 +36,6 @@ export function useVideoEditor({ video, onSave, isSaving }: VideoEditorProps) {
   const saveField = (patch: VideoPatch): void => {
     void onSave(patch).catch(() => undefined);
   };
-  const onStatusChange = (value: Video['status']): void =>
-    saveField({ status: value });
   const onDescriptionChange = (event: ChangeEvent<HTMLTextAreaElement>): void =>
     description.setDraft(event.target.value);
   const onScriptChange = (event: ChangeEvent<HTMLTextAreaElement>): void =>
@@ -98,7 +95,6 @@ export function useVideoEditor({ video, onSave, isSaving }: VideoEditorProps) {
   };
 
   return {
-    status,
     description: description.draft,
     script: script.draft,
     aspect,
@@ -106,7 +102,6 @@ export function useVideoEditor({ video, onSave, isSaving }: VideoEditorProps) {
     materials,
     songOptions,
     canSave,
-    onStatusChange,
     onDescriptionChange,
     onDescriptionFocus: description.start,
     onDescriptionBlur,

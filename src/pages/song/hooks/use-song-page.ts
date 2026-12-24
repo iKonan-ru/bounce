@@ -1,7 +1,21 @@
+import { toast } from 'sonner';
 import { ProjectDirection, useAccess } from '@/entities/project';
-import type { Song } from '@/entities/song';
-import { songQuery, getSongForDisplay } from '@/entities/song';
-import { sendRecordForm, Collections, queryKeys } from '@/shared/api';
+import type { Song, SongStatus } from '@/entities/song';
+import {
+  songQuery,
+  getSongForDisplay,
+  getSongStatus,
+  MANUAL_SONG_STATUSES,
+} from '@/entities/song';
+import {
+  sendRecordForm,
+  Collections,
+  queryKeys,
+  getCollection,
+  getErrorText,
+  pb,
+} from '@/shared/api';
+import { SAVE_FAILED } from '@/shared/constants';
 import {
   useMe,
   useFileUrl,
@@ -10,7 +24,7 @@ import {
 } from '@/shared/hooks';
 import { warmImages } from '@/shared/utils';
 import { useProjectCrumbs } from '@/widgets/page-crumbs';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import {
   COVERS_APPEND_FIELD,
@@ -47,6 +61,25 @@ export function useSongPage(): UseSongPageResult {
     await client.invalidateQueries({ queryKey: queryKeys.songs.all });
   }, 'Обложка не загрузилась: проверьте соединение');
 
+  const saveStatus = useMutation({
+    mutationFn: (status: SongStatus): Promise<Song> =>
+      getCollection(pb, Collections.Songs).update(songId, { status }),
+    onSettled: (): Promise<void> =>
+      client.invalidateQueries({ queryKey: queryKeys.songs.all }),
+    onError: (error) => toast.error(getErrorText(error, SAVE_FAILED)),
+  });
+  const savedSong =
+    song.data && getSongForDisplay(song.data, access.isReleaseEnabled);
+  const canChangeStatus =
+    access.canEdit &&
+    savedSong !== undefined &&
+    MANUAL_SONG_STATUSES.includes(getSongStatus(savedSong));
+  // выбранный статус виден сразу, не дожидаясь сервера
+  const shownSong =
+    savedSong && saveStatus.isPending
+      ? { ...savedSong, status: saveStatus.variables }
+      : savedSong;
+
   return {
     isDesktop,
     projectId,
@@ -57,9 +90,9 @@ export function useSongPage(): UseSongPageResult {
     canWork: access.canWork,
     meId: me?.id,
     isPending: song.isPending,
-    song: song.data
-      ? getSongForDisplay(song.data, access.isReleaseEnabled)
-      : undefined,
+    isStatusSaving: saveStatus.isPending,
+    onStatusChange: canChangeStatus ? saveStatus.mutate : undefined,
+    song: shownSong,
     notesScope: { project: projectId, song: songId },
     onCoverPick: cover.pick,
     coverPending: cover.pending,
