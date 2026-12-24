@@ -32,3 +32,9 @@ export const EMPTY_USER_RECORD: FileRecord = {
 
 /** Самый короткий новый пароль */
 export const MIN_PASSWORD_LENGTH = 8;
+
+/** Всё, что не цифра: в поле кода остаются только цифры */
+export const NON_DIGIT_RE = /\D/g;
+
+/** Сколько цифр в коде 2FA */
+export const TOTP_CODE_LENGTH = 6;

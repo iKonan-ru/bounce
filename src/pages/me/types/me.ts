@@ -20,6 +20,23 @@ export interface PasswordSectionProps {
   onFormSubmit: (event: FormEvent) => void;
 }
 
+/** Пропсы раздела 2FA */
+export interface TotpSectionProps {
+  me: Me;
+}
+
+/** Состояние и действия окна отключения 2FA */
+export interface UseDisableTotpResult {
+  isOpen: boolean;
+  code: string;
+  error: string;
+  isSubmitDisabled: boolean;
+  onOpenClick: () => void;
+  onOpenChange: (isOpen: boolean) => void;
+  onCodeChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onFormSubmit: (event: FormEvent) => void;
+}
+
 /** Состояние и действия профиля */
 export interface UseMePageResult {
   me: Me | null;

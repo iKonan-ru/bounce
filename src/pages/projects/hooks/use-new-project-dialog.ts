@@ -1,8 +1,14 @@
 import type { FormEvent, ChangeEvent } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import type { Roles, Project, ProjectDirection } from '@/entities/project';
+import type {
+  MemberRole,
+  Roles,
+  Project,
+  ProjectDirection,
+} from '@/entities/project';
 import { createProject } from '@/entities/project';
+import { getRolesWithMember } from '@/features/project-members';
 import { pb, queryKeys } from '@/shared/api';
 import { useMe } from '@/shared/hooks';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
@@ -70,6 +76,10 @@ export function useNewProjectDialog(
     setName(event.target.value);
   };
 
+  const onRoleChange = (userId: string, role: MemberRole | null): void => {
+    setRoles((current) => getRolesWithMember(current, userId, role));
+  };
+
   const onCancelClick = (): void => {
     onOpenChange(false);
   };
@@ -84,7 +94,7 @@ export function useNewProjectDialog(
     ownerId: me?.id,
     name,
     roles,
-    setRoles,
+    onRoleChange,
     directions,
     setDirections,
     isCreating: create.isPending,

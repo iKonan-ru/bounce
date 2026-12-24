@@ -78,3 +78,14 @@ routerAdd(
   },
   $apis.requireAuth()
 );
+
+onRecordCreateRequest((event) => {
+  require(`${__hooks}/lib/video-posts.js`).validatePreview(event);
+
+  return event.next();
+}, 'video_posts');
+onRecordUpdateRequest((event) => {
+  require(`${__hooks}/lib/video-posts.js`).validatePreview(event);
+
+  return event.next();
+}, 'video_posts');

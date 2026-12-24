@@ -12,13 +12,17 @@ export interface ProjectLink {
   name: string;
 }
 
-export type Project = ProjectsResponse<
-  ProjectLink[],
-  {
-    owner?: User;
-    editors?: User[];
-    contributors?: User[];
-    commenters?: User[];
-    viewers?: User[];
-  }
+/** people сервер не отдаёт: поле скрыто и нужно только его правилам */
+export type Project = Omit<
+  ProjectsResponse<
+    ProjectLink[],
+    {
+      owner?: User;
+      editors?: User[];
+      contributors?: User[];
+      commenters?: User[];
+      viewers?: User[];
+    }
+  >,
+  'people'
 >;

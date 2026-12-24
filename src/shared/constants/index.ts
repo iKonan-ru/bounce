@@ -23,7 +23,7 @@ export { CACHE_BUSTER, CACHE_MAX_AGE } from './offline';
 
 export { GROUP, GROUP_ROWS } from './page';
 
-export { REALTIME_ROOTS } from './query-keys';
+export { REALTIME_ROOTS, SECRET_ROOTS } from './query-keys';
 
 export { LYRICS_DRAFT_PREFIX, NOTE_DRAFT_PREFIX } from './text-drafts';
 

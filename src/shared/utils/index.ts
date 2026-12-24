@@ -1,5 +1,7 @@
 export { checkIsAssignedTo, getBucket, sortByDueDay } from './buckets';
 
+export { copyText } from './clipboard';
+
 export { cn } from './cn';
 
 export { getFileKey } from './files';
@@ -42,7 +44,12 @@ export {
 
 export { comparePositions, getNextPosition, moveItemById } from './order';
 
-export { forgetReturn, rememberReturn, takeReturn } from './return-to';
+export {
+  forgetReturn,
+  rememberReturn,
+  setReturn,
+  takeReturn,
+} from './return-to';
 
 export { clearTextDrafts } from './text-drafts';
 

@@ -15,11 +15,11 @@ import { MobileProfile } from './mobile-profile';
 import { Sidebar } from './sidebar';
 import { TabBar } from './tab-bar';
 
-/** Всё, кроме входа и подключения 2FA: нет входа - на вход, нет 2FA - на её подключение */
+/** Всё, кроме входа, ссылок и подключения 2FA: нет входа - на вход, нет обязательной 2FA - на её подключение */
 export function AuthGate(): ReactNode {
   const me = useMe();
   const client = useQueryClient();
-  const isReady = me?.isTotpEnabled === true;
+  const isReady = me?.isTotpMissing === false;
 
   useEffect(() => {
     if (!isReady) {
@@ -33,7 +33,7 @@ export function AuthGate(): ReactNode {
     return <SignIn to="/login" />;
   }
 
-  if (!me.isTotpEnabled) {
+  if (me.isTotpMissing) {
     return <SignIn to="/setup-2fa" />;
   }
 

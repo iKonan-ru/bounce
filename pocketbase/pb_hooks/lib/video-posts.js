@@ -126,7 +126,27 @@ function protectAccounts(event) {
   }
 }
 
+/** Превью загружает только тот, кому разрешены файлы проекта */
+function validatePreview(event) {
+  const hasUpload = event.record.getUploadedFiles('preview').length > 0;
+
+  if (!hasUpload || event.hasSuperuserAuth()) {
+    return;
+  }
+
+  const project = event.app.findRecordById(
+    'projects',
+    event.record.getString('project')
+  );
+  const roles = require(`${__hooks}/lib/roles.js`);
+
+  if (!roles.checkCanUpload(project, event.auth.id)) {
+    throw new BadRequestError('С этим доступом нельзя загружать файлы.');
+  }
+}
+
 module.exports = {
   validate,
+  validatePreview,
   protectAccounts,
 };

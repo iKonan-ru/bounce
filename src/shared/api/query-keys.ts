@@ -17,6 +17,7 @@ export const queryKeys = {
     all: [QueryRoot.Projects],
     one: (id: string) => [QueryRoot.Projects, id],
     directions: (id: string) => [QueryRoot.Projects, id, 'directions'],
+    invites: (id: string) => [QueryRoot.Projects, id, 'invites'],
   },
   songs: {
     /** Корень: песни и их этапы */
@@ -102,6 +103,7 @@ export const queryKeys = {
     ofProject: (projectId: string) => [QueryRoot.VideoPosts, projectId],
   },
   fileToken: [QueryRoot.FileToken],
+  accessLink: (token: string) => [QueryRoot.AccessLink, token],
   totpSetup: (userId: string | undefined) => [QueryRoot.TotpSetup, userId],
 } as const;
 

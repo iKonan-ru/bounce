@@ -53,6 +53,7 @@ import {
   savePositions,
 } from '@/shared/api';
 import type { PromoTemplatesResponse } from '@/shared/api';
+import type { AbstractObject } from '@/shared/types';
 import { ContentDirection, SendVerdict } from '@/shared/types';
 import {
   checkHasStringField,
@@ -138,6 +139,12 @@ const TOTP_SETUP_PATH = '/api/bounce/totp/setup';
 /** Подключить 2FA кодом из приложения */
 const TOTP_ENABLE_PATH = '/api/bounce/totp/enable';
 
+/** Отключить 2FA кодом из приложения */
+const TOTP_DISABLE_PATH = '/api/bounce/totp/disable';
+
+/** Статус отказа в праве */
+const FORBIDDEN_STATUS = 403;
+
 /** Собрать резервную копию */
 const BACKUP_PATH = '/api/bounce/backup';
 
@@ -211,6 +218,12 @@ interface JpegMeasure {
 /** Ответ на запрос ключа 2FA */
 interface TotpSetupResponse {
   secret: string;
+}
+
+/** Ответ на создание одноразовой ссылки */
+interface AccessLinkResponse {
+  id: string;
+  token: string;
 }
 
 /** Ответ на сборку или загрузку резервной копии */
@@ -1180,6 +1193,389 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
         await expect(
           getCollection(bob.client, Collections.Users).update(bob.id, {
             totp_enabled: false,
+          })
+        ).rejects.toThrow();
+      });
+    });
+
+    describe('2FA по желанию', () => {
+      it('без прав создавать проекты вход и данные доступны без 2FA, с правами - только с ней', async () => {
+        const bob = getUser('bob');
+        const client = await createSignedInUser('noemi');
+        const id = client.authStore.record?.id ?? '';
+        const shared = await createProject(bob.client, {
+          name: 'Без 2FA',
+          owner: bob.id,
+          roles: { [ProjectRole.Commenter]: [id] },
+        });
+        const projects = getCollection(client, Collections.Projects);
+        expect((await projects.getOne(shared.id)).name).toBe('Без 2FA');
+        await expect(
+          createProject(client, { name: 'Свой', owner: id })
+        ).rejects.toThrow();
+
+        await getCollection(getUser('konan').client, Collections.Users).update(
+          id,
+          { can_create_projects: true }
+        );
+        expect((await projects.getList()).items).toHaveLength(0);
+        await enrollTotp(client);
+        expect((await projects.getOne(shared.id)).id).toBe(shared.id);
+      });
+
+      it('неподтверждённый ключ не меняется при повторном открытии экрана', async () => {
+        const client = await createSignedInUser('petra');
+        const getSetup = (): Promise<TotpSetupResponse> =>
+          client.send(TOTP_SETUP_PATH, { method: POST_METHOD });
+        const first = await getSetup();
+        expect((await getSetup()).secret).toBe(first.secret);
+      });
+
+      it('отключает сам по коду, если она не обязательна', async () => {
+        const client = await createSignedInUser('quinn');
+        const secret = await enrollTotp(client);
+        const disable = (code: string): Promise<unknown> =>
+          client.send(TOTP_DISABLE_PATH, {
+            method: POST_METHOD,
+            body: { code },
+          });
+        expect(getErrorCode(await getRejection(disable('1')))).toBe(
+          'totp_invalid'
+        );
+        await disable(totp.getCode(secret, getUnixNow() + TOTP_STEP_SECONDS));
+        await createClient()
+          .collection(Collections.Users)
+          .authWithPassword('quinn', PASSWORD);
+
+        const bob = getUser('bob');
+        expect(
+          await getRejectionStatus(
+            bob.client.send(TOTP_DISABLE_PATH, {
+              method: POST_METHOD,
+              body: { code: '1' },
+            })
+          )
+        ).toBe(FORBIDDEN_STATUS);
+      });
+    });
+
+    describe('кто кого видит', () => {
+      it('только участников общих проектов, в том числе ушедших; администратор - всех', async () => {
+        const bob = getUser('bob');
+        const one = await createEnrolledUser('rita');
+        const two = await createEnrolledUser('sven');
+        const other = await createEnrolledUser('tina');
+        const shared = await createProject(bob.client, {
+          name: 'Общий',
+          owner: bob.id,
+          roles: { [ProjectRole.Commenter]: [one.id, two.id] },
+        });
+        await createProject(bob.client, {
+          name: 'Отдельный',
+          owner: bob.id,
+          roles: { [ProjectRole.Commenter]: [other.id] },
+        });
+        const getVisibleIds = async (client: PocketBase): Promise<string[]> =>
+          (await getCollection(client, Collections.Users).getFullList())
+            .map((user) => user.id)
+            .sort();
+        expect(await getVisibleIds(one.client)).toEqual(
+          [one.id, two.id, bob.id].sort()
+        );
+        expect(await getVisibleIds(other.client)).toEqual(
+          [other.id, bob.id].sort()
+        );
+        await expect(
+          getCollection(one.client, Collections.Users).getOne(other.id)
+        ).rejects.toThrow();
+        expect(await getVisibleIds(getUser('konan').client)).toContain(
+          other.id
+        );
+
+        // ушедший виден оставшимся, но сам проекта и его людей больше не видит
+        await getCollection(bob.client, Collections.Projects).update(
+          shared.id,
+          { 'commenters-': two.id }
+        );
+        expect(await getVisibleIds(one.client)).toContain(two.id);
+        expect(await getVisibleIds(two.client)).toEqual([two.id]);
+      });
+
+      it('список людей проекта не подменить запросом', async () => {
+        const bob = getUser('bob');
+        const outsider = await createEnrolledUser('ursula');
+        const own = await createProject(bob.client, {
+          name: 'Подмена',
+          owner: bob.id,
+        });
+        await getCollection(bob.client, Collections.Projects).update(own.id, {
+          people: [outsider.id],
+        });
+        await expect(
+          getCollection(bob.client, Collections.Users).getOne(outsider.id)
+        ).rejects.toThrow();
+      });
+    });
+
+    describe('право загружать файлы', () => {
+      it('приходит с ролью, владелец меняет его отдельно; сервер проверяет заметки', async () => {
+        const bob = getUser('bob');
+        const writer = await createEnrolledUser('vera');
+        const worker = await createEnrolledUser('wim');
+        const shared = await createProject(bob.client, {
+          name: 'Файлы',
+          owner: bob.id,
+          roles: {
+            [ProjectRole.Commenter]: [writer.id],
+            [ProjectRole.Contributor]: [worker.id],
+          },
+        });
+        const projects = getCollection(bob.client, Collections.Projects);
+        const addFileNote = (member: TestMember): Promise<unknown> =>
+          createNote(member.client, { project: shared.id }, member.id, {
+            text: 'Запись',
+            images: [createPngFile('a.png')],
+            audio: [],
+          });
+        expect(shared.uploaders).toEqual([worker.id]);
+        await addFileNote(worker);
+        await expect(addFileNote(writer)).rejects.toThrow();
+
+        await projects.update(shared.id, { 'uploaders+': writer.id });
+        await projects.update(shared.id, { 'uploaders-': worker.id });
+        await addFileNote(writer);
+        await expect(addFileNote(worker)).rejects.toThrow();
+        await createNote(worker.client, { project: shared.id }, worker.id, {
+          text: 'Только текст',
+          images: [],
+          audio: [],
+        });
+
+        // выбор владельца переживает другие правки, а новая роль приносит своё значение
+        const renamed = await projects.update(shared.id, { name: 'Файлы 2' });
+        expect(renamed.uploaders).toEqual([writer.id]);
+        const moved = await projects.update(shared.id, {
+          'commenters-': writer.id,
+          'viewers+': writer.id,
+        });
+        expect(moved.uploaders).toEqual([]);
+        await expect(
+          getCollection(writer.client, Collections.Projects).update(shared.id, {
+            'uploaders+': writer.id,
+          })
+        ).rejects.toThrow();
+      });
+    });
+
+    describe('одноразовые ссылки', () => {
+      /** Приглашение в проект bob */
+      function createInvite(
+        client: PocketBase,
+        projectId: string,
+        body: AbstractObject = {}
+      ): Promise<AccessLinkResponse> {
+        return client.send(`/api/bounce/projects/${projectId}/invites`, {
+          method: POST_METHOD,
+          body: { name: 'Новый человек', role: 'commenter', ...body },
+        });
+      }
+
+      /** Запрос по ссылке */
+      function sendLink(
+        client: PocketBase,
+        action: string,
+        body: AbstractObject
+      ): Promise<AbstractObject> {
+        return client.send(`/api/bounce/access-links/${action}`, {
+          method: POST_METHOD,
+          body,
+          requestKey: null,
+        });
+      }
+
+      it('приглашение: новая учётная запись попадает только в этот проект, ссылка - один раз', async () => {
+        const bob = getUser('bob');
+        const own = await createProject(bob.client, {
+          name: 'По ссылке',
+          owner: bob.id,
+        });
+        const { token } = await createInvite(bob.client, own.id, {
+          can_upload: true,
+        });
+        const guest = createClient();
+        expect(await sendLink(guest, 'view', { token })).toMatchObject({
+          kind: 'invite',
+          name: 'Новый человек',
+          role: 'commenter',
+          project: 'По ссылке',
+        });
+        const newUser = { token, name: 'Xenia', password: PASSWORD };
+        expect(
+          getErrorCode(
+            await getRejection(
+              sendLink(guest, 'register', { ...newUser, username: 'bob' })
+            )
+          )
+        ).toBe('username_taken');
+        // из параллельных регистраций по одной ссылке проходит одна
+        const register = (index: number): Promise<unknown> =>
+          sendLink(guest, 'register', {
+            ...newUser,
+            username: `xenia${index}`,
+            is_admin: true,
+            can_create_projects: true,
+          });
+        expect(
+          await countFulfilled([register(1), register(2), register(3)])
+        ).toBe(1);
+
+        const saved = await getCollection(
+          bob.client,
+          Collections.Projects
+        ).getOne(own.id);
+        expect(saved.commenters).toHaveLength(1);
+        expect(saved.uploaders).toEqual(saved.commenters);
+        const created = await getCollection(
+          bob.client,
+          Collections.Users
+        ).getOne(saved.commenters?.[0] ?? '');
+        expect(created.is_admin).toBe(false);
+        expect(created.can_create_projects).toBe(false);
+        await guest
+          .collection(Collections.Users)
+          .authWithPassword(created.username, PASSWORD);
+        expect(
+          (await getCollection(guest, Collections.Projects).getFullList()).map(
+            (item) => item.id
+          )
+        ).toEqual([own.id]);
+        expect(
+          getErrorCode(await getRejection(sendLink(guest, 'view', { token })))
+        ).toBe('link_invalid');
+      });
+
+      it('приглашает владелец, а не редактор; отозванная и просроченная ссылки не действуют', async () => {
+        const bob = getUser('bob');
+        const konan = getUser('konan');
+        expect(
+          await getRejectionStatus(createInvite(konan.client, project.id))
+        ).toBe(FORBIDDEN_STATUS);
+        await expect(
+          createInvite(bob.client, project.id, { role: 'owner' })
+        ).rejects.toThrow();
+
+        const links = getCollection(bob.client, Collections.AccessLinks);
+        const revoked = await createInvite(bob.client, project.id);
+        const listed = await links.getOne(revoked.id);
+        expect(JSON.stringify(listed)).not.toContain('token');
+        await expect(
+          getCollection(konan.client, Collections.AccessLinks).getOne(
+            revoked.id
+          )
+        ).rejects.toThrow();
+        await links.delete(revoked.id);
+        const guest = createClient();
+        await expect(
+          sendLink(guest, 'view', { token: revoked.token })
+        ).rejects.toThrow();
+
+        const expired = await createInvite(bob.client, project.id);
+        const superuser = createClient();
+        await superuser
+          .collection(Collections.Superusers)
+          .authWithPassword(SUPERUSER.email, SUPERUSER.password);
+        await superuser
+          .collection(Collections.AccessLinks)
+          .update(expired.id, { expires_at: getDayFromNow(-1) });
+        await expect(
+          sendLink(guest, 'register', {
+            token: expired.token,
+            username: 'late',
+            name: 'Late',
+            password: PASSWORD,
+          })
+        ).rejects.toThrow();
+        expect(
+          (await links.getFullList()).some((link) => link.id === expired.id)
+        ).toBe(false);
+      });
+
+      it('у кого учётная запись есть - вступает; уже участник ссылку не гасит', async () => {
+        const bob = getUser('bob');
+        const own = await createProject(bob.client, {
+          name: 'Вступить',
+          owner: bob.id,
+        });
+        const { token } = await createInvite(bob.client, own.id, {
+          role: 'viewer',
+        });
+        await expect(
+          sendLink(createClient(), 'join', { token })
+        ).rejects.toThrow();
+        expect(await sendLink(bob.client, 'join', { token })).toEqual({
+          project: own.id,
+        });
+        const erin = getUser('erin');
+        await sendLink(erin.client, 'join', { token });
+        const saved = await getCollection(
+          erin.client,
+          Collections.Projects
+        ).getOne(own.id);
+        expect(saved.viewers).toEqual([erin.id]);
+        await expect(
+          sendLink(getUser('carol').client, 'join', { token })
+        ).rejects.toThrow();
+      });
+
+      it('новый пароль: ссылку выдаёт администратор, сессии закрываются, 2FA остаётся', async () => {
+        const member = await createEnrolledUser('yara');
+        const path = `/api/bounce/users/${member.id}/password-link`;
+        expect(
+          await getRejectionStatus(
+            getUser('bob').client.send(path, { method: POST_METHOD })
+          )
+        ).toBe(FORBIDDEN_STATUS);
+        const konan = getUser('konan').client;
+        const first: AccessLinkResponse = await konan.send(path, {
+          method: POST_METHOD,
+        });
+        const second: AccessLinkResponse = await konan.send(path, {
+          method: POST_METHOD,
+        });
+        const guest = createClient();
+        await expect(
+          sendLink(guest, 'view', { token: first.token })
+        ).rejects.toThrow();
+        await expect(
+          sendLink(guest, 'register', {
+            token: second.token,
+            username: 'zoe',
+            name: 'Zoe',
+            password: PASSWORD,
+          })
+        ).rejects.toThrow();
+        expect(
+          await sendLink(guest, 'password', {
+            token: second.token,
+            password: NEW_PASSWORD,
+          })
+        ).toEqual({ username: 'yara' });
+        await expect(
+          member.client.collection(Collections.Users).authRefresh()
+        ).rejects.toThrow();
+        expect(
+          getErrorCode(
+            await getRejection(
+              guest
+                .collection(Collections.Users)
+                .authWithPassword('yara', NEW_PASSWORD)
+            )
+          )
+        ).toBe('totp_required');
+        await expect(
+          sendLink(guest, 'password', {
+            token: second.token,
+            password: PASSWORD,
           })
         ).rejects.toThrow();
       });

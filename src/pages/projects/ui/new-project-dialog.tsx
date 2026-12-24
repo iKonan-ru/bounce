@@ -25,7 +25,7 @@ export function NewProjectDialog({
     ownerId,
     name,
     roles,
-    setRoles,
+    onRoleChange,
     directions,
     setDirections,
     isCreating,
@@ -74,7 +74,7 @@ export function NewProjectDialog({
               <MembersPicker
                 ownerId={ownerId}
                 value={roles}
-                onChange={setRoles}
+                onRoleChange={onRoleChange}
                 disabled={isCreating}
               />
             )}

@@ -1,5 +1,10 @@
 import type { ChangeEvent, FormEvent } from 'react';
-import type { Project, Roles, ProjectDirection } from '@/entities/project';
+import type {
+  MemberRole,
+  Project,
+  Roles,
+  ProjectDirection,
+} from '@/entities/project';
 
 /** Пропсы карточки проекта */
 export interface ProjectCardProps {
@@ -36,7 +41,7 @@ export interface UseNewProjectDialogResult {
   directions: ProjectDirection[];
   setDirections: (directions: ProjectDirection[]) => void;
   roles: Roles;
-  setRoles: (roles: Roles) => void;
+  onRoleChange: (userId: string, role: MemberRole | null) => void;
   isCreating: boolean;
   isSubmitDisabled: boolean;
   onNameChange: (event: ChangeEvent<HTMLInputElement>) => void;

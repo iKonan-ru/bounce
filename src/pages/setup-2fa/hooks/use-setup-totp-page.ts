@@ -1,13 +1,15 @@
 import QRCode from 'qrcode';
 import type { FormEvent, ChangeEvent } from 'react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { startTotpSetup, enableTotp } from '@/features/auth';
 import { queryKeys } from '@/shared/api';
 import { useMe } from '@/shared/hooks';
-import { takeReturn } from '@/shared/utils';
+import { copyText, takeReturn } from '@/shared/utils';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import {
+  PROFILE_PATH,
   QR_MARGIN,
   QR_WIDTH,
   SECRET_GROUP_RE,
@@ -20,7 +22,7 @@ import type {
   UseSetupTotpPageResult,
 } from '../types/setup-2fa';
 
-/** Получить новый ключ 2FA и нарисовать его QR-код */
+/** Получить ключ 2FA и нарисовать его QR-код */
 async function fetchTotpSetup(): Promise<TotpSetupWithQr> {
   const setup = await startTotpSetup();
   const qr = await QRCode.toDataURL(setup.uri, {
@@ -40,15 +42,18 @@ function getGroupedSecret(secret: string | undefined): string | undefined {
   return secret.replace(SECRET_GROUP_RE, SECRET_GROUP_REPLACEMENT).trim();
 }
 
-/** Новый ключ 2FA и его подтверждение кодом из приложения */
+/** Ключ 2FA и его подтверждение кодом из приложения */
 export function useSetupTotpPage(): UseSetupTotpPageResult {
   const me = useMe();
   const navigate = useNavigate();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [isQrShown, setIsQrShown] = useState(false);
+  const isTotpRequired = me?.isTotpRequired === true;
   const shouldStartSetup = me !== null && !me.isTotpEnabled;
 
-  // новый ключ при каждом открытии экрана; прежний неподтверждённый пропадает
+  // неподтверждённый ключ один и тот же: телефон может перезагрузить приложение, пока человек в
+  // аутентификаторе
   const setup = useQuery({
     queryKey: queryKeys.totpSetup(me?.id),
     queryFn: fetchTotpSetup,
@@ -62,7 +67,8 @@ export function useSetupTotpPage(): UseSetupTotpPageResult {
     mutationFn: (): Promise<boolean> => enableTotp(code),
     onSuccess: async (isEnabled) => {
       if (isEnabled) {
-        await navigate({ href: takeReturn(), replace: true });
+        const href = isTotpRequired ? takeReturn() : PROFILE_PATH;
+        await navigate({ href, replace: true });
 
         return;
       }
@@ -87,12 +93,35 @@ export function useSetupTotpPage(): UseSetupTotpPageResult {
     setCode(event.target.value.replace(NON_DIGIT_RE, ''));
   };
 
+  const onQrShow = (): void => {
+    setIsQrShown(true);
+  };
+
+  const onSecretCopy = async (): Promise<void> => {
+    if (!setup.data) {
+      return;
+    }
+
+    if (await copyText(setup.data.secret)) {
+      toast.success('Ключ скопирован');
+
+      return;
+    }
+
+    toast.error('Не удалось скопировать');
+  };
+
   const isCodeIncomplete = code.length !== TOTP_CODE_LENGTH;
   const isSubmitDisabled = !setup.data || enable.isPending || isCodeIncomplete;
 
   return {
     isLoggedOut: me === null,
     isTotpEnabled: me?.isTotpEnabled === true,
+    isTotpRequired,
+    uri: setup.data?.uri,
+    isQrShown,
+    onQrShow,
+    onSecretCopy,
     qr: setup.data?.qr,
     isSetupError: setup.isError,
     secret: getGroupedSecret(setup.data?.secret),

@@ -1,4 +1,5 @@
 export {
+  disableTotp,
   dropSession,
   enableTotp,
   login,

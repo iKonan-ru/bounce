@@ -28,4 +28,6 @@ export enum QueryRoot {
   FileToken = 'file-token',
   /** Ключ для подключения 2FA */
   TotpSetup = 'totp-setup',
+  /** Одноразовая ссылка: приглашение или новый пароль */
+  AccessLink = 'access-link',
 }

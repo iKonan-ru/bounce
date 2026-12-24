@@ -28,12 +28,17 @@ function readPasswordFromStdin() {
   return password;
 }
 
-/** Сбросить 2FA пользователю: ключ стирается, выданные токены перестают действовать */
-function resetTotp(user) {
+/** Стереть ключ 2FA */
+function clearTotp(user) {
   user.set('totp_enabled', false);
   user.set('totp_secret', '');
   user.set('totp_pending', '');
   user.set('totp_step', 0);
+}
+
+/** Сбросить 2FA пользователю: ключ стирается, выданные токены перестают действовать */
+function resetTotp(user) {
+  clearTotp(user);
   user.refreshTokenKey();
 }
 
@@ -57,6 +62,7 @@ module.exports = {
   ADMIN_USAGE,
   ADMIN_ARGS_MAX,
   readPasswordFromStdin,
+  clearTotp,
   resetTotp,
   findOrCreateUser,
 };

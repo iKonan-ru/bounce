@@ -53,7 +53,17 @@ const setupRoute = createRoute({
   ),
 });
 
-/** Всё остальное - после входа и подключения 2FA (AuthGate) */
+/** Одноразовая ссылка: приглашение в проект или новый пароль */
+const accessLinkRoute = createRoute({
+  getParentRoute: (): typeof rootRoute => rootRoute,
+  path: '/link',
+  component: lazyRouteComponent(
+    () => import('@/pages/access-link'),
+    'AccessLinkPage'
+  ),
+});
+
+/** Всё остальное - после входа и подключения обязательной 2FA (AuthGate) */
 const appRoute = createRoute({
   getParentRoute: (): typeof rootRoute => rootRoute,
   id: 'app',
@@ -329,6 +339,7 @@ const legacyOtherStageRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   setupRoute,
+  accessLinkRoute,
   appRoute.addChildren([
     indexRoute,
     projectsRoute,

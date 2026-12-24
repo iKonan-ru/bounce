@@ -28,6 +28,7 @@ function createData(): MyProjectData {
     contributors: [],
     commenters: [],
     viewers: [],
+    uploaders: [],
     directions: ['music', 'video'],
     music_release_enabled: true,
   };

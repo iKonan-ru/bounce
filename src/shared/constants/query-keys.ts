@@ -8,6 +8,12 @@ export const PROJECT_SEGMENT = 'project';
 /** Третья часть ключа раздела "Все заметки" */
 export const ALL_NOTES_SEGMENT = 'all';
 
+/** Секреты в ответах или ключах: эти запросы на устройстве не сохраняются */
+export const SECRET_ROOTS: ReadonlySet<string> = new Set([
+  QueryRoot.TotpSetup,
+  QueryRoot.AccessLink,
+]);
+
 /**
  * Изменение записи коллекции PocketBase (realtime) перечитывает запросы с этим корнем
  *

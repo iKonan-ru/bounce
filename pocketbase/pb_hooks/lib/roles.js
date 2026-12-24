@@ -1,8 +1,27 @@
 // Роли в проекте (pb_hooks/roles.pb.js): у каждого человека в проекте одна роль, владелец - не в
-// списках участников.
+// списках участников. Загрузка файлов - отдельное право (projects.uploaders).
 
 /** Поля проекта со списками участников по ролям */
 const ROLE_LISTS = ['editors', 'contributors', 'commenters', 'viewers'];
+
+/** Роли, которым право загружать файлы даёт владелец */
+const UPLOAD_CHOICE_LISTS = ['contributors', 'commenters'];
+
+/** Роль, у которой право загружать файлы есть сразу */
+const UPLOAD_DEFAULT_LIST = 'contributors';
+
+/** Поле проекта с теми, кому разрешены файлы */
+const UPLOADERS_FIELD = 'uploaders';
+
+/** Go-срез из записи - в обычный массив */
+function getIds(record, field) {
+  const ids = [];
+  for (const id of record.getStringSlice(field)) {
+    ids.push(id);
+  }
+
+  return ids;
+}
 
 /** У каждого человека в проекте одна роль; иначе - отказ с полем, где нашёлся повтор */
 function validateRoles(project) {
@@ -29,4 +48,86 @@ function validateRoles(project) {
   }
 }
 
-module.exports = { ROLE_LISTS, validateRoles };
+/** Запрос сам называет, кому разрешены файлы: полем целиком или uploaders+ и uploaders- */
+function checkIsUploadersSent(event) {
+  return Object.keys(event.requestInfo().body).some((key) =>
+    key.startsWith(UPLOADERS_FIELD)
+  );
+}
+
+/**
+ * Право загружать файлы следует за ролью
+ *
+ * Новая роль приносит своё значение (исполнителю - да, пишущему заметки - нет), прежняя сохраняет
+ * выбор владельца. В списке остаются только те, у кого это право вообще выбирается
+ */
+function syncUploaders(project, isSent) {
+  const before = project.original();
+  const chosen = getIds(project, UPLOADERS_FIELD);
+  const uploaders = [];
+  for (const roleList of UPLOAD_CHOICE_LISTS) {
+    const beforeIds = getIds(before, roleList);
+    for (const userId of getIds(project, roleList)) {
+      const shouldKeep = isSent || beforeIds.includes(userId);
+      const isUploader = shouldKeep
+        ? chosen.includes(userId)
+        : roleList === UPLOAD_DEFAULT_LIST;
+
+      if (isUploader) {
+        uploaders.push(userId);
+      }
+    }
+  }
+  project.set(UPLOADERS_FIELD, uploaders);
+}
+
+/** Запомнить людей проекта: ушедшие остаются, чтобы участники видели имена авторов */
+function rememberPeople(project) {
+  const people = new Set(getIds(project.original(), 'people'));
+  people.add(project.getString('owner'));
+  for (const roleList of ROLE_LISTS) {
+    for (const userId of getIds(project, roleList)) {
+      people.add(userId);
+    }
+  }
+  project.set('people', Array.from(people));
+}
+
+/** Человек может загружать файлы в проект */
+function checkCanUpload(project, userId) {
+  const isEditor =
+    project.getString('owner') === userId ||
+    getIds(project, 'editors').includes(userId);
+
+  return isEditor || getIds(project, UPLOADERS_FIELD).includes(userId);
+}
+
+/** Добавить участника по приглашению; false - он уже в проекте */
+function addMember(project, userId, role, canUpload) {
+  const isMember =
+    project.getString('owner') === userId ||
+    ROLE_LISTS.some((list) => getIds(project, list).includes(userId));
+
+  if (isMember) {
+    return false;
+  }
+
+  const roleList = `${role}s`;
+  project.set(roleList, [...getIds(project, roleList), userId]);
+
+  if (canUpload && UPLOAD_CHOICE_LISTS.includes(roleList)) {
+    project.set(UPLOADERS_FIELD, [...getIds(project, UPLOADERS_FIELD), userId]);
+  }
+
+  return true;
+}
+
+module.exports = {
+  ROLE_LISTS,
+  validateRoles,
+  checkIsUploadersSent,
+  syncUploaders,
+  rememberPeople,
+  checkCanUpload,
+  addMember,
+};

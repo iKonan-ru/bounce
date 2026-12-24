@@ -155,8 +155,7 @@ function applyTemplate(event) {
     const project = app.findRecordById('projects', video.getString('project'));
 
     if (
-      !event.auth.getBool('totp_enabled') ||
-      event.auth.getBool('disabled') ||
+      !require(`${__hooks}/lib/access.js`).checkIsConfirmed(event.auth) ||
       (project.getString('owner') !== event.auth.id &&
         !project.getStringSlice('editors').includes(event.auth.id))
     ) {

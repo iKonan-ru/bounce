@@ -1,4 +1,4 @@
-export { createProject, getRoleFields } from './api/projects';
+export { createProject, setMemberRole, setMemberUpload } from './api/projects';
 
 export { ProjectDirection } from './types/directions';
 
@@ -6,7 +6,12 @@ export { ProjectDirections } from './ui/project-directions';
 
 export { projectQuery, projectsQuery } from './api/queries';
 
-export { MEMBER_ROLES, ROLE_HINT, ROLE_LABEL } from './constants/roles';
+export {
+  MEMBER_ROLES,
+  MEMBER_ROLE_OPTIONS,
+  ROLE_LABEL,
+  UPLOAD_CHOICE_ROLES,
+} from './constants/roles';
 
 export { useAccess } from './hooks/use-access';
 
@@ -39,6 +44,8 @@ export { getPeopleById } from './utils/people';
 export { getProjectPeople } from './utils/roles';
 
 export { MusicReleaseToggle } from './ui/music-release-toggle';
+
+export { UploadToggle } from './ui/upload-toggle';
 
 export type { DirectionBlocker } from './types/directions';
 

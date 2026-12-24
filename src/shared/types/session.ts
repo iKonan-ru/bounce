@@ -9,6 +9,9 @@ export interface Me {
   isAdmin: boolean;
   /** Главный разрешил создавать проекты (главному можно всегда) */
   canCreateProjects: boolean;
-  /** Без подключённой 2FA правила PocketBase не отдают данных: сначала экран подключения */
   isTotpEnabled: boolean;
+  /** 2FA обязательна администраторам и создателям проектов, остальным - по желанию */
+  isTotpRequired: boolean;
+  /** Обязательная 2FA не подключена: данных PocketBase не отдаёт, сначала экран подключения */
+  isTotpMissing: boolean;
 }

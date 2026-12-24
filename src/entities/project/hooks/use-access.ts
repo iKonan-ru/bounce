@@ -11,6 +11,9 @@ export function useAccess(projectId: string): Access {
   const project = useQuery(projectQuery(projectId));
   const role = project.data ? getProjectRole(project.data, me?.id) : null;
 
+  const abilities = getAbilities(role);
+  const isUploader = (project.data?.uploaders ?? []).includes(me?.id ?? '');
+
   const isMusicEnabled =
     project.data?.directions.includes(ProjectDirection.music) === true;
 
@@ -23,6 +26,7 @@ export function useAccess(projectId: string): Access {
       project.data?.directions.includes(ProjectDirection.video) === true,
     isReleaseEnabled:
       isMusicEnabled && project.data?.music_release_enabled === true,
-    ...getAbilities(role),
+    canUploadFiles: abilities.canEdit || isUploader,
+    ...abilities,
   };
 }

@@ -15,7 +15,16 @@ function checkIsReturnPath(path: string): boolean {
 
 /** Запомнить страницу, на которую вернуться после входа */
 export function rememberReturn(path: string): void {
-  if (isAfterLogout || !checkIsReturnPath(path)) {
+  if (isAfterLogout) {
+    return;
+  }
+
+  setReturn(path);
+}
+
+/** Вернуться сюда после входа по явному выбору человека - даже сразу после выхода */
+export function setReturn(path: string): void {
+  if (!checkIsReturnPath(path)) {
     return;
   }
 

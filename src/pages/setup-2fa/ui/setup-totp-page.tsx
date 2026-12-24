@@ -1,12 +1,29 @@
+import { Copy, ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { logout } from '@/features/auth';
 import { Logo, Label, Input, Button } from '@/shared/ui';
-import { Navigate } from '@tanstack/react-router';
+import { cn } from '@/shared/utils';
+import { Link, Navigate } from '@tanstack/react-router';
+import { PROFILE_PATH } from '../constants/setup-2fa';
 import { useSetupTotpPage } from '../hooks/use-setup-totp-page';
 import type { SetupKeyProps } from '../types/setup-2fa';
 
-/** QR-код ключа и сам ключ для ввода вручную */
-function SetupKey({ qr, isError, secret }: SetupKeyProps): ReactNode {
+/**
+ * Ключ для приложения-аутентификатора
+ *
+ * На телефоне аутентификатор обычно на нём же: сначала кнопка, которая его открывает, а QR-код -
+ * по нажатию. На компьютере сразу QR-код: его снимают телефоном
+ */
+function SetupKey({
+  qr,
+  uri,
+  isError,
+  secret,
+  isQrShown,
+  onQrShow,
+  onSecretCopy,
+}: SetupKeyProps): ReactNode {
+  const qrClassName = cn('md:block', { hidden: !isQrShown });
   const qrImage = qr ? (
     <img
       src={qr}
@@ -21,37 +38,71 @@ function SetupKey({ qr, isError, secret }: SetupKeyProps): ReactNode {
 
   return (
     <div className="mt-6 flex flex-col items-center gap-3 rounded-xl bg-panel p-4">
-      {qrImage}
+      {uri && (
+        <Button asChild size="lg" className="w-full md:hidden">
+          <a href={uri}>
+            <ExternalLink data-icon="inline-start" />
+            Открыть аутентификатор
+          </a>
+        </Button>
+      )}
+      <div className={qrClassName}>{qrImage}</div>
       {isError && (
         <p className="text-sm text-led-red">
           Ключ не получен. Обновите страницу.
         </p>
       )}
       {secret && (
-        <p className="text-center text-xs text-dim">
-          Или введите ключ вручную:
-          <br />
-          <span className="font-mono text-sm text-ink select-all">
-            {secret}
-          </span>
-        </p>
+        <>
+          <p className="text-center text-xs text-dim">
+            Или добавьте ключ вручную:
+            <br />
+            <span className="font-mono text-sm text-ink select-all">
+              {secret}
+            </span>
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            onClick={onSecretCopy}
+          >
+            <Copy data-icon="inline-start" />
+            Скопировать ключ
+          </Button>
+        </>
+      )}
+      {!isQrShown && (
+        <Button
+          type="button"
+          variant="ghost"
+          className="w-full md:hidden"
+          onClick={onQrShow}
+        >
+          Показать QR-код
+        </Button>
       )}
     </div>
   );
 }
 
-/** Подключение 2FA: обязательно при первом входе и после сброса главным пользователем */
+/** Подключение 2FA: обязательно администраторам и создателям проектов, остальным - по желанию */
 export function SetupTotpPage(): ReactNode {
   const {
     isLoggedOut,
     isTotpEnabled,
+    isTotpRequired,
     qr,
+    uri,
+    isQrShown,
     isSetupError,
     secret,
     code,
     error,
     isEnabling,
     isSubmitDisabled,
+    onQrShow,
+    onSecretCopy,
     onCodeChange,
     onFormSubmit,
   } = useSetupTotpPage();
@@ -61,7 +112,7 @@ export function SetupTotpPage(): ReactNode {
   }
 
   if (isTotpEnabled) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={isTotpRequired ? '/' : PROFILE_PATH} replace />;
   }
 
   return (
@@ -72,12 +123,20 @@ export function SetupTotpPage(): ReactNode {
       </div>
       <h1 className="text-xl font-semibold">Подключите 2FA</h1>
       <p className="mt-2 text-sm text-dim">
-        Отсканируйте код в приложении-аутентификаторе (Google Authenticator,
-        1Password, Яндекс Ключ) и введите шесть цифр, которые оно покажет. Без
-        этого данные проектов недоступны.
+        Добавьте Bounce в приложение-аутентификатор (Google Authenticator,
+        1Password, Яндекс Ключ) и введите шесть цифр, которые оно покажет.
+        {isTotpRequired && ' Без этого данные проектов недоступны.'}
       </p>
 
-      <SetupKey qr={qr} isError={isSetupError} secret={secret} />
+      <SetupKey
+        qr={qr}
+        uri={uri}
+        isError={isSetupError}
+        secret={secret}
+        isQrShown={isQrShown}
+        onQrShow={onQrShow}
+        onSecretCopy={onSecretCopy}
+      />
 
       <form onSubmit={onFormSubmit} className="mt-6 flex flex-col gap-4">
         <div className="flex flex-col gap-2">
@@ -98,14 +157,20 @@ export function SetupTotpPage(): ReactNode {
         <Button type="submit" size="lg" disabled={isSubmitDisabled}>
           Подключить
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={isEnabling}
-          onClick={logout}
-        >
-          Выйти
-        </Button>
+        {isTotpRequired ? (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={isEnabling}
+            onClick={logout}
+          >
+            Выйти
+          </Button>
+        ) : (
+          <Button asChild variant="ghost">
+            <Link to={PROFILE_PATH}>Отмена</Link>
+          </Button>
+        )}
       </form>
     </div>
   );

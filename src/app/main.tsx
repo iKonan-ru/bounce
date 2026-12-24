@@ -10,9 +10,10 @@ import {
   persister,
   pb,
   clearOfflineData,
+  getKeyRoot,
   refreshNoteAccess,
 } from '@/shared/api';
-import { CACHE_MAX_AGE, CACHE_BUSTER } from '@/shared/constants';
+import { CACHE_MAX_AGE, CACHE_BUSTER, SECRET_ROOTS } from '@/shared/constants';
 import type { Query, QueryCacheNotifyEvent } from '@tanstack/react-query';
 import { QueryClient } from '@tanstack/react-query';
 import type { PersistQueryClientProviderProps } from '@tanstack/react-query-persist-client';
@@ -63,9 +64,11 @@ function checkShouldRetry(failureCount: number, error: Error): boolean {
   return failureCount < MAX_QUERY_RETRIES;
 }
 
-/** Запрос загрузился: только такие сохраняются в кэш устройства */
-function checkIsQuerySucceeded(query: Query): boolean {
-  return query.state.status === 'success';
+/** В кэш устройства - только загруженное и без секретов: ключа 2FA и одноразовых ссылок */
+function checkIsPersisted(query: Query): boolean {
+  const isSecret = SECRET_ROOTS.has(getKeyRoot(query.queryKey));
+
+  return query.state.status === 'success' && !isSecret;
 }
 
 /** Id вошедшего пользователя; без действующей сессии - пустая строка */
@@ -102,7 +105,7 @@ const PERSIST_OPTIONS: PersistQueryClientProviderProps['persistOptions'] = {
   persister,
   maxAge: CACHE_MAX_AGE,
   buster: CACHE_BUSTER,
-  dehydrateOptions: { shouldDehydrateQuery: checkIsQuerySucceeded },
+  dehydrateOptions: { shouldDehydrateQuery: checkIsPersisted },
 };
 
 // сессию отозвали: снова вход (черновики заметок остаются до входа)

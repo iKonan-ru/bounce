@@ -32,6 +32,13 @@ export function subscribeRealtime(client: QueryClient): () => void {
         });
       }
 
+      // с новым участником проекта становится виден и он сам
+      if (root === QueryRoot.Projects) {
+        void client.invalidateQueries({
+          queryKey: getRootKey(QueryRoot.Users),
+        });
+      }
+
       if (root === QueryRoot.Notes) {
         void refreshNoteAccess(client);
       }

@@ -27,6 +27,7 @@ export function getMeSnapshot(): Me | null {
     record.name,
     record.avatar,
     record.can_create_projects,
+    record.is_admin,
   ].join('|');
 
   if (key === cachedKey) {
@@ -34,6 +35,8 @@ export function getMeSnapshot(): Me | null {
   }
 
   const isAdmin = record.is_admin === true;
+  const canCreateProjects = isAdmin || record.can_create_projects === true;
+  const isTotpEnabled = record.totp_enabled === true;
   cachedKey = key;
   cachedMe = {
     id: record.id,
@@ -43,8 +46,10 @@ export function getMeSnapshot(): Me | null {
     username: getStringValue(record.username),
     name: getStringValue(record.name),
     isAdmin,
-    canCreateProjects: isAdmin || record.can_create_projects === true,
-    isTotpEnabled: record.totp_enabled === true,
+    canCreateProjects,
+    isTotpEnabled,
+    isTotpRequired: canCreateProjects,
+    isTotpMissing: canCreateProjects && !isTotpEnabled,
   };
 
   return cachedMe;

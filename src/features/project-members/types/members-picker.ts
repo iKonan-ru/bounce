@@ -7,7 +7,11 @@ export interface MembersPickerProps {
   /** Владелец проекта: всегда участник, его не снять */
   ownerId: string;
   value: Roles;
-  onChange: (roles: Roles) => void;
+  /** Новая роль человека; null - доступ закрыт */
+  onRoleChange: (userId: string, role: MemberRole | null) => void;
+  /** Кому разрешены файлы; без списка переключателя нет */
+  uploaders?: readonly string[] | undefined;
+  onUploadChange?: ((userId: string, canUpload: boolean) => void) | undefined;
   /** Только показать роли, без выбора (не владелец проекта) */
   readOnly?: boolean;
   disabled?: boolean;
@@ -17,11 +21,13 @@ export interface MembersPickerProps {
 export type RoleChoice = MemberRole | typeof NO_ROLE;
 
 /** Пропсы строки участника */
-export interface MemberRowProps {
+export interface MemberRowProps extends Pick<
+  MembersPickerProps,
+  'onRoleChange' | 'uploaders' | 'onUploadChange'
+> {
   user: User;
-  roles: Roles;
+  role: RoleChoice;
   /** Только показать роль, без выбора */
   readOnly: boolean;
   disabled: boolean;
-  onChange: (roles: Roles) => void;
 }

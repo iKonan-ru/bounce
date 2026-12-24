@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { toast } from 'sonner';
-import { useProjectPeople, PeopleKind } from '@/entities/project';
+import { useAccess, useProjectPeople, PeopleKind } from '@/entities/project';
 import { videosQuery } from '@/entities/video';
 import type { VideoPost } from '@/entities/video-post';
 import {
@@ -21,6 +21,7 @@ import { usePublicationFields } from './use-publication-fields';
 /** Сохранение целиком; отказ не закрывает форму и не теряет выбранное превью */
 export function usePublicationDialog(props: PublicationDialogProps) {
   const { projectId, post, onClose, canWork } = props;
+  const access = useAccess(projectId);
   const form = usePublicationFields(projectId, post);
   const me = useMe();
   const client = useQueryClient();
@@ -143,6 +144,7 @@ export function usePublicationDialog(props: PublicationDialogProps) {
 
   return {
     ...form,
+    canUploadFiles: access.canUploadFiles,
     videoId,
     status,
     assignee,

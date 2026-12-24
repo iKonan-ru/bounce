@@ -134,7 +134,7 @@ export function startSessionRefresh(): Promise<void> {
   return refreshAuth();
 }
 
-/** Получить новый ключ 2FA для подключения */
+/** Получить ключ 2FA для подключения; пока не подтверждён, он один и тот же */
 export async function startTotpSetup(): Promise<TotpSetup> {
   const response: unknown = await pb.send('/api/bounce/totp/setup', {
     method: 'POST',
@@ -148,10 +148,13 @@ export async function startTotpSetup(): Promise<TotpSetup> {
   throw new Error('неожиданный ответ сервера');
 }
 
-/** Подключить 2FA: true - включена, false - неверный код */
-export async function enableTotp(code: string): Promise<boolean> {
+/** Отправить код 2FA и перечитать запись: true - принят, false - неверный */
+async function sendTotpCode(
+  action: 'enable' | 'disable',
+  code: string
+): Promise<boolean> {
   try {
-    await pb.send('/api/bounce/totp/enable', {
+    await pb.send(`/api/bounce/totp/${action}`, {
       method: 'POST',
       body: { code },
     });
@@ -165,6 +168,16 @@ export async function enableTotp(code: string): Promise<boolean> {
   await pb.collection(Collections.Users).authRefresh();
 
   return true;
+}
+
+/** Подключить 2FA: true - включена, false - неверный код */
+export function enableTotp(code: string): Promise<boolean> {
+  return sendTotpCode('enable', code);
+}
+
+/** Отключить необязательную 2FA: true - отключена, false - неверный код */
+export function disableTotp(code: string): Promise<boolean> {
+  return sendTotpCode('disable', code);
 }
 
 /** Главный сбрасывает 2FA пользователю */

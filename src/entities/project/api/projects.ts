@@ -4,6 +4,7 @@ import { MEMBER_ROLES, ROLE_FIELD } from '../constants/roles';
 import { ProjectDirection } from '../types/directions';
 import type { Project } from '../types/project';
 import type { Roles, NewProject } from '../types/projects';
+import type { MemberRole } from '../types/roles';
 
 /** Поля проекта со списками ролей: у каждого одна роль, владельца в списках нет */
 export function getRoleFields(
@@ -41,4 +42,43 @@ export function createProject(
     directions: input.directions ?? [ProjectDirection.music],
     ...getRoleFields(input.owner, input.roles ?? {}),
   });
+}
+
+/**
+ * Дать человеку роль в проекте или закрыть доступ (null)
+ *
+ * Меняется только он: списки целиком стёрли бы того, кто в это время вступил по приглашению. Право
+ * загружать файлы новая роль приносит с сервера (pb_hooks/lib/roles.js)
+ */
+export function setMemberRole(
+  client: PocketBase,
+  projectId: string,
+  userId: string,
+  nextRole: MemberRole | null
+): Promise<Project> {
+  const changes = MEMBER_ROLES.map((role) => {
+    const modifier = role === nextRole ? '+' : '-';
+
+    return [`${ROLE_FIELD[role]}${modifier}`, userId];
+  });
+
+  return getCollection(client, Collections.Projects).update<Project>(
+    projectId,
+    Object.fromEntries(changes)
+  );
+}
+
+/** Разрешить или запретить участнику загружать файлы */
+export function setMemberUpload(
+  client: PocketBase,
+  projectId: string,
+  userId: string,
+  canUpload: boolean
+): Promise<Project> {
+  const modifier = canUpload ? '+' : '-';
+
+  return getCollection(client, Collections.Projects).update<Project>(
+    projectId,
+    { [`uploaders${modifier}`]: userId }
+  );
 }

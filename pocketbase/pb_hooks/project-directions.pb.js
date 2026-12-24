@@ -65,8 +65,7 @@ routerAdd(
 
     if (
       event.auth.id !== project.getString('owner') ||
-      !event.auth.getBool('totp_enabled') ||
-      event.auth.getBool('disabled')
+      !require(`${__hooks}/lib/access.js`).checkIsConfirmed(event.auth)
     ) {
       throw new ForbiddenError('Настройки направлений доступны владельцу.');
     }

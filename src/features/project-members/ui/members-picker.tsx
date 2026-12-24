@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
 import type { Roles } from '@/entities/project';
-import { MEMBER_ROLES, ROLE_LABEL, ProjectRole } from '@/entities/project';
+import {
+  MEMBER_ROLES,
+  ROLE_LABEL,
+  ProjectRole,
+  UPLOAD_CHOICE_ROLES,
+  UploadToggle,
+} from '@/entities/project';
 import type { User } from '@/entities/user';
 import { usersQuery } from '@/entities/user';
 import { GROUP_ROWS } from '@/shared/constants';
@@ -18,25 +24,6 @@ function getMemberRole(roles: Roles, userId: string): RoleChoice {
   return (
     MEMBER_ROLES.find((role) => (roles[role] ?? []).includes(userId)) ?? NO_ROLE
   );
-}
-
-/** Роли проекта, где у пользователя новая роль (или нет доступа) */
-function getRolesWithMember(
-  roles: Roles,
-  userId: string,
-  roleChoice: RoleChoice
-): Roles {
-  const nextRoles: Roles = {};
-  for (const role of MEMBER_ROLES) {
-    const otherIds = (roles[role] ?? []).filter(
-      (memberId) => memberId !== userId
-    );
-    const idsWithUser = [...otherIds, userId];
-    const isChosenRole = role === roleChoice;
-    nextRoles[role] = isChosenRole ? idsWithUser : otherIds;
-  }
-
-  return nextRoles;
 }
 
 /**
@@ -74,7 +61,9 @@ function getListedUsers(
 export function MembersPicker({
   ownerId,
   value,
-  onChange,
+  onRoleChange,
+  uploaders,
+  onUploadChange,
   readOnly = false,
   disabled = false,
 }: MembersPickerProps): ReactNode {
@@ -100,10 +89,12 @@ export function MembersPicker({
         <MemberRow
           key={user.id}
           user={user}
-          roles={value}
+          role={getMemberRole(value, user.id)}
+          uploaders={uploaders}
           readOnly={readOnly}
           disabled={disabled}
-          onChange={onChange}
+          onRoleChange={onRoleChange}
+          onUploadChange={onUploadChange}
         />
       ))}
       {isEmpty && (
@@ -115,20 +106,26 @@ export function MembersPicker({
   );
 }
 
-/** Участник: аватар, имя и роль - текстом или выбором */
+/** Участник: аватар, имя и роль - текстом или выбором; право на файлы - где его выбирают */
 function MemberRow({
   user,
-  roles,
+  role,
+  uploaders,
   readOnly,
   disabled,
-  onChange,
+  onRoleChange,
+  onUploadChange,
 }: MemberRowProps): ReactNode {
-  const role = getMemberRole(roles, user.id);
   const hasNoRole = role === NO_ROLE;
   const roleLabel = hasNoRole ? '' : ROLE_LABEL[role];
   const roleMenuLabel = `Доступ: ${user.name}`;
-  const onRoleChange = (roleChoice: RoleChoice): void => {
-    onChange(getRolesWithMember(roles, user.id, roleChoice));
+  const canChooseUpload =
+    !readOnly && onUploadChange && UPLOAD_CHOICE_ROLES.has(role);
+  const onRoleSelect = (roleChoice: RoleChoice): void => {
+    onRoleChange(user.id, roleChoice === NO_ROLE ? null : roleChoice);
+  };
+  const onUploadToggle = (checked: boolean): void => {
+    onUploadChange?.(user.id, checked);
   };
 
   return (
@@ -147,8 +144,15 @@ function MemberRow({
           value={role}
           isDim={hasNoRole}
           disabled={disabled}
-          onChange={onRoleChange}
+          onChange={onRoleSelect}
           options={ROLE_OPTIONS}
+        />
+      )}
+      {canChooseUpload && (
+        <UploadToggle
+          checked={(uploaders ?? []).includes(user.id)}
+          disabled={disabled}
+          onCheckedChange={onUploadToggle}
         />
       )}
     </li>

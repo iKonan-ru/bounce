@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ProjectAvatar, ProjectDirection } from '@/entities/project';
+import { InviteButton, InviteList } from '@/features/access-links';
 import { InlineTitle } from '@/features/mentions';
 import { ProjectLinksEditor } from '@/features/project-links';
 import { MembersPicker } from '@/features/project-members';
@@ -80,9 +81,13 @@ export function ProjectSettingsPage(): ReactNode {
               key="general"
               className="motion-panel flex flex-col gap-8 text-sm"
             >
-              <Section title="Участники">
+              <Section
+                title="Участники"
+                action={isOwner && <InviteButton projectId={projectId} />}
+              >
                 <Members project={project} isOwner={isOwner} />
               </Section>
+              {isOwner && <InviteList projectId={projectId} />}
               {isOwner && <DeleteProject project={project} />}
             </div>
           )}
@@ -190,13 +195,16 @@ function ProjectAvatarEditor({
 
 /** Участники проекта: роли меняет только владелец */
 function Members({ project, isOwner }: MembersProps): ReactNode {
-  const { roles, isSaving, onRolesChange } = useMembers(project);
+  const { roles, uploaders, isSaving, onRoleChange, onUploadChange } =
+    useMembers(project);
 
   return (
     <MembersPicker
       ownerId={project.owner}
       value={roles}
-      onChange={onRolesChange}
+      onRoleChange={onRoleChange}
+      uploaders={uploaders}
+      onUploadChange={onUploadChange}
       readOnly={!isOwner}
       disabled={isSaving}
     />

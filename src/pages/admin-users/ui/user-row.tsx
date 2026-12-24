@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react';
 import type { User } from '@/entities/user';
-import { Avatar, ConfirmDialog } from '@/shared/ui';
+import { LinkShare } from '@/features/access-links';
+import {
+  Avatar,
+  ConfirmDialog,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/ui';
 import { cn } from '@/shared/utils';
 import { USER_ROLE_LABEL } from '../constants/admin-users';
 import { useUserRow } from '../hooks/use-user-row';
@@ -37,7 +45,9 @@ export function UserRow({ user, isSelf }: UserRowProps): ReactNode {
     isBusy,
     isPasswordValid,
     onCreatorToggleSelect,
+    passwordUrl,
     onPasswordSelect,
+    onPasswordLinkSelect,
     onTotpSelect,
     onEnableSelect,
     onDisableSelect,
@@ -55,9 +65,14 @@ export function UserRow({ user, isSelf }: UserRowProps): ReactNode {
   const infoClassName = cn('min-w-0 flex-1', { 'text-dim': user.disabled });
   const statusLine = getUserStatusLine(user);
   const totpTitle = `Сбросить 2FA для ${user.name}?`;
+  const isTotpRequired = user.is_admin || user.can_create_projects;
+  const totpDescription = isTotpRequired
+    ? 'Сессии пользователя закроются. При следующем входе он подключит 2FA заново.'
+    : 'Сессии пользователя закроются. Дальше он входит по паролю, а подключить 2FA снова может в профиле.';
   const disableTitle = `Отключить ${user.name}?`;
   const deleteTitle = `Удалить ${user.name}?`;
   const isPasswordOpen = dialog === UserDialog.Password;
+  const isPasswordLinkOpen = dialog === UserDialog.PasswordLink;
   const isTotpOpen = dialog === UserDialog.Totp;
   const isDisableOpen = dialog === UserDialog.Disable;
   const isDeleteOpen = dialog === UserDialog.Delete;
@@ -77,6 +92,7 @@ export function UserRow({ user, isSelf }: UserRowProps): ReactNode {
         isBusy={isBusy}
         onCreatorToggleSelect={onCreatorToggleSelect}
         onPasswordSelect={onPasswordSelect}
+        onPasswordLinkSelect={onPasswordLinkSelect}
         onTotpSelect={onTotpSelect}
         onEnableSelect={onEnableSelect}
         onDisableSelect={onDisableSelect}
@@ -95,11 +111,22 @@ export function UserRow({ user, isSelf }: UserRowProps): ReactNode {
         onCancelClick={onCancelClick}
       />
 
+      <Dialog open={isPasswordLinkOpen} onOpenChange={onDialogOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="pr-8 leading-snug break-words">
+              Новый пароль: {user.name}
+            </DialogTitle>
+          </DialogHeader>
+          <LinkShare url={passwordUrl} />
+        </DialogContent>
+      </Dialog>
+
       <ConfirmDialog
         open={isTotpOpen}
         onOpenChange={onDialogOpenChange}
         title={totpTitle}
-        description="Сессии пользователя закроются. При следующем входе он подключит 2FA заново."
+        description={totpDescription}
         confirmLabel="Сбросить 2FA"
         isBusy={isBusy}
         onConfirm={onTotpResetConfirm}

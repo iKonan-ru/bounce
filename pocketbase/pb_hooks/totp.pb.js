@@ -7,10 +7,12 @@
 // totp_invalid). О том, что нужен код, сообщается только после верного пароля.
 //
 // Подключение (вход уже выполнен паролем, но данные ещё закрыты правилами):
-//   POST /api/bounce/totp/setup   -> { secret, uri }   новый ключ, пока не подтверждён
+//   POST /api/bounce/totp/setup   -> { secret, uri }   ключ, пока не подтверждён
 //   POST /api/bounce/totp/enable  { code } -> { ok }    подтверждение кодом, 2FA включена
+// Обязательна она администраторам и создателям проектов (lib/access.js), остальные отключают сами:
+//   POST /api/bounce/totp/disable { code } -> { ok }
 // Сброс главным пользователем: POST /api/bounce/users/{id}/totp-reset - ключ стирается,
-// сессии пользователя закрываются, при следующем входе 2FA подключается заново.
+// сессии пользователя закрываются. Кому 2FA обязательна, подключает её при следующем входе.
 //
 // Первый главный пользователь и восстановление доступа: команда bounce-admin (в конце файла).
 
@@ -72,10 +74,17 @@ routerAdd(
       throw new BadRequestError('2FA уже подключена.');
     }
 
-    // 32 символа base32 = 160 бит, как советует RFC 4226
-    const secret = $security.randomStringWithAlphabet(32, totp.BASE32);
-    user.set('totp_pending', secret);
-    event.app.save(user);
+    // Неподтверждённый ключ остаётся прежним: на телефоне приложение может перезагрузиться, пока
+    // человек в аутентификаторе, и новый ключ не подошёл бы к уже добавленной записи
+    let secret = user.getString('totp_pending');
+
+    if (!secret) {
+      // 32 символа base32 = 160 бит, как советует RFC 4226
+      secret = $security.randomStringWithAlphabet(32, totp.BASE32);
+      user.set('totp_pending', secret);
+      event.app.save(user);
+    }
+
     const uri = totp.getOtpauthUri(
       secret,
       user.getString('username'),
@@ -119,6 +128,44 @@ routerAdd(
     user.set('totp_pending', '');
     user.set('totp_enabled', true);
     user.set('totp_step', step);
+    event.app.save(user);
+
+    return event.json(200, { ok: true });
+  },
+  $apis.requireAuth('users')
+);
+
+routerAdd(
+  'POST',
+  '/api/bounce/totp/disable',
+  (event) => {
+    const user = event.app.findRecordById('users', event.auth.id);
+
+    if (require(`${__hooks}/lib/access.js`).checkIsTotpRequired(user)) {
+      throw new ForbiddenError('С вашими правами 2FA обязательна.');
+    }
+
+    if (!user.getBool('totp_enabled')) {
+      throw new BadRequestError('2FA не подключена.');
+    }
+
+    const { code } = event.requestInfo().body;
+    const step = require(`${__hooks}/lib/totp.js`).getVerifiedStep(
+      user.getString('totp_secret'),
+      String(code || ''),
+      Math.floor(Date.now() / 1000),
+      user.getInt('totp_step')
+    );
+    const claim = require(`${__hooks}/lib/totp-claim.js`);
+    const isAccepted = step >= 0 && claim.claimStep(event.app, user.id, step);
+
+    if (!isAccepted) {
+      throw new BadRequestError('Неверный код.', {
+        code: new ValidationError('totp_invalid', 'Неверный код.'),
+      });
+    }
+
+    require(`${__hooks}/lib/admin.js`).clearTotp(user);
     event.app.save(user);
 
     return event.json(200, { ok: true });

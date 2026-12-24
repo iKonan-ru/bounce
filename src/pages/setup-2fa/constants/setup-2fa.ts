@@ -15,3 +15,6 @@ export const NON_DIGIT_RE = /\D/g;
 
 /** Сколько цифр в коде 2FA */
 export const TOTP_CODE_LENGTH = 6;
+
+/** Профиль: отсюда подключают 2FA по желанию */
+export const PROFILE_PATH = '/me';

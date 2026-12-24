@@ -17,6 +17,8 @@ export enum UserDialog {
   None = 'none',
   /** Новый пароль */
   Password = 'password',
+  /** Ссылка для нового пароля */
+  PasswordLink = 'password-link',
   /** Сброс 2FA */
   Totp = 'totp',
   /** Отключение учётной записи */
@@ -39,7 +41,9 @@ export interface UseUserRowResult {
   isBusy: boolean;
   isPasswordValid: boolean;
   onCreatorToggleSelect: () => void;
+  passwordUrl: string;
   onPasswordSelect: () => void;
+  onPasswordLinkSelect: () => void;
   onTotpSelect: () => void;
   onEnableSelect: () => void;
   onDisableSelect: () => void;
@@ -59,6 +63,7 @@ export interface UserActionsMenuProps extends Pick<
   | 'isBusy'
   | 'onCreatorToggleSelect'
   | 'onPasswordSelect'
+  | 'onPasswordLinkSelect'
   | 'onTotpSelect'
   | 'onEnableSelect'
   | 'onDisableSelect'

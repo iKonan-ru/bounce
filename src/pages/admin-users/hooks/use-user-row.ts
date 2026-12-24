@@ -2,8 +2,15 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { User } from '@/entities/user';
+import { createPasswordLink, getLinkUrl } from '@/features/access-links';
 import { resetUserTotp } from '@/features/auth';
-import { queryKeys, getCollection, pb, Collections } from '@/shared/api';
+import {
+  queryKeys,
+  getCollection,
+  getErrorText,
+  pb,
+  Collections,
+} from '@/shared/api';
 import { SAVE_FAILED } from '@/shared/constants';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { PASSWORD_MIN_LENGTH } from '../constants/admin-users';
@@ -46,6 +53,13 @@ export function useUserRow(user: User): UseUserRowResult {
     },
     onError: () => toast.error('2FA не сброшена'),
   });
+  const createLink = useMutation({
+    mutationFn: () => createPasswordLink(user.id),
+    onSuccess: () => {
+      setDialog(UserDialog.PasswordLink);
+    },
+    onError: (error) => toast.error(getErrorText(error, 'Ссылка не создана')),
+  });
   const removeUser = useMutation({
     mutationFn: () => getCollection(pb, Collections.Users).delete(user.id),
     onSuccess: async () => {
@@ -84,6 +98,7 @@ export function useUserRow(user: User): UseUserRowResult {
   const isBusy = [
     setNewPassword.isPending,
     resetTotp.isPending,
+    createLink.isPending,
     removeUser.isPending,
     setCanCreateProjects.isPending,
     switchOff.isPending,
@@ -95,6 +110,10 @@ export function useUserRow(user: User): UseUserRowResult {
 
   const onPasswordSelect = (): void => {
     setDialog(UserDialog.Password);
+  };
+
+  const onPasswordLinkSelect = (): void => {
+    createLink.mutate();
   };
 
   const onTotpSelect = (): void => {
@@ -153,7 +172,9 @@ export function useUserRow(user: User): UseUserRowResult {
     isBusy,
     isPasswordValid,
     onCreatorToggleSelect,
+    passwordUrl: createLink.data ? getLinkUrl(createLink.data) : '',
     onPasswordSelect,
+    onPasswordLinkSelect,
     onTotpSelect,
     onEnableSelect,
     onDisableSelect,

@@ -32,9 +32,9 @@ export function useNewUserDialog(
         can_create_projects: role !== UserRole.User,
       }),
     onSuccess: async () => {
-      toast.success(
-        `Учётная запись ${username} создана: 2FA подключается при первом входе`
-      );
+      const totpNote =
+        role === UserRole.User ? '' : ': 2FA подключается при первом входе';
+      toast.success(`Учётная запись ${username} создана${totpNote}`);
       onOpenChange(false);
       setUsername('');
       setName('');

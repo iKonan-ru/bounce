@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
-import type { ProjectDirection, Project, Roles } from '@/entities/project';
+import type {
+  MemberRole,
+  ProjectDirection,
+  Project,
+  Roles,
+} from '@/entities/project';
 import type { StageTemplate, TemplateSubstep } from '@/entities/song';
 import type { Crumb, PendingImage } from '@/shared/types';
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -42,7 +47,9 @@ export interface MembersProps {
 export interface UseMembersResult {
   roles: Roles;
   isSaving: boolean;
-  onRolesChange: (roles: Roles) => void;
+  uploaders: readonly string[];
+  onRoleChange: (userId: string, role: MemberRole | null) => void;
+  onUploadChange: (userId: string, canUpload: boolean) => void;
 }
 
 /** Пропсы шаблона этапов */

@@ -16,6 +16,7 @@ export function UserActionsMenu({
   isBusy,
   onCreatorToggleSelect,
   onPasswordSelect,
+  onPasswordLinkSelect,
   onTotpSelect,
   onEnableSelect,
   onDisableSelect,
@@ -55,6 +56,11 @@ export function UserActionsMenu({
         {!isSelf && (
           <DropdownMenuItem onSelect={onPasswordSelect}>
             Задать пароль
+          </DropdownMenuItem>
+        )}
+        {!isSelf && !user.disabled && (
+          <DropdownMenuItem onSelect={onPasswordLinkSelect}>
+            Ссылка для нового пароля
           </DropdownMenuItem>
         )}
         {user.totp_enabled && (

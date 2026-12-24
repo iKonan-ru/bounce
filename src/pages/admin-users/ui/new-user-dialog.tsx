@@ -19,7 +19,7 @@ import {
 import { useNewUserDialog } from '../hooks/use-new-user-dialog';
 import type { NewUserDialogProps } from '../types/admin-users';
 
-/** Диалог новой учётной записи: 2FA человек подключит при первом входе */
+/** Диалог новой учётной записи: обязательную 2FA человек подключит при первом входе */
 export function NewUserDialog({
   open,
   onOpenChange,

@@ -37,8 +37,20 @@ function validateBecameSong(app, note) {
   });
 }
 
-/** Ограниченный доступ разрешает только текст, даже при прямом запросе или старом клиенте */
-function validateTextOnly(event) {
+/** Значение поля изменилось запросом */
+function checkIsChanged(note, field) {
+  return (
+    JSON.stringify(note.get(field)) !==
+    JSON.stringify(note.original().get(field))
+  );
+}
+
+/**
+ * Без права загружать файлы - только текст, даже при прямом запросе или старом клиенте
+ *
+ * "Стала песней" тому, у кого только просмотр и заметки, не меняется и с этим правом
+ */
+function validateFiles(event) {
   if (!event.auth || event.hasSuperuserAuth()) {
     return;
   }
@@ -58,36 +70,40 @@ function validateTextOnly(event) {
     isCommenter = isCommenter || userId === event.auth.id;
   }
 
-  if (!isCommenter) {
+  if (isCommenter && checkIsChanged(note, 'became_song')) {
+    throw new BadRequestError('С этим доступом песню из заметки не создать.');
+  }
+
+  const roles = require(`${__hooks}/lib/roles.js`);
+
+  if (roles.checkCanUpload(project, event.auth.id)) {
     return;
   }
 
-  const original = note.original();
   const hasUpload = ['images', 'audio'].some(
     (field) => note.getUploadedFiles(field).length > 0
   );
-  const hasChangedFields = [
-    'images',
-    'audio',
-    'audio_names',
-    'became_song',
-  ].some(
-    (field) =>
-      JSON.stringify(note.get(field)) !== JSON.stringify(original.get(field))
+  const hasChangedFiles = ['images', 'audio', 'audio_names'].some((field) =>
+    checkIsChanged(note, field)
   );
 
-  if (hasUpload || hasChangedFields) {
+  if (hasUpload || hasChangedFiles) {
     throw new BadRequestError(
       'С этим доступом можно менять только текст заметки, без файлов.'
     );
   }
 
   const isTextChanged =
-    note.isNew() || note.getString('text') !== original.getString('text');
+    note.isNew() ||
+    note.getString('text') !== note.original().getString('text');
+  // заметка с файлами, добавленными раньше, может остаться без текста
+  const hasFiles = ['images', 'audio'].some(
+    (field) => note.getStringSlice(field).length > 0
+  );
 
-  if (isTextChanged && !note.getString('text').trim()) {
+  if (isTextChanged && !hasFiles && !note.getString('text').trim()) {
     throw new BadRequestError('Напишите текст заметки.');
   }
 }
 
-module.exports = { validateBecameSong, validateTextOnly };
+module.exports = { validateBecameSong, validateFiles };

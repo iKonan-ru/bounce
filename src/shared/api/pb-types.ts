@@ -11,6 +11,7 @@ export const Collections = {
 	Mfas: "_mfas",
 	Otps: "_otps",
 	Superusers: "_superusers",
+	AccessLinks: "access_links",
 	Notes: "notes",
 	OtherStages: "other_stages",
 	Posts: "posts",
@@ -104,6 +105,34 @@ export type SuperusersRecord = {
 	tokenKey: string
 	updated: IsoAutoDateString
 	verified?: boolean
+}
+
+export const AccessLinksKindOptions = {
+	"invite": "invite",
+	"password": "password",
+} as const
+export type AccessLinksKindOptions = typeof AccessLinksKindOptions[keyof typeof AccessLinksKindOptions]
+
+export const AccessLinksRoleOptions = {
+	"editor": "editor",
+	"contributor": "contributor",
+	"commenter": "commenter",
+	"viewer": "viewer",
+} as const
+export type AccessLinksRoleOptions = typeof AccessLinksRoleOptions[keyof typeof AccessLinksRoleOptions]
+export type AccessLinksRecord = {
+	author: RecordIdString
+	can_upload?: boolean
+	created: IsoAutoDateString
+	expires_at: IsoDateString
+	id: string
+	kind: AccessLinksKindOptions
+	name?: string
+	project?: RecordIdString
+	role?: AccessLinksRoleOptions
+	token_hash: string
+	updated: IsoAutoDateString
+	user?: RecordIdString
 }
 
 export const NotesVisibilityOptions = {
@@ -220,7 +249,9 @@ export type ProjectsRecord<Tlinks = unknown> = {
 	music_release_enabled?: boolean
 	name: string
 	owner: RecordIdString
+	people?: RecordIdString[]
 	updated: IsoAutoDateString
+	uploaders?: RecordIdString[]
 	viewers?: RecordIdString[]
 }
 
@@ -447,6 +478,7 @@ export type ExternalauthsResponse<Texpand = unknown> = Required<ExternalauthsRec
 export type MfasResponse<Texpand = unknown> = Required<MfasRecord> & BaseSystemFields<Texpand>
 export type OtpsResponse<Texpand = unknown> = Required<OtpsRecord> & BaseSystemFields<Texpand>
 export type SuperusersResponse<Texpand = unknown> = Required<SuperusersRecord> & AuthSystemFields<Texpand>
+export type AccessLinksResponse<Texpand = unknown> = Required<AccessLinksRecord> & BaseSystemFields<Texpand>
 export type NotesResponse<Taudio_names = unknown, Texpand = unknown> = Required<NotesRecord<Taudio_names>> & BaseSystemFields<Texpand>
 export type OtherStagesResponse<Tsubsteps = unknown, Texpand = unknown> = Required<OtherStagesRecord<Tsubsteps>> & BaseSystemFields<Texpand>
 export type PostsResponse<Tplatforms = unknown, Texpand = unknown> = Required<PostsRecord<Tplatforms>> & BaseSystemFields<Texpand>
@@ -470,6 +502,7 @@ export type CollectionRecords = {
 	_mfas: MfasRecord
 	_otps: OtpsRecord
 	_superusers: SuperusersRecord
+	access_links: AccessLinksRecord
 	notes: NotesRecord
 	other_stages: OtherStagesRecord
 	posts: PostsRecord
@@ -492,6 +525,7 @@ export type CollectionResponses = {
 	_mfas: MfasResponse
 	_otps: OtpsResponse
 	_superusers: SuperusersResponse
+	access_links: AccessLinksResponse
 	notes: NotesResponse
 	other_stages: OtherStagesResponse
 	posts: PostsResponse

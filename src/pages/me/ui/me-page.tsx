@@ -17,6 +17,7 @@ import { Link } from '@tanstack/react-router';
 import { LINK_ROW_CLASS_NAME, NO_CRUMBS, THEME_OPTIONS } from '../constants/me';
 import { useMePage } from '../hooks/use-me-page';
 import { PasswordSection } from './password-section';
+import { TotpSection } from './totp-section';
 
 /** Плашка аватара без фото: первая буква имени */
 function getInitial(name: string): string {
@@ -147,6 +148,8 @@ export function MePage(): ReactNode {
           onPasswordChange={onPasswordChange}
           onFormSubmit={onPasswordSubmit}
         />
+
+        <TotpSection me={me} />
 
         <div>
           <Button variant="ghost" className="text-dim" onClick={logout}>

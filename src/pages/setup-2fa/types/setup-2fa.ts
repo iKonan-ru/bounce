@@ -9,6 +9,11 @@ export interface TotpSetupWithQr extends TotpSetup {
 
 /** Пропсы плашки с ключом */
 export interface SetupKeyProps {
+  /** Ссылка otpauth:// - открывает аутентификатор на этом же устройстве */
+  uri: string | undefined;
+  isQrShown: boolean;
+  onQrShow: () => void;
+  onSecretCopy: () => void;
   /** QR-код ключа; пока не получен - заглушка */
   qr: string | undefined;
   isError: boolean;
@@ -22,6 +27,12 @@ export interface UseSetupTotpPageResult {
   isLoggedOut: boolean;
   /** 2FA уже подключена: экран не нужен */
   isTotpEnabled: boolean;
+  /** Без 2FA дальше не пройти; иначе экран открыли из профиля */
+  isTotpRequired: boolean;
+  uri: string | undefined;
+  isQrShown: boolean;
+  onQrShow: () => void;
+  onSecretCopy: () => void;
   qr: string | undefined;
   isSetupError: boolean;
   secret: string | undefined;

@@ -145,7 +145,7 @@ export function PublicationDialog(props: PublicationDialogProps): ReactNode {
                         className="h-24 w-40 rounded-xl"
                       />
                     )}
-                  {props.canWork && (
+                  {props.canWork && state.canUploadFiles && (
                     <>
                       <input
                         ref={state.fileInputRef}
