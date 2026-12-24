@@ -15,6 +15,12 @@ export interface PageHeaderEdit {
   label: string;
 }
 
+/** Пропсы шестеренки рядом с названием */
+export interface EditLinkProps {
+  edit: PageHeaderEdit;
+  className: string;
+}
+
 /** Пропсы шапки страницы */
 export interface PageHeaderProps {
   crumbs: readonly Crumb[];

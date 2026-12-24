@@ -1,14 +1,18 @@
 import { Pencil } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { MentionText } from '@/entities/user';
+import { TITLE_WITH_ICON } from '@/shared/constants';
 import { cn } from '@/shared/utils';
-import { DEFAULT_MAX_LENGTH } from '../constants/inline-title';
+import {
+  DEFAULT_MAX_LENGTH,
+  PENCIL_CLASS_NAME,
+} from '../constants/inline-title';
 import { useInlineTitle } from '../hooks/use-inline-title';
 import type { InlineTitleProps } from '../types/inline-title';
 
 /**
- * Текст, который правится на месте: нажатие на текст или карандаш - поле, Enter или уход из
- * поля - сохранить, Escape - отменить (как названия задач в Linear и Things)
+ * Текст, который правится на месте: нажатие на текст или карандаш (это одна кнопка) - поле,
+ * Enter или уход из поля - сохранить, Escape - отменить (как названия задач в Linear и Things)
  */
 export function InlineTitle({
   value,
@@ -44,18 +48,15 @@ export function InlineTitle({
           onClick={onEditClick}
           className="-mx-1.5 max-w-full cursor-text rounded-lg px-1.5 text-left text-pretty [text-decoration:inherit] transition-colors hover:bg-groove/60"
         >
-          <MentionText text={value} />
+          <span className={showPencil ? TITLE_WITH_ICON : undefined}>
+            <MentionText text={value} />
+          </span>
+          {showPencil && (
+            <span className={PENCIL_CLASS_NAME}>
+              <Pencil className="size-4" />
+            </span>
+          )}
         </button>
-        {showPencil && (
-          <button
-            type="button"
-            aria-label={label}
-            onClick={onEditClick}
-            className="ml-1 inline-flex size-8 -translate-y-0.5 items-center justify-center rounded-lg align-middle text-dim transition-colors hover:bg-groove hover:text-ink"
-          >
-            <Pencil className="size-4" />
-          </button>
-        )}
       </span>
     );
   }

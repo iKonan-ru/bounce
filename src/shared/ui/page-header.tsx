@@ -3,8 +3,17 @@ import type { ReactNode } from 'react';
 import { useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from '@tanstack/react-router';
-import { EXACT_ACTIVE_OPTIONS } from '../constants/page';
-import type { PageHeaderProps, CrumbItemProps } from '../types/page';
+import {
+  EXACT_ACTIVE_OPTIONS,
+  TITLE_ICON,
+  TITLE_WITH_ICON,
+} from '../constants/page';
+import type {
+  PageHeaderProps,
+  CrumbItemProps,
+  EditLinkProps,
+} from '../types/page';
+import { cn } from '../utils/cn';
 import { Button } from './kit/button';
 import { MobileCrumbsContext } from './mobile-crumbs-context';
 
@@ -19,14 +28,6 @@ export function PageHeader({
   below,
   edit,
 }: PageHeaderProps): ReactNode {
-  const titleParts =
-    !truncateTitle && edit && typeof title === 'string'
-      ? /^(.*[\s-])?([^\s-]+)\s*$/s.exec(title)
-      : null;
-  // Короткий хвост держит иконку рядом с текстом даже при переносе длинного слова.
-  const titleTail = Array.from(titleParts?.[2] ?? '');
-  const titlePrefix = (titleParts?.[1] ?? '') + titleTail.slice(0, -4).join('');
-  const titleEnd = titleParts ? titleTail.slice(-4).join('') : title;
   const titleClassName = media
     ? 'min-w-0 flex-1 pt-2 md:pt-6'
     : 'min-w-0 flex-1 self-center';
@@ -55,33 +56,27 @@ export function PageHeader({
         {media}
         <div className={titleClassName}>
           <h1 className="text-[1.625rem] leading-tight font-semibold tracking-tight text-pretty break-words">
-            {titlePrefix}
-            <span className="inline-flex max-w-full items-end align-bottom">
-              <span
-                className={truncateTitle ? 'min-w-0 truncate' : 'min-w-0'}
-                title={
-                  truncateTitle && typeof title === 'string' ? title : undefined
-                }
-              >
-                {titleEnd}
-              </span>
-              {edit && (
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="icon"
-                  className="ml-1 inline-flex size-8 shrink-0 text-dim"
+            {truncateTitle ? (
+              <span className="inline-flex max-w-full items-end align-bottom">
+                <span
+                  className="min-w-0 truncate"
+                  title={typeof title === 'string' ? title : undefined}
                 >
-                  <Link
-                    {...edit.link}
-                    aria-label={edit.label}
-                    title={edit.label}
-                  >
-                    <Settings className="size-5" />
-                  </Link>
-                </Button>
-              )}
-            </span>
+                  {title}
+                </span>
+                {edit && <EditLink edit={edit} className="ml-1 shrink-0" />}
+              </span>
+            ) : (
+              <>
+                <span className={edit && TITLE_WITH_ICON}>{title}</span>
+                {edit && (
+                  <EditLink
+                    edit={edit}
+                    className={cn(TITLE_ICON, 'align-bottom')}
+                  />
+                )}
+              </>
+            )}
           </h1>
           {meta && (
             <div className="mt-1.5 min-h-6 text-sm text-dim">{meta}</div>
@@ -94,6 +89,22 @@ export function PageHeader({
       </div>
       {below && <div className="mt-4 sm:hidden">{below}</div>}
     </header>
+  );
+}
+
+/** Шестеренка рядом с названием */
+function EditLink({ edit, className }: EditLinkProps): ReactNode {
+  return (
+    <Button
+      asChild
+      variant="ghost"
+      size="icon"
+      className={cn('size-8 text-dim', className)}
+    >
+      <Link {...edit.link} aria-label={edit.label} title={edit.label}>
+        <Settings className="size-5" />
+      </Link>
+    </Button>
   );
 }
 

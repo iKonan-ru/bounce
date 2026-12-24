@@ -15,3 +15,12 @@ export const GROUP_ROWS = cn(
 
 /** Разделитель сведений в строке: точка посередине */
 export const FACTS_SEPARATOR = ' \u00B7 ';
+
+/**
+ * Текст, сразу за которым стоит значок TITLE_ICON: место под него - часть последнего слова,
+ * поэтому перенестись на новую строку они могут только вместе
+ */
+export const TITLE_WITH_ICON = 'pr-9';
+
+/** Значок после текста TITLE_WITH_ICON: стоит на оставленном месте и своей ширины не занимает */
+export const TITLE_ICON = '-ml-8 inline-flex size-8 shrink-0';
