@@ -97,7 +97,9 @@ export function SongRowContent({
         <SongProgress stages={stages} releaseLabel={releaseLabel} />
       </span>
       {isReleaseEnabled && (
-        <span className="hidden text-sm text-dim lg:block">{releaseLabel}</span>
+        <span className="hidden text-sm whitespace-nowrap text-dim lg:block">
+          {releaseLabel}
+        </span>
       )}
       {!isOrdering && (
         <ChevronRight className="size-4 shrink-0 text-dim/60 lg:hidden" />
