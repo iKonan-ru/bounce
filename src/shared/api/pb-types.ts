@@ -367,10 +367,12 @@ export type UsersRecord = {
 	avatar?: FileNameString
 	can_create_projects?: boolean
 	created: IsoAutoDateString
+	deleted?: boolean
 	disabled?: boolean
 	email?: string
 	emailVisibility?: boolean
 	id: string
+	invited_by?: RecordIdString
 	is_admin?: boolean
 	name: string
 	password: string

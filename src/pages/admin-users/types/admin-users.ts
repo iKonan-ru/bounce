@@ -21,8 +21,8 @@ export enum UserDialog {
   PasswordLink = 'password-link',
   /** Сброс 2FA */
   Totp = 'totp',
-  /** Отключение учётной записи */
-  Disable = 'disable',
+  /** Блокировка учётной записи */
+  Block = 'block',
   /** Удаление учётной записи */
   Delete = 'delete',
 }
@@ -32,6 +32,8 @@ export interface UserRowProps {
   user: User;
   /** Это сам главный пользователь */
   isSelf: boolean;
+  /** Список открыл администратор; остальным доступно только удаление */
+  isAdmin: boolean;
 }
 
 /** Результат хука строки пользователя */
@@ -45,16 +47,15 @@ export interface UseUserRowResult {
   onPasswordSelect: () => void;
   onPasswordLinkSelect: () => void;
   onTotpSelect: () => void;
-  onEnableSelect: () => void;
-  onDisableSelect: () => void;
+  onUnblockSelect: () => void;
+  onBlockSelect: () => void;
   onDeleteSelect: () => void;
+  onDialogClose: () => void;
   onDialogOpenChange: (isOpen: boolean) => void;
   onPasswordChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onPasswordSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onCancelClick: () => void;
   onTotpResetConfirm: () => void;
-  onDisableConfirm: () => void;
-  onDeleteConfirm: () => void;
 }
 
 /** Пропсы меню действий с пользователем */
@@ -65,12 +66,13 @@ export interface UserActionsMenuProps extends Pick<
   | 'onPasswordSelect'
   | 'onPasswordLinkSelect'
   | 'onTotpSelect'
-  | 'onEnableSelect'
-  | 'onDisableSelect'
+  | 'onUnblockSelect'
+  | 'onBlockSelect'
   | 'onDeleteSelect'
 > {
   user: User;
   isSelf: boolean;
+  isAdmin: boolean;
 }
 
 /** Пропсы диалога нового пароля */

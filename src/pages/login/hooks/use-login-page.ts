@@ -44,7 +44,7 @@ export function useLoginPage(): UseLoginPageResult {
       setStep(LoginStep.Password);
       setCode('');
       setError(
-        'Учётная запись отключена. Чтобы снова входить, обратитесь к главному.'
+        'Учётная запись заблокирована. Чтобы снова входить, обратитесь к администратору.'
       );
 
       return;

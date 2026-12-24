@@ -6,7 +6,7 @@ import type {
   Roles,
 } from '@/entities/project';
 import type { StageTemplate, TemplateSubstep } from '@/entities/song';
-import type { Crumb, PendingImage } from '@/shared/types';
+import type { Crumb, MenuOption, PendingImage } from '@/shared/types';
 import type { UseQueryResult } from '@tanstack/react-query';
 
 /** Результат хука страницы настроек проекта */
@@ -97,6 +97,24 @@ export interface UseTemplateRowResult {
   onSubstepsChange: (substeps: readonly TemplateSubstep[]) => void;
   onRemoveClick: () => void;
   onRemoveConfirm: () => void;
+}
+
+/** Пропсы передачи проекта */
+export interface TransferProjectProps {
+  project: Project;
+}
+
+/** Результат хука передачи проекта */
+export interface UseTransferProjectResult {
+  /** Кому можно передать */
+  options: MenuOption<string>[];
+  ownerId: string;
+  isConfirming: boolean;
+  setIsConfirming: (isConfirming: boolean) => void;
+  isTransferring: boolean;
+  onOwnerChange: (userId: string) => void;
+  onTransferClick: () => void;
+  onTransferConfirm: () => void;
 }
 
 /** Пропсы удаления проекта */

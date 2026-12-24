@@ -17,8 +17,10 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  isBusy,
+  isBusy = false,
+  isConfirmDisabled = false,
   onConfirm,
+  children,
 }: ConfirmDialogProps): ReactNode {
   const onCancelClick = (): void => {
     onOpenChange(false);
@@ -31,11 +33,16 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
+        {children}
         <DialogFooter>
           <Button variant="secondary" disabled={isBusy} onClick={onCancelClick}>
             Отмена
           </Button>
-          <Button variant="destructive" disabled={isBusy} onClick={onConfirm}>
+          <Button
+            variant="destructive"
+            disabled={isBusy || isConfirmDisabled}
+            onClick={onConfirm}
+          >
             {confirmLabel}
           </Button>
         </DialogFooter>

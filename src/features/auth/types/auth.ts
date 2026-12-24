@@ -6,7 +6,7 @@ export enum LoginResult {
   TotpRequired = 'totp_required',
   /** Неверный код 2FA */
   TotpInvalid = 'totp_invalid',
-  /** Учётная запись отключена */
+  /** Учётная запись заблокирована */
   UserDisabled = 'user_disabled',
   /** Неверный логин или пароль */
   BadCredentials = 'bad_credentials',

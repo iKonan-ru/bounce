@@ -10,22 +10,31 @@ import { ADMIN_CRUMBS } from '../constants/admin-users';
 import { NewUserDialog } from './new-user-dialog';
 import { UserRow } from './user-row';
 
-/** Учётные записи заводит и обслуживает главный пользователь */
+/**
+ * Учётные записи: администратор обслуживает все, остальные видят только тех, кого пригласили, и
+ * могут их удалить
+ */
 export function AdminUsersPage(): ReactNode {
   const me = useMe();
   const users = useQuery(usersQuery);
   const [isCreating, setIsCreating] = useState(false);
-  const isNotAdmin = me !== null && !me.isAdmin;
+  const isAdmin = Boolean(me?.isAdmin);
+  // от удалённых остаётся только подпись под записями
+  const listed = (users.data ?? []).filter(
+    (user) => !user.deleted && (isAdmin || user.invited_by === me?.id)
+  );
+  const isEmpty = users.isSuccess && listed.length === 0;
   const hasLoadError = users.isError && !users.data;
 
   const onNewUserClick = (): void => {
     setIsCreating(true);
   };
 
-  if (isNotAdmin) {
+  if (me && !isAdmin && isEmpty) {
     return <Navigate to="/me" />;
   }
 
+  const title = isAdmin ? 'Пользователи' : 'Приглашённые';
   const newUserButton = (
     <Button onClick={onNewUserClick}>
       <Plus data-icon="inline-start" />
@@ -37,18 +46,25 @@ export function AdminUsersPage(): ReactNode {
     <section className="max-w-2xl">
       <PageHeader
         crumbs={ADMIN_CRUMBS}
-        title="Пользователи"
-        actions={newUserButton}
+        title={title}
+        actions={isAdmin && newUserButton}
       />
       {users.isPending && <Loading className="h-40 rounded-xl" />}
       {hasLoadError && (
         <p className="text-led-red">Список пользователей не загрузился.</p>
       )}
       <ul className="flex flex-col">
-        {users.data?.map((user) => {
+        {listed.map((user) => {
           const isSelf = user.id === me?.id;
 
-          return <UserRow key={user.id} user={user} isSelf={isSelf} />;
+          return (
+            <UserRow
+              key={user.id}
+              user={user}
+              isSelf={isSelf}
+              isAdmin={isAdmin}
+            />
+          );
         })}
       </ul>
       <NewUserDialog open={isCreating} onOpenChange={setIsCreating} />

@@ -17,7 +17,7 @@ import { PASSWORD_MIN_LENGTH } from '../constants/admin-users';
 import type { UseUserRowResult } from '../types/admin-users';
 import { UserDialog } from '../types/admin-users';
 
-/** Действия с учётной записью: пароль, 2FA, отключение, удаление, право создавать проекты */
+/** Действия с учётной записью: пароль, 2FA, блокировка, удаление, право создавать проекты */
 export function useUserRow(user: User): UseUserRowResult {
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState<UserDialog>(UserDialog.None);
@@ -60,29 +60,11 @@ export function useUserRow(user: User): UseUserRowResult {
     },
     onError: (error) => toast.error(getErrorText(error, 'Ссылка не создана')),
   });
-  const removeUser = useMutation({
-    mutationFn: () => getCollection(pb, Collections.Users).delete(user.id),
+  const unblock = useMutation({
+    mutationFn: () =>
+      getCollection(pb, Collections.Users).update(user.id, { disabled: false }),
     onSuccess: async () => {
-      handleDialogClose();
-      await refreshUsers();
-    },
-    onError: () =>
-      toast.error(
-        'Пользователь не удалён: возможно, он владелец проекта или автор записей. Его можно отключить'
-      ),
-  });
-  // отключённый не входит, его сессии закрыты; записи и роли остаются (pb_hooks/users.pb.js)
-  const switchOff = useMutation({
-    mutationFn: (disabled: boolean) =>
-      getCollection(pb, Collections.Users).update(user.id, { disabled }),
-    onSuccess: async (_updated, disabled) => {
-      if (disabled) {
-        toast.success(`${user.name} отключён`);
-      } else {
-        toast.success(`${user.name} снова может войти`);
-      }
-
-      handleDialogClose();
+      toast.success(`${user.name} снова может войти`);
       await refreshUsers();
     },
     onError: () => toast.error(SAVE_FAILED),
@@ -99,9 +81,8 @@ export function useUserRow(user: User): UseUserRowResult {
     setNewPassword.isPending,
     resetTotp.isPending,
     createLink.isPending,
-    removeUser.isPending,
     setCanCreateProjects.isPending,
-    switchOff.isPending,
+    unblock.isPending,
   ].some(Boolean);
 
   const onCreatorToggleSelect = (): void => {
@@ -120,12 +101,12 @@ export function useUserRow(user: User): UseUserRowResult {
     setDialog(UserDialog.Totp);
   };
 
-  const onEnableSelect = (): void => {
-    switchOff.mutate(false);
+  const onUnblockSelect = (): void => {
+    unblock.mutate();
   };
 
-  const onDisableSelect = (): void => {
-    setDialog(UserDialog.Disable);
+  const onBlockSelect = (): void => {
+    setDialog(UserDialog.Block);
   };
 
   const onDeleteSelect = (): void => {
@@ -158,14 +139,6 @@ export function useUserRow(user: User): UseUserRowResult {
     resetTotp.mutate();
   };
 
-  const onDisableConfirm = (): void => {
-    switchOff.mutate(true);
-  };
-
-  const onDeleteConfirm = (): void => {
-    removeUser.mutate();
-  };
-
   return {
     dialog,
     password,
@@ -176,15 +149,14 @@ export function useUserRow(user: User): UseUserRowResult {
     onPasswordSelect,
     onPasswordLinkSelect,
     onTotpSelect,
-    onEnableSelect,
-    onDisableSelect,
+    onUnblockSelect,
+    onBlockSelect,
     onDeleteSelect,
+    onDialogClose: handleDialogClose,
     onDialogOpenChange,
     onPasswordChange,
     onPasswordSubmit,
     onCancelClick,
     onTotpResetConfirm,
-    onDisableConfirm,
-    onDeleteConfirm,
   };
 }

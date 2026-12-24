@@ -62,6 +62,7 @@ export const queryKeys = {
   },
   users: {
     all: [QueryRoot.Users],
+    ownProjects: (id: string) => [QueryRoot.Users, id, 'projects'],
   },
   notes: {
     all: [QueryRoot.Notes],

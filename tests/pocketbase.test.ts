@@ -1581,6 +1581,299 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
       });
     });
 
+    describe('удаление и блокировка учётной записи', () => {
+      /** Запрос к маршруту учётной записи */
+      function sendAccount(
+        client: PocketBase,
+        userId: string,
+        action: string,
+        body: AbstractObject = {}
+      ): Promise<AbstractObject> {
+        return client.send(`/api/bounce/users/${userId}/${action}`, {
+          method: POST_METHOD,
+          body,
+          requestKey: null,
+        });
+      }
+
+      /** Новый человек по приглашению владельца в его проект */
+      async function inviteUser(
+        owner: TestUser,
+        projectId: string,
+        username: string
+      ): Promise<TestMember> {
+        const { token } = await owner.client.send<AccessLinkResponse>(
+          `/api/bounce/projects/${projectId}/invites`,
+          {
+            method: POST_METHOD,
+            body: { name: username, role: 'contributor', can_upload: true },
+          }
+        );
+        const client = createClient();
+        await client.send('/api/bounce/access-links/register', {
+          method: POST_METHOD,
+          body: { token, username, name: username, password: PASSWORD },
+        });
+        await client
+          .collection(Collections.Users)
+          .authWithPassword(username, PASSWORD);
+
+        return { client, id: client.authStore.record?.id ?? '' };
+      }
+
+      it('после удаления участника проект сохраняется, а список людей чист', async () => {
+        const bob = getUser('bob');
+        const member = await createEnrolledUser('wanda');
+        const own = await createProject(bob.client, {
+          name: 'Без Ванды',
+          owner: bob.id,
+          roles: { [ProjectRole.Contributor]: [member.id] },
+        });
+        await getCollection(getUser('konan').client, Collections.Users).delete(
+          member.id
+        );
+        const saved = await getCollection(
+          bob.client,
+          Collections.Projects
+        ).update(own.id, { name: 'Сохранился' });
+        expect(saved.name).toBe('Сохранился');
+      });
+
+      it('удаляет пригласивший: личное стирается, общее остаётся с подписью', async () => {
+        const bob = getUser('bob');
+        const own = await createProject(bob.client, {
+          name: 'С приглашённым',
+          owner: bob.id,
+        });
+        const guest = await inviteUser(bob, own.id, 'yuri');
+        const other = await inviteUser(bob, own.id, 'zoya');
+        const shared = await createNote(
+          guest.client,
+          { project: own.id },
+          guest.id,
+          { text: 'общая' }
+        );
+        const hidden = await createNote(
+          guest.client,
+          { project: own.id },
+          guest.id,
+          { text: 'только мне', visibility: 'private' }
+        );
+        const task = await createTask(bob.client, {
+          project: own.id,
+          title: 'Дело',
+          author: bob.id,
+          assignees: [guest.id, other.id],
+        });
+
+        // не пригласивший, другой приглашённый и сам человек - нельзя
+        for (const client of [
+          getUser('carol').client,
+          other.client,
+          guest.client,
+        ]) {
+          expect(
+            await getRejectionStatus(sendAccount(client, guest.id, 'remove'))
+          ).toBe(FORBIDDEN_STATUS);
+        }
+        // блокирует только администратор
+        expect(
+          await getRejectionStatus(sendAccount(bob.client, guest.id, 'block'))
+        ).toBe(FORBIDDEN_STATUS);
+        // приписать себе чужого человека нельзя
+        expect(
+          await getRejectionStatus(
+            getCollection(getUser('konan').client, Collections.Users).update(
+              other.id,
+              { invited_by: getUser('carol').id }
+            )
+          )
+        ).toBe(404);
+
+        await sendAccount(bob.client, guest.id, 'remove');
+        const erased = await getCollection(
+          other.client,
+          Collections.Users
+        ).getOne(guest.id);
+        expect([erased.name, erased.deleted, erased.disabled]).toEqual([
+          'Удалённый пользователь',
+          true,
+          true,
+        ]);
+        expect(erased.username).toBe(`deleted-${guest.id}`);
+        const notes = getCollection(bob.client, Collections.Notes);
+        expect((await notes.getOne(shared.id)).author).toBe(guest.id);
+        const superuser = createClient();
+        await superuser
+          .collection(Collections.Superusers)
+          .authWithPassword(SUPERUSER.email, SUPERUSER.password);
+        await expect(
+          getCollection(superuser, Collections.Notes).getOne(hidden.id)
+        ).rejects.toThrow();
+        const saved = await getCollection(
+          bob.client,
+          Collections.Projects
+        ).getOne(own.id);
+        expect(saved.contributors).toEqual([other.id]);
+        expect(saved.uploaders).toEqual([other.id]);
+        expect(
+          (await getCollection(bob.client, Collections.Tasks).getOne(task.id))
+            .assignees
+        ).toEqual([other.id]);
+        await expect(
+          guest.client.collection(Collections.Users).authRefresh()
+        ).rejects.toThrow();
+        await expect(
+          createClient()
+            .collection(Collections.Users)
+            .authWithPassword('yuri', PASSWORD)
+        ).rejects.toThrow();
+        // удалённого не изменить даже администратору
+        expect(
+          await getRejectionStatus(
+            getCollection(getUser('konan').client, Collections.Users).update(
+              guest.id,
+              { disabled: false }
+            )
+          )
+        ).toBe(404);
+        await getCollection(bob.client, Collections.Projects).update(own.id, {
+          name: 'Сохраняется и потом',
+        });
+
+        // вместе с заметками: ссылаться больше некому - записи нет совсем
+        const byOther = await createNote(
+          other.client,
+          { project: own.id },
+          other.id,
+          { text: 'тоже общая' }
+        );
+        await sendAccount(bob.client, other.id, 'remove', {
+          delete_notes: true,
+        });
+        await expect(notes.getOne(byOther.id)).rejects.toThrow();
+        await expect(
+          getCollection(getUser('konan').client, Collections.Users).getOne(
+            other.id
+          )
+        ).rejects.toThrow();
+      });
+
+      it('проекты человека: решает администратор, без решения - отказ целиком', async () => {
+        const konan = getUser('konan');
+        const bob = getUser('bob');
+        const users = getCollection(konan.client, Collections.Users);
+        const heir = await createEnrolledUser('heir_one');
+        const boss = await createEnrolledUser('boss_one');
+        await users.update(boss.id, { can_create_projects: true });
+        const kept = await createProject(boss.client, {
+          name: 'Передать',
+          owner: boss.id,
+          roles: { [ProjectRole.Contributor]: [heir.id] },
+        });
+        const dropped = await createProject(boss.client, {
+          name: 'Стереть',
+          owner: boss.id,
+        });
+        const described = await sendAccount(konan.client, boss.id, 'projects');
+        expect(described).toEqual({
+          has_projects: true,
+          projects: [
+            {
+              id: kept.id,
+              name: 'Передать',
+              people: [{ id: heir.id, name: 'heir_one' }],
+            },
+            { id: dropped.id, name: 'Стереть', people: [] },
+          ],
+        });
+
+        const bossProjects = getCollection(boss.client, Collections.Projects);
+        // по второму проекту решения нет, а первый - не участнику: ничего не меняется
+        for (const projects of [
+          { [kept.id]: heir.id },
+          { [kept.id]: bob.id, [dropped.id]: null },
+        ]) {
+          expect(
+            await getRejectionStatus(
+              sendAccount(konan.client, boss.id, 'remove', { projects })
+            )
+          ).toBe(400);
+        }
+        expect((await bossProjects.getOne(kept.id)).owner).toBe(boss.id);
+
+        await sendAccount(konan.client, boss.id, 'remove', {
+          projects: { [kept.id]: heir.id, [dropped.id]: null },
+        });
+        const saved = await getCollection(
+          heir.client,
+          Collections.Projects
+        ).getOne(kept.id);
+        expect([saved.owner, saved.editors, saved.contributors]).toEqual([
+          heir.id,
+          [],
+          [],
+        ]);
+        await expect(users.getOne(boss.id)).rejects.toThrow();
+      });
+
+      it('блокировка передаёт проект, прежний владелец остаётся редактором', async () => {
+        const konan = getUser('konan');
+        const users = getCollection(konan.client, Collections.Users);
+        const heir = await createEnrolledUser('heir_two');
+        const boss = await createEnrolledUser('boss_two');
+        await users.update(boss.id, { can_create_projects: true });
+        const own = await createProject(boss.client, {
+          name: 'Под блокировкой',
+          owner: boss.id,
+          roles: { [ProjectRole.Viewer]: [heir.id] },
+        });
+        await sendAccount(konan.client, boss.id, 'block', {
+          projects: { [own.id]: heir.id },
+        });
+        expect((await users.getOne(boss.id)).disabled).toBe(true);
+        await expect(
+          boss.client.collection(Collections.Users).authRefresh()
+        ).rejects.toThrow();
+        const saved = await getCollection(
+          heir.client,
+          Collections.Projects
+        ).getOne(own.id);
+        expect([saved.owner, saved.editors, saved.viewers]).toEqual([
+          heir.id,
+          [boss.id],
+          [],
+        ]);
+      });
+
+      it('владелец передаёт проект только участнику', async () => {
+        const bob = getUser('bob');
+        const carol = getUser('carol');
+        const own = await createProject(bob.client, {
+          name: 'Передача',
+          owner: bob.id,
+          roles: { [ProjectRole.Editor]: [carol.id] },
+        });
+        const change = (client: PocketBase, owner: string): Promise<unknown> =>
+          client.send(`/api/bounce/projects/${own.id}/owner`, {
+            method: POST_METHOD,
+            body: { owner },
+          });
+        expect(await getRejectionStatus(change(carol.client, carol.id))).toBe(
+          FORBIDDEN_STATUS
+        );
+        expect(
+          await getRejectionStatus(change(bob.client, getUser('erin').id))
+        ).toBe(400);
+        await change(bob.client, carol.id);
+        const saved = await getCollection(
+          carol.client,
+          Collections.Projects
+        ).getOne(own.id);
+        expect([saved.owner, saved.editors]).toEqual([carol.id, [bob.id]]);
+      });
+    });
+
     describe('суперпользователь', () => {
       it('через прокси (X-Forwarded-For) не входит и не продлевает вход, напрямую - входит', async () => {
         const viaProxy = createClient();

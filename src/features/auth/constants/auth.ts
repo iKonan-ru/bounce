@@ -2,7 +2,7 @@ import { DAY_MS, MINUTE_MS } from '@/shared/constants';
 import type { AuthErrorCode } from '../types/auth';
 import { LoginResult } from '../types/auth';
 
-/** Отказ входа с причиной из хуков (data.code.code): 2FA (pb_hooks/totp.pb.js) или отключённая учётная запись (pb_hooks/users.pb.js) */
+/** Отказ входа с причиной из хуков (data.code.code): 2FA (pb_hooks/totp.pb.js) или заблокированная учётная запись (pb_hooks/users.pb.js) */
 export const AUTH_ERROR_CODES: readonly AuthErrorCode[] = [
   LoginResult.TotpRequired,
   LoginResult.TotpInvalid,

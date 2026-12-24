@@ -1,4 +1,9 @@
-export { createProject, setMemberRole, setMemberUpload } from './api/projects';
+export {
+  changeProjectOwner,
+  createProject,
+  setMemberRole,
+  setMemberUpload,
+} from './api/projects';
 
 export { ProjectDirection } from './types/directions';
 

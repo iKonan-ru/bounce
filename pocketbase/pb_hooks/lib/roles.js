@@ -81,8 +81,12 @@ function syncUploaders(project, isSent) {
   project.set(UPLOADERS_FIELD, uploaders);
 }
 
-/** Запомнить людей проекта: ушедшие остаются, чтобы участники видели имена авторов */
-function rememberPeople(project) {
+/**
+ * Запомнить людей проекта: ушедшие остаются, чтобы участники видели имена авторов
+ *
+ * Кого уже нет в базе, в списке быть не должно: с ним проект не сохраняется
+ */
+function rememberPeople(app, project) {
   const people = new Set(getIds(project.original(), 'people'));
   people.add(project.getString('owner'));
   for (const roleList of ROLE_LISTS) {
@@ -90,7 +94,11 @@ function rememberPeople(project) {
       people.add(userId);
     }
   }
-  project.set('people', Array.from(people));
+  const existing = app.findRecordsByIds('users', Array.from(people));
+  project.set(
+    'people',
+    existing.map((user) => user.id)
+  );
 }
 
 /** Человек может загружать файлы в проект */
@@ -102,7 +110,17 @@ function checkCanUpload(project, userId) {
   return isEditor || getIds(project, UPLOADERS_FIELD).includes(userId);
 }
 
-/** Добавить участника по приглашению; false - он уже в проекте */
+/** Убрать человека из всех списков проекта */
+function removeMember(project, userId) {
+  for (const field of [...ROLE_LISTS, UPLOADERS_FIELD]) {
+    project.set(
+      field,
+      getIds(project, field).filter((id) => id !== userId)
+    );
+  }
+}
+
+/** Добавить участника; false - он уже в проекте */
 function addMember(project, userId, role, canUpload) {
   const isMember =
     project.getString('owner') === userId ||
@@ -130,4 +148,5 @@ module.exports = {
   rememberPeople,
   checkCanUpload,
   addMember,
+  removeMember,
 };

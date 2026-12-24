@@ -30,7 +30,7 @@ function getMemberRole(roles: Roles, userId: string): RoleChoice {
  * Пользователи в списке, кроме владельца: участники - всегда, остальные - только если роль
  * можно выбрать
  *
- * Отключённых не добавить, но уже участника видно - роль можно снять
+ * Заблокированных не добавить, но уже участника видно - роль можно снять
  */
 function getListedUsers(
   users: readonly User[],
@@ -133,7 +133,7 @@ function MemberRow({
       <Avatar user={user} className="size-7 text-xs" />
       <span className="min-w-0 flex-1 basis-36 truncate">
         {user.name} <span className="text-dim">@{user.username}</span>
-        {user.disabled && <span className="text-dim"> · отключён</span>}
+        {user.disabled && <span className="text-dim"> · заблокирован</span>}
       </span>
       {readOnly ? (
         <span className="ml-auto text-sm text-dim">{roleLabel}</span>

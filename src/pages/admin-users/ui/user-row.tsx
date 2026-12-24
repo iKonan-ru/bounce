@@ -14,11 +14,12 @@ import { USER_ROLE_LABEL } from '../constants/admin-users';
 import { useUserRow } from '../hooks/use-user-row';
 import type { UserRowProps } from '../types/admin-users';
 import { UserDialog, UserRole } from '../types/admin-users';
+import { AccountDialog } from './account-dialog';
 import { PasswordDialog } from './password-dialog';
 import { UserActionsMenu } from './user-actions-menu';
 
-/** Строка признаков пользователя под именем */
-function getUserStatusLine(user: User): string {
+/** Строка признаков пользователя под именем; роль и 2FA видит администратор */
+function getUserStatusLine(user: User, isAdmin: boolean): string {
   const labels: string[] = [];
   const regularRole = user.can_create_projects
     ? UserRole.Creator
@@ -27,7 +28,11 @@ function getUserStatusLine(user: User): string {
   const totpLabel = user.totp_enabled ? '2FA подключена' : '2FA не подключена';
 
   if (user.disabled) {
-    labels.push('Отключён');
+    labels.push('Заблокирован');
+  }
+
+  if (!isAdmin) {
+    return labels.join('');
   }
 
   labels.push(USER_ROLE_LABEL[role]);
@@ -38,7 +43,7 @@ function getUserStatusLine(user: User): string {
 }
 
 /** Строка пользователя: имя, признаки, меню действий и диалоги */
-export function UserRow({ user, isSelf }: UserRowProps): ReactNode {
+export function UserRow({ user, isSelf, isAdmin }: UserRowProps): ReactNode {
   const {
     dialog,
     password,
@@ -49,33 +54,30 @@ export function UserRow({ user, isSelf }: UserRowProps): ReactNode {
     onPasswordSelect,
     onPasswordLinkSelect,
     onTotpSelect,
-    onEnableSelect,
-    onDisableSelect,
+    onUnblockSelect,
+    onBlockSelect,
     onDeleteSelect,
+    onDialogClose,
     onDialogOpenChange,
     onPasswordChange,
     onPasswordSubmit,
     onCancelClick,
     onTotpResetConfirm,
-    onDisableConfirm,
-    onDeleteConfirm,
   } = useUserRow(user);
 
   const avatarClassName = cn('size-10', { 'opacity-50': user.disabled });
   const infoClassName = cn('min-w-0 flex-1', { 'text-dim': user.disabled });
-  const statusLine = getUserStatusLine(user);
+  const statusLine = getUserStatusLine(user, isAdmin);
   const totpTitle = `Сбросить 2FA для ${user.name}?`;
   const isTotpRequired = user.is_admin || user.can_create_projects;
   const totpDescription = isTotpRequired
     ? 'Сессии пользователя закроются. При следующем входе он подключит 2FA заново.'
     : 'Сессии пользователя закроются. Дальше он входит по паролю, а подключить 2FA снова может в профиле.';
-  const disableTitle = `Отключить ${user.name}?`;
-  const deleteTitle = `Удалить ${user.name}?`;
   const isPasswordOpen = dialog === UserDialog.Password;
   const isPasswordLinkOpen = dialog === UserDialog.PasswordLink;
   const isTotpOpen = dialog === UserDialog.Totp;
-  const isDisableOpen = dialog === UserDialog.Disable;
-  const isDeleteOpen = dialog === UserDialog.Delete;
+  const isRemoval = dialog === UserDialog.Delete;
+  const isAccountOpen = isRemoval || dialog === UserDialog.Block;
 
   return (
     <li className="flex items-center gap-3 border-b py-3 last:border-b-0">
@@ -84,18 +86,19 @@ export function UserRow({ user, isSelf }: UserRowProps): ReactNode {
         <p className="truncate">
           {user.name} <span className="text-dim">@{user.username}</span>
         </p>
-        <p className="text-xs text-dim">{statusLine}</p>
+        {statusLine && <p className="text-xs text-dim">{statusLine}</p>}
       </div>
       <UserActionsMenu
         user={user}
         isSelf={isSelf}
+        isAdmin={isAdmin}
         isBusy={isBusy}
         onCreatorToggleSelect={onCreatorToggleSelect}
         onPasswordSelect={onPasswordSelect}
         onPasswordLinkSelect={onPasswordLinkSelect}
         onTotpSelect={onTotpSelect}
-        onEnableSelect={onEnableSelect}
-        onDisableSelect={onDisableSelect}
+        onUnblockSelect={onUnblockSelect}
+        onBlockSelect={onBlockSelect}
         onDeleteSelect={onDeleteSelect}
       />
 
@@ -131,24 +134,13 @@ export function UserRow({ user, isSelf }: UserRowProps): ReactNode {
         isBusy={isBusy}
         onConfirm={onTotpResetConfirm}
       />
-      <ConfirmDialog
-        open={isDisableOpen}
-        onOpenChange={onDialogOpenChange}
-        title={disableTitle}
-        description="Вход станет невозможен, открытые сессии закроются. Заметки, задачи, публикации, роли в проектах и назначения останутся. Если он владелец проекта, переименовать проект, менять участников и удалить его будет некому, пока учётную запись не включат. Включить можно в любой момент."
-        confirmLabel="Отключить"
-        isBusy={isBusy}
-        onConfirm={onDisableConfirm}
-      />
-      <ConfirmDialog
-        open={isDeleteOpen}
-        onOpenChange={onDialogOpenChange}
-        title={deleteTitle}
-        description="Учётная запись удалится, вход станет невозможен; из ролей в проектах и исполнителей человек уберётся. Владельца проекта и автора заметок, задач или публикаций удалить нельзя - такого можно отключить."
-        confirmLabel="Удалить"
-        isBusy={isBusy}
-        onConfirm={onDeleteConfirm}
-      />
+      {isAccountOpen && (
+        <AccountDialog
+          user={user}
+          isRemoval={isRemoval}
+          onClose={onDialogClose}
+        />
+      )}
     </li>
   );
 }

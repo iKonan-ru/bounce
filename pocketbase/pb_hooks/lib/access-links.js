@@ -259,6 +259,7 @@ function register(event) {
     user.set('username', username);
     user.set('name', name);
     user.setPassword(password);
+    user.set('invited_by', link.getString('author'));
     app.save(user);
 
     return acceptInvite(app, link, user.id);

@@ -1,9 +1,18 @@
 /// <reference path="../pb_data/types.d.ts" />
 
-// Отключённая учётная запись (pb_migrations/1763700000_disabled_users.js): при отключении все
+// Заблокированная учётная запись (pb_migrations/1763700000_disabled_users.js): при блокировке все
 // её сессии закрываются (новый tokenKey - прежние токены, в том числе файловые, недействительны),
-// а вход и продление сессии отклоняются. Об отключении сообщается только после верного пароля
+// а вход и продление сессии отклоняются. О блокировке сообщается только после верного пароля
 // и кода, как и о 2FA.
+
+// Кто завёл человека, тот сможет его удалить (pb_hooks/accounts.pb.js)
+onRecordCreateRequest((event) => {
+  if (event.auth && !event.hasSuperuserAuth()) {
+    event.record.set('invited_by', event.auth.id);
+  }
+
+  return event.next();
+}, 'users');
 
 onRecordUpdateRequest((event) => {
   const isDisabledNow =
@@ -21,8 +30,11 @@ onRecordAuthRequest((event) => {
   const isDisabled = Boolean(event.record) && event.record.getBool('disabled');
 
   if (isDisabled) {
-    throw new BadRequestError('Учётная запись отключена.', {
-      code: new ValidationError('user_disabled', 'Учётная запись отключена.'),
+    throw new BadRequestError('Учётная запись заблокирована.', {
+      code: new ValidationError(
+        'user_disabled',
+        'Учётная запись заблокирована.'
+      ),
     });
   }
 

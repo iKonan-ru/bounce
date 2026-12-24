@@ -57,3 +57,8 @@ export interface UseMePageResult {
   onPasswordChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onPasswordSubmit: (event: FormEvent) => void;
 }
+
+/** Пропсы ссылки на приглашённых */
+export interface InvitedLinkProps {
+  userId: string;
+}

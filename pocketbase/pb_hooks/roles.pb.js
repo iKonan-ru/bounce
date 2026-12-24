@@ -20,13 +20,13 @@ onRecordUpdateRequest((event) => {
 }, 'projects');
 
 onRecordCreate((event) => {
-  require(`${__hooks}/lib/roles.js`).rememberPeople(event.record);
+  require(`${__hooks}/lib/roles.js`).rememberPeople(event.app, event.record);
 
   return event.next();
 }, 'projects');
 
 onRecordUpdate((event) => {
-  require(`${__hooks}/lib/roles.js`).rememberPeople(event.record);
+  require(`${__hooks}/lib/roles.js`).rememberPeople(event.app, event.record);
 
   return event.next();
 }, 'projects');

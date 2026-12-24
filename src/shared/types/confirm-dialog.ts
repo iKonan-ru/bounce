@@ -6,9 +6,13 @@ export interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: ReactNode;
+  /** Выбор, от которого зависит действие */
+  children?: ReactNode;
   /** Подпись кнопки подтверждения - само действие ("Удалить") */
   confirmLabel: string;
   /** Действие выполняется: кнопки недоступны */
   isBusy?: boolean;
+  /** Подтвердить пока нельзя; отменить - можно */
+  isConfirmDisabled?: boolean;
   onConfirm: () => void;
 }

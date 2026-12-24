@@ -13,26 +13,29 @@ import type { UserActionsMenuProps } from '../types/admin-users';
 export function UserActionsMenu({
   user,
   isSelf,
+  isAdmin,
   isBusy,
   onCreatorToggleSelect,
   onPasswordSelect,
   onPasswordLinkSelect,
   onTotpSelect,
-  onEnableSelect,
-  onDisableSelect,
+  onUnblockSelect,
+  onBlockSelect,
   onDeleteSelect,
 }: UserActionsMenuProps): ReactNode {
   const actionsLabel = `Действия: ${user.name}`;
   const creatorLabel = user.can_create_projects
     ? 'Убрать право создавать проекты'
     : 'Дать право создавать проекты';
-  const enableItem = (
-    <DropdownMenuItem onSelect={onEnableSelect}>Включить</DropdownMenuItem>
+  const unblockItem = (
+    <DropdownMenuItem onSelect={onUnblockSelect}>
+      Разблокировать
+    </DropdownMenuItem>
   );
-  const disableItem = (
-    <DropdownMenuItem onSelect={onDisableSelect}>Отключить</DropdownMenuItem>
+  const blockItem = (
+    <DropdownMenuItem onSelect={onBlockSelect}>Заблокировать</DropdownMenuItem>
   );
-  const switchItem = user.disabled ? enableItem : disableItem;
+  const switchItem = user.disabled ? unblockItem : blockItem;
 
   return (
     <DropdownMenu>
@@ -47,28 +50,28 @@ export function UserActionsMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {!user.is_admin && (
+        {isAdmin && !user.is_admin && (
           <DropdownMenuItem onSelect={onCreatorToggleSelect}>
             {creatorLabel}
           </DropdownMenuItem>
         )}
         {/* свой пароль меняют в профиле - со старым паролем */}
-        {!isSelf && (
+        {isAdmin && !isSelf && (
           <DropdownMenuItem onSelect={onPasswordSelect}>
             Задать пароль
           </DropdownMenuItem>
         )}
-        {!isSelf && !user.disabled && (
+        {isAdmin && !isSelf && !user.disabled && (
           <DropdownMenuItem onSelect={onPasswordLinkSelect}>
             Ссылка для нового пароля
           </DropdownMenuItem>
         )}
-        {user.totp_enabled && (
+        {isAdmin && user.totp_enabled && (
           <DropdownMenuItem onSelect={onTotpSelect}>
             Сбросить 2FA
           </DropdownMenuItem>
         )}
-        {!isSelf && switchItem}
+        {isAdmin && !isSelf && switchItem}
         {!isSelf && (
           <DropdownMenuItem variant="destructive" onSelect={onDeleteSelect}>
             Удалить

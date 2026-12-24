@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ProjectAvatar, ProjectDirection } from '@/entities/project';
 import { InviteButton, InviteList } from '@/features/access-links';
@@ -11,6 +11,7 @@ import {
   Section,
   Button,
   ConfirmDialog,
+  MenuSelect,
   Segmented,
 } from '@/shared/ui';
 import { PromoTemplate } from '@/widgets/promo-template';
@@ -20,10 +21,12 @@ import { useMembers } from '../hooks/use-members';
 import { useProjectAvatarEditor } from '../hooks/use-project-avatar-editor';
 import { useProjectSettingsPage } from '../hooks/use-project-settings-page';
 import { useSettingsTab } from '../hooks/use-settings-tab';
+import { useTransferProject } from '../hooks/use-transfer-project';
 import type {
   ProjectAvatarEditorProps,
   MembersProps,
   DeleteProjectProps,
+  TransferProjectProps,
 } from '../types/project-settings';
 import { DirectionsSettings } from './directions-settings';
 import { Template } from './template';
@@ -88,7 +91,12 @@ export function ProjectSettingsPage(): ReactNode {
                 <Members project={project} isOwner={isOwner} />
               </Section>
               {isOwner && <InviteList projectId={projectId} />}
-              {isOwner && <DeleteProject project={project} />}
+              {isOwner && (
+                <div className="flex flex-col gap-2">
+                  <TransferProject project={project} />
+                  <DeleteProject project={project} />
+                </div>
+              )}
             </div>
           )}
           {tab === 'music' && (
@@ -208,6 +216,54 @@ function Members({ project, isOwner }: MembersProps): ReactNode {
       readOnly={!isOwner}
       disabled={isSaving}
     />
+  );
+}
+
+/** Кнопка передачи проекта другому участнику (только владелец); передать некому - кнопки нет */
+function TransferProject({ project }: TransferProjectProps): ReactNode {
+  const {
+    options,
+    ownerId,
+    isConfirming,
+    setIsConfirming,
+    isTransferring,
+    onOwnerChange,
+    onTransferClick,
+    onTransferConfirm,
+  } = useTransferProject(project);
+  const confirmTitle = `Передать проект "${project.name}"?`;
+
+  if (options.length === 0) {
+    return null;
+  }
+
+  return (
+    <div>
+      <Button variant="ghost" onClick={onTransferClick}>
+        <ArrowRightLeft data-icon="inline-start" />
+        Передать проект
+      </Button>
+      <ConfirmDialog
+        open={isConfirming}
+        onOpenChange={setIsConfirming}
+        title={confirmTitle}
+        description="Участниками и настройками будет управлять новый владелец, вы останетесь редактором. Вернуть проект сможет только он."
+        confirmLabel="Передать"
+        isBusy={isTransferring}
+        onConfirm={onTransferConfirm}
+      >
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <span className="text-sm font-medium">Новый владелец</span>
+          <MenuSelect
+            label="Новый владелец"
+            value={ownerId}
+            options={options}
+            disabled={isTransferring}
+            onChange={onOwnerChange}
+          />
+        </div>
+      </ConfirmDialog>
+    </div>
   );
 }
 

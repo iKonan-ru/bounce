@@ -82,3 +82,15 @@ export function setMemberUpload(
     { [`uploaders${modifier}`]: userId }
   );
 }
+
+/** Передать проект участнику; прежний владелец остаётся редактором (pb_hooks/accounts.pb.js) */
+export function changeProjectOwner(
+  client: PocketBase,
+  projectId: string,
+  ownerId: string
+): Promise<unknown> {
+  return client.send(
+    `/api/bounce/projects/${encodeURIComponent(projectId)}/owner`,
+    { method: 'POST', body: { owner: ownerId } }
+  );
+}
