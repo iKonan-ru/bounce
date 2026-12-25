@@ -38,9 +38,7 @@ export function useTaskDialog(
       await client.invalidateQueries({ queryKey: queryKeys.tasks.all });
     },
     onError: (error) => {
-      toast.error(
-        getErrorText(error, 'Задача не удалена: проверьте соединение')
-      );
+      toast.error(getErrorText(error, 'Дело не удалено: проверьте соединение'));
     },
   });
 
@@ -74,7 +72,7 @@ export function useTaskDialog(
   const onDeleteConfirm = (): void => {
     removeTask.mutate();
   };
-  const onDoneClick = (): void => {
+  const onCloseClick = (): void => {
     onOpenChange(false);
   };
 
@@ -97,6 +95,6 @@ export function useTaskDialog(
     onAssigneesChange,
     onMediaChange,
     onDeleteConfirm,
-    onDoneClick,
+    onCloseClick,
   };
 }

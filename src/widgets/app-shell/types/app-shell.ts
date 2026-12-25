@@ -11,7 +11,7 @@ export enum ProjectSection {
   Videos = 'videos',
   /** Этапы и заметки */
   Tasks = 'other',
-  /** План */
+  /** Дела */
   Plan = 'plan',
   /** Заметки */
   Notes = 'notes',

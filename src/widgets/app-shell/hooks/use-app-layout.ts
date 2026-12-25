@@ -72,10 +72,10 @@ export function useAppLayout(): UseAppLayoutResult {
     tabSection = section;
   }
 
-  // Списки музыки и видео используют общую шапку проекта.
+  // Разделы проекта используют общую шапку: при переходе между ними она остаётся на месте.
   const pageKey = pathname.replace(
-    /^(\/p\/[^/]+)\/(songs|videos|tasks)\/?$/,
-    '$1/materials'
+    /^(\/p\/[^/]+)\/(songs|videos|tasks|plan|notes)\/?$/,
+    '$1/sections'
   );
 
   return {

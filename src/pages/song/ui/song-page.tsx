@@ -20,6 +20,7 @@ import {
 } from '@/shared/ui';
 import { getDateLabel, getSafeUrl, cn } from '@/shared/utils';
 import { NotesFeed } from '@/widgets/notes';
+import { MaterialTasks } from '@/widgets/plan';
 import { SongPosts } from '@/widgets/posts';
 import { ReleaseSection } from '@/widgets/song-release';
 import { Link } from '@tanstack/react-router';
@@ -184,6 +185,7 @@ export function SongPage(): ReactNode {
         stages={stages}
         canEdit={canEdit}
       />
+      <MaterialTasks projectId={projectId} songId={songId} />
       <RelatedVideos projectId={projectId} songId={songId} />
       {isReleaseEnabled && (
         <SongPosts song={song} meId={meId} canWork={canWork} />

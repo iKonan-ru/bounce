@@ -8,6 +8,7 @@ import {
   DAY_KEY_LENGTH,
   NOON_UTC_SUFFIX,
   DAY_MONTH_FORMAT,
+  WEEKDAY_FORMAT,
 } from '../constants/format';
 
 /** Число двумя цифрами: 5 -> "05" */
@@ -117,6 +118,13 @@ export function getDateLabel(iso: string): string {
   }
 
   return DATE_WITH_YEAR_FORMAT.format(date);
+}
+
+/** Дата с днём недели: "вт, 29 дек." - для ближайших дней */
+export function getWeekdayLabel(iso: string): string {
+  const date = parsePbDate(iso);
+
+  return date ? WEEKDAY_FORMAT.format(date) : '';
 }
 
 /** Срок прошёл: день срока уже закончился */

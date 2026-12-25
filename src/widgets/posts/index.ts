@@ -2,12 +2,8 @@ export { SongPosts } from './ui/song-posts';
 
 export { VideoPublications } from './ui/video-publications';
 
-export { PostRow } from './ui/post-row';
+export { PostSwipe } from './ui/post-swipe';
 
 export { PostDialog } from './ui/post-dialog';
 
-export { VideoPostRow } from './ui/video-post-row';
-
 export { PublicationDialog } from './ui/publication-dialog';
-
-export { PostComposer } from './ui/post-composer';

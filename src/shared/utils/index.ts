@@ -20,6 +20,7 @@ export {
   getFileSizeLabel,
   getIsoDayKey,
   getNoteDateLabel,
+  getWeekdayLabel,
 } from './format';
 
 export { checkHasStringField, getField, getNumberField } from './guards';

@@ -10,11 +10,10 @@ import {
 } from '@/entities/song';
 import type { Task } from '@/entities/task';
 import type { Video } from '@/entities/video';
-import { BUCKETS } from '@/shared/constants';
-import { ContentDirection } from '@/shared/types';
+import { Bucket } from '@/shared/types';
 import type { PlanGroup } from '@/shared/types';
-import { checkIsAssignedTo, sortByDueDay, getBucket } from '@/shared/utils';
-import { PLAN_SONG_STATUSES } from '../constants/plan';
+import { sortByDueDay, getBucket } from '@/shared/utils';
+import { PLAN_BUCKETS, PLAN_SONG_STATUSES } from '../constants/plan';
 import type {
   PlanStage,
   PlanTask,
@@ -58,7 +57,7 @@ function convertToPlanStage(song: Song, stage: SongStage): PlanStage {
 }
 
 /** Задача как пункт плана */
-function convertToPlanTask(task: Task): PlanTask {
+export function convertToPlanTask(task: Task): PlanTask {
   return {
     kind: PlanItemKind.Task,
     id: task.id,
@@ -68,13 +67,11 @@ function convertToPlanTask(task: Task): PlanTask {
   };
 }
 
-/** Открытые пункты плана; assigneeId - только те, где этот человек среди исполнителей */
+/** Открытые пункты плана */
 export function getPlanItems(
   songs: readonly SongWithStages[],
   tasks: readonly Task[],
-  assigneeId?: string,
   videos: readonly Video[] = [],
-  direction = ContentDirection.All,
   taskStages: readonly TaskStage[] = []
 ): PlanItem[] {
   const stageItems = songs.flatMap((song) =>
@@ -124,22 +121,19 @@ export function getPlanItems(
       due: stage.deadline,
       assignees: stage.assignees,
     }));
-  const items: PlanItem[] = [
-    ...stageItems,
-    ...videoItems,
-    ...taskStageItems,
-    ...taskItems,
-  ];
 
-  return items.filter(
-    (item) =>
-      checkIsAssignedTo(item, assigneeId) &&
-      checkMatchesDirection(item, direction)
-  );
+  return [...stageItems, ...videoItems, ...taskStageItems, ...taskItems];
+}
+
+/** Группа пункта: завтрашнее - вместе с остальной неделей */
+function getPlanBucket(due: string, today: Date): Bucket {
+  const bucket = getBucket(due, today);
+
+  return bucket === Bucket.Tomorrow ? Bucket.Week : bucket;
 }
 
 /**
- * Группы по срокам в порядке BUCKETS, пустые пропускаются
+ * Группы по срокам в порядке PLAN_BUCKETS, пустые пропускаются
  *
  * Внутри - по дню срока; в один день - как пришли (песни по ручному порядку, задачи по времени
  * создания)
@@ -148,50 +142,10 @@ export function groupPlanItems<Item extends Pick<PlanItem, 'due'>>(
   items: readonly Item[],
   today: Date
 ): PlanGroup<Item>[] {
-  return BUCKETS.map((bucket) => ({
+  return PLAN_BUCKETS.map((bucket) => ({
     bucket,
     items: sortByDueDay(
-      items.filter((item) => getBucket(item.due, today) === bucket)
+      items.filter((item) => getPlanBucket(item.due, today) === bucket)
     ),
   })).filter((group) => group.items.length > 0);
-}
-
-/** Выполненные задачи - сначала последние */
-export function getDoneTasks(
-  tasks: readonly Task[],
-  assigneeId?: string
-): Task[] {
-  return tasks
-    .filter((task) => task.done)
-    .filter((task) => checkIsAssignedTo(task, assigneeId))
-    .sort((first, second) =>
-      (second.done_at ?? '').localeCompare(first.done_at ?? '')
-    );
-}
-
-/** Направление задачи определяется непосредственной связью с песней или видео */
-export function checkMatchesDirection(
-  item: PlanItem,
-  direction: ContentDirection
-): boolean {
-  if (direction === ContentDirection.All) {
-    return true;
-  }
-
-  if (item.kind === PlanItemKind.TaskStage) {
-    return direction === ContentDirection.Tasks;
-  }
-
-  if (
-    item.kind === PlanItemKind.VideoStage ||
-    (item.kind === PlanItemKind.Task && item.task.video)
-  ) {
-    return direction === ContentDirection.Video;
-  }
-
-  const isMusic = item.kind === PlanItemKind.Stage || Boolean(item.task.song);
-
-  return (
-    direction === (isMusic ? ContentDirection.Music : ContentDirection.General)
-  );
 }

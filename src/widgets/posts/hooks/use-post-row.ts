@@ -2,7 +2,6 @@ import type { Post } from '@/entities/post';
 import {
   PostAnchor,
   getOffsetLabel,
-  findPostSong,
   getPostDate,
   POST_STATUS_LABEL,
   PostStatus,
@@ -25,23 +24,16 @@ function getReleaseOffsetLabel(post: Post): string {
 export function usePostRow({
   post,
   songs,
-  showSong,
 }: Omit<PostRowProps, 'onOpen'>): UsePostRowResult {
   const projectPeople = useProjectPeople(post.project);
   const people = getPeopleById(projectPeople);
-  const song = findPostSong(post, songs);
   const date = getPostDate(post, songs);
   const bucket = getBucket(date, new Date());
   const assignees = (post.assignees ?? []).flatMap(
     (id) => people.get(id) ?? []
   );
   const releaseOffsetLabel = getReleaseOffsetLabel(post);
-  const songTitle = showSong ? song?.title : '';
-  const metaLabel = [
-    songTitle,
-    releaseOffsetLabel,
-    POST_STATUS_LABEL[post.status],
-  ]
+  const metaLabel = [releaseOffsetLabel, POST_STATUS_LABEL[post.status]]
     .filter(Boolean)
     .join(META_SEPARATOR);
   const isPublished = post.status === PostStatus.published;

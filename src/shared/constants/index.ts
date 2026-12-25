@@ -1,4 +1,6 @@
-export { BUCKETS } from './buckets';
+export { BUCKETS, BUCKET_LABEL } from './buckets';
+
+export { DAY_WORD } from './due';
 
 export { BAD_REQUEST_STATUS, SAVE_FAILED } from './errors';
 

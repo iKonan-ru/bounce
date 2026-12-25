@@ -198,11 +198,11 @@ const songsRoute = createRoute({
   component: lazyRouteComponent(() => import('@/pages/project'), 'ProjectPage'),
 });
 
-/** План проекта */
+/** Дела проекта */
 const planRoute = createRoute({
   getParentRoute: (): typeof projectRoute => projectRoute,
   path: 'plan',
-  component: lazyRouteComponent(() => import('@/pages/my-plan'), 'MyPlanPage'),
+  component: lazyRouteComponent(() => import('@/pages/plan'), 'PlanPage'),
 });
 
 /** Заметки проекта */

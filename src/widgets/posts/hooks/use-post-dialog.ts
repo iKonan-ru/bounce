@@ -187,7 +187,7 @@ export function usePostDialog({
   const onDeleteClick = (): void => {
     remove.mutate();
   };
-  const onDoneClick = (): void => {
+  const onCloseClick = (): void => {
     onOpenChange(false);
   };
 
@@ -224,6 +224,6 @@ export function usePostDialog({
     onTextBlur,
     onTextKeyDown,
     onDeleteClick,
-    onDoneClick,
+    onCloseClick,
   };
 }

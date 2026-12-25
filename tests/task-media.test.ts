@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { getPlanDirectionOptions } from '@/pages/my-plan';
 import {
   getTaskMediaOptions,
   getTaskMediaPatch,
@@ -36,7 +35,7 @@ describe('контекст задачи', () => {
 
   it('без медиа остается только проект', () => {
     expect(getTaskMediaOptions([], [])).toEqual([
-      { value: 'project', label: 'Проекту целиком' },
+      { value: 'project', label: 'Ко всему проекту' },
     ]);
   });
 
@@ -51,22 +50,5 @@ describe('контекст задачи', () => {
     expect(getTaskMediaTitle({ song: 's', video: '' }, [], [])).toBe('Песня');
     expect(getTaskMediaTitle({ song: '', video: 'v' }, [], [])).toBe('Видео');
     expect(getTaskMediaTitle({ song: '', video: '' }, [], [])).toBe('');
-  });
-});
-
-describe('направления фильтра плана', () => {
-  it('без музыки не предлагает музыкальный фильтр', () => {
-    expect(
-      getPlanDirectionOptions(['video']).map((option) => option.value)
-    ).toEqual(['all', 'general', 'video']);
-  });
-
-  it('отделяет общие задачи от этапов задач', () => {
-    expect(
-      getPlanDirectionOptions(['other']).map((option) => option.value)
-    ).toEqual(['all', 'general', 'other']);
-    expect(
-      getPlanDirectionOptions(['music', 'video']).map((option) => option.value)
-    ).toEqual(['all', 'general', 'music', 'video']);
   });
 });

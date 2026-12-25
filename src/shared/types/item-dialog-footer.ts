@@ -7,5 +7,5 @@ export interface ItemDialogFooterProps {
   /** Удаление выполняется */
   isDeleting: boolean;
   onDelete: () => void;
-  onDone: () => void;
+  onClose: () => void;
 }

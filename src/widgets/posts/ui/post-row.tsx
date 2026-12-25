@@ -33,13 +33,8 @@ function Platforms({ ids, className }: PlatformsProps): ReactNode {
   );
 }
 
-/** Строка публикации: статус, что выкладываем, площадки, песня, когда и кто */
-export function PostRow({
-  post,
-  songs,
-  onOpen,
-  showSong = true,
-}: PostRowProps): ReactNode {
+/** Строка публикации: статус, что выкладываем, площадки, когда и кто */
+export function PostRow({ post, songs, onOpen }: PostRowProps): ReactNode {
   const {
     date,
     dateLabel,
@@ -50,7 +45,7 @@ export function PostRow({
     isPublished,
     showPublishedDate,
     titleClassName,
-  } = usePostRow({ post, songs, showSong });
+  } = usePostRow({ post, songs });
 
   return (
     <PostSwipe post={post}>

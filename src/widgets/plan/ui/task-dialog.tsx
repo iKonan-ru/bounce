@@ -38,14 +38,14 @@ export function TaskDialog({
     onAssigneesChange,
     onMediaChange,
     onDeleteConfirm,
-    onDoneClick,
+    onCloseClick,
   } = useTaskDialog(task, onOpenChange);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-4">
         <DialogHeader>
-          <DialogTitle className="sr-only">Задача</DialogTitle>
+          <DialogTitle className="sr-only">Дело</DialogTitle>
           <div className="flex items-start gap-2 pr-8">
             <DoneCheck
               checked={isDone}
@@ -107,7 +107,7 @@ export function TaskDialog({
           title={task.title}
           isDeleting={isDeleting}
           onDelete={onDeleteConfirm}
-          onDone={onDoneClick}
+          onClose={onCloseClick}
         />
       </DialogContent>
     </Dialog>

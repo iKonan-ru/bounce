@@ -18,11 +18,9 @@ export interface PlatformsProps {
 /** Пропсы строки публикации */
 export interface PostRowProps {
   post: Post;
-  /** Песни проекта: для названия песни и даты от релиза */
+  /** Песни проекта: для даты от релиза */
   songs: readonly Song[];
   onOpen: () => void;
-  /** Показывать название песни (в карточке песни оно лишнее) */
-  showSong?: boolean;
 }
 
 /** Что показать в строке публикации */

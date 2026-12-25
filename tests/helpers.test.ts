@@ -33,7 +33,7 @@ import type { Video, VideoStage } from '@/entities/video';
 import { VideoStatus } from '@/entities/video';
 import { checkIsNetworkError, Collections } from '@/shared/api';
 import type { FileNameString, IsoAutoDateString } from '@/shared/api';
-import { ContentDirection, MentionPartKind, Bucket } from '@/shared/types';
+import { MentionPartKind, Bucket } from '@/shared/types';
 import {
   convertDayToPbDate,
   convertPbDateToDay,
@@ -47,7 +47,7 @@ import {
   getNextPosition,
   moveItemById,
 } from '@/shared/utils';
-import { getDoneTasks, getPlanItems, groupPlanItems } from '@/widgets/plan';
+import { getPlanItems, groupPlanItems } from '@/widgets/plan';
 
 /** Элемент списка с id */
 interface WithId {
@@ -411,11 +411,6 @@ describe('план', () => {
       'чей-то',
       'открытая',
     ]);
-    const myTasks = [
-      createTask('a', { assignees: ['u2', 'u1'] }),
-      createTask('b', {}),
-    ];
-    expect(getPlanItems([], myTasks, 'u1')).toHaveLength(1);
   });
 
   it('группы по порядку сроков, внутри - по дате', () => {
@@ -426,7 +421,7 @@ describe('план', () => {
           createTask('без срока', {}),
           createTask('через 3', { due: getPlanDay(3) }),
           createTask('вчера', { due: getPlanDay(-1) }),
-          createTask('через 2', { due: getPlanDay(2) }),
+          createTask('завтра', { due: getPlanDay(1) }),
           createTask('сегодня', { due: getPlanDay(0) }),
         ]
       ),
@@ -435,18 +430,9 @@ describe('план', () => {
     expect(groups.map((group) => [group.bucket, getIds(group.items)])).toEqual([
       [Bucket.Overdue, ['вчера']],
       [Bucket.Today, ['сегодня']],
-      [Bucket.Week, ['через 2', 'через 3']],
+      [Bucket.Week, ['завтра', 'через 3']],
       [Bucket.None, ['без срока']],
     ]);
-  });
-
-  it('выполненные - сначала последние', () => {
-    const list = getDoneTasks([
-      createTask('a', { done: true, done_at: '2026-10-01 10:00:00.000Z' }),
-      createTask('b', { done: true, done_at: '2026-10-02 10:00:00.000Z' }),
-      createTask('c', {}),
-    ]);
-    expect(getIds(list)).toEqual(['b', 'a']);
   });
 });
 
@@ -573,7 +559,7 @@ describe('ссылки проекта', () => {
 });
 
 describe('общий план музыки и видео', () => {
-  it('отбирает активные этапы обоих направлений, не дублирует их задачами и фильтрует исполнителя', () => {
+  it('отбирает активные этапы обоих направлений и не дублирует их делами', () => {
     const stage = createStage('stage', {
       status: StageStatus.in_progress,
       assignees: ['u1'],
@@ -613,35 +599,20 @@ describe('общий план музыки и видео', () => {
       createTask('general', {}),
       createTask('music-task', { song: 's', assignees: ['u2'] }),
     ];
-    expect(getPlanItems(songs, tasks, undefined, [video])).toHaveLength(4);
-    expect(getPlanItems(songs, tasks, 'u1', [video])).toHaveLength(2);
+    expect(getIds(getPlanItems(songs, tasks, [video]))).toEqual([
+      'stage',
+      'video:stage',
+      'general',
+      'music-task',
+    ]);
     expect(
-      getIds(
-        getPlanItems(songs, tasks, undefined, [video], ContentDirection.Video)
-      )
-    ).toEqual(['video:stage']);
-    expect(
-      getIds(
-        getPlanItems(songs, tasks, undefined, [video], ContentDirection.General)
-      )
-    ).toEqual(['general']);
-    expect(
-      getIds(
-        getPlanItems(songs, tasks, undefined, [video], ContentDirection.Music)
-      )
-    ).toEqual(['stage', 'music-task']);
-    expect(
-      getPlanItems([], [], undefined, [
-        { ...video, status: VideoStatus.paused },
-      ])
+      getPlanItems([], [], [{ ...video, status: VideoStatus.paused }])
     ).toEqual([]);
     expect(
-      getPlanItems([], [], undefined, [{ ...video, status: VideoStatus.done }])
+      getPlanItems([], [], [{ ...video, status: VideoStatus.done }])
     ).toEqual([]);
     expect(
-      getPlanItems([], [], undefined, [
-        { ...video, status: VideoStatus.not_started },
-      ])
+      getPlanItems([], [], [{ ...video, status: VideoStatus.not_started }])
     ).toHaveLength(1);
   });
 });

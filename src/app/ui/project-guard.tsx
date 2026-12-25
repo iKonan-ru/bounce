@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { DIRECTION_LABELS } from '@/entities/project';
 import { ProjectHeader } from '@/features/project-header';
 import { PageActionsContext } from '@/shared/ui';
 import { Navigate, Outlet } from '@tanstack/react-router';
@@ -7,8 +6,7 @@ import { useProjectGuard } from '../hooks/use-project-guard';
 
 /** Проекта нет или доступ к нему закрыли - к списку проектов */
 export function ProjectGuard(): ReactNode {
-  const { isGone, projectId, project, isMaterialList, direction } =
-    useProjectGuard();
+  const { isGone, projectId, project, sectionTitle } = useProjectGuard();
   const [actionsTarget, setActionsTarget] = useState<HTMLDivElement | null>(
     null
   );
@@ -17,7 +15,7 @@ export function ProjectGuard(): ReactNode {
     return <Navigate to="/projects" />;
   }
 
-  if (!isMaterialList) {
+  if (!sectionTitle) {
     return <Outlet />;
   }
 
@@ -25,15 +23,13 @@ export function ProjectGuard(): ReactNode {
     <PageActionsContext value={actionsTarget}>
       <ProjectHeader projectId={projectId} project={project} />
       {project && (
-        <div className="mb-6 flex items-center justify-between gap-2">
-          <h2 className="text-xl font-semibold">
-            {DIRECTION_LABELS[direction]}
-          </h2>
+        <div className="mb-6 flex min-h-10 items-center justify-between gap-2">
+          <h2 className="text-xl font-semibold">{sectionTitle}</h2>
           <div ref={setActionsTarget} />
         </div>
       )}
       <div
-        key={direction}
+        key={sectionTitle}
         className="motion-material-panel flex flex-1 flex-col"
       >
         <Outlet />

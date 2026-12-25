@@ -19,7 +19,7 @@ export function PostSwipe(props: PostSwipeProps): ReactNode {
         open={state.isConfirming}
         onOpenChange={state.setIsConfirming}
         title={`Удалить публикацию "${props.post.title}"?`}
-        description="Публикация будет удалена из плана."
+        description="Публикация исчезнет и из дел проекта."
         confirmLabel="Удалить"
         isBusy={state.isBusy}
         onConfirm={state.onDeleteConfirm}

@@ -40,6 +40,13 @@ export const DAY_MONTH_FORMAT = new Intl.DateTimeFormat(DATE_LOCALE, {
   month: 'short',
 });
 
+/** Дата с днём недели: для ближайших дней */
+export const WEEKDAY_FORMAT = new Intl.DateTimeFormat(DATE_LOCALE, {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+
 /** Суффикс, который PocketBase добавляет к имени файла при сохранении (mix_a1b2c3d4e5.wav) */
 export const STORED_FILE_SUFFIX_RE = /_[a-z0-9]{10}(\.[^.]+)$/i;
 

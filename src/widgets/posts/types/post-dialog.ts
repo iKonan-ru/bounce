@@ -60,5 +60,5 @@ export interface UsePostDialogResult {
   onTextBlur: () => void;
   onTextKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
   onDeleteClick: () => void;
-  onDoneClick: () => void;
+  onCloseClick: () => void;
 }

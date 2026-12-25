@@ -28,5 +28,5 @@ export interface UseTaskDialogResult {
   onAssigneesChange: (assignees: string[]) => void;
   onMediaChange: (value: string) => void;
   onDeleteConfirm: () => void;
-  onDoneClick: () => void;
+  onCloseClick: () => void;
 }

@@ -3,10 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Project } from '@/entities/project';
 import { projectsQuery } from '@/entities/project';
-import { useWorkspaceNavigation } from '@/features/workspace-navigation';
 import type * as SharedHooks from '@/shared/hooks';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type * as TanStackRouter from '@tanstack/react-router';
 import { useTabBar } from '../src/widgets/app-shell/hooks/use-tab-bar';
 import type { TabBarProps } from '../src/widgets/app-shell/types/app-shell';
 import { ProjectSection } from '../src/widgets/app-shell/types/app-shell';
@@ -14,11 +12,6 @@ import { ProjectSection } from '../src/widgets/app-shell/types/app-shell';
 vi.mock('@/shared/hooks', async (importOriginal) => ({
   ...(await importOriginal<typeof SharedHooks>()),
   useMe: () => ({ id: 'me' }),
-  useMediaQuery: () => true,
-}));
-vi.mock('@tanstack/react-router', async (importOriginal) => ({
-  ...(await importOriginal<typeof TanStackRouter>()),
-  useNavigate: () => vi.fn(),
 }));
 
 /** Минимальное описание доступного или закрытого проекта */
@@ -50,23 +43,6 @@ function Navigation(props: TabBarProps) {
   );
 }
 
-/** В мобильном переключателе доступны только проекты */
-function ProjectSelector() {
-  const { projectOptions } = useWorkspaceNavigation('notes');
-
-  return createElement(
-    'select',
-    {},
-    projectOptions.map((option) =>
-      createElement(
-        'option',
-        { key: option.value, value: option.value },
-        option.label
-      )
-    )
-  );
-}
-
 /** Изолированный кэш без запросов к серверу */
 function renderNavigation(props: TabBarProps, projects: Project[]): string {
   const client = new QueryClient();
@@ -86,7 +62,7 @@ function renderNavigation(props: TabBarProps, projects: Project[]): string {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('навигация только внутри проектов', () => {
-  it('музыка, план и заметки открываются в текущем проекте, а не в ранее выбранном', () => {
+  it('музыка, дела и заметки открываются в текущем проекте, а не в ранее выбранном', () => {
     vi.stubGlobal('localStorage', { getItem: () => 'old' });
     const projects = [createProject('current'), createProject('old')];
     for (const section of [
@@ -197,25 +173,5 @@ describe('навигация только внутри проектов', () => 
       [project]
     );
     expect(settings).not.toContain('aria-current="page"');
-  });
-
-  it('переключатель не содержит личного пространства и недоступных проектов', () => {
-    const client = new QueryClient();
-    client.setQueryData(projectsQuery.queryKey, [
-      createProject('available'),
-      createProject('closed', 'other'),
-    ]);
-    const html = renderToStaticMarkup(
-      createElement(
-        QueryClientProvider,
-        { client },
-        createElement(ProjectSelector)
-      )
-    );
-    client.clear();
-    expect(html).toContain('value="available"');
-    expect(html).not.toContain('value=""');
-    expect(html).not.toContain('closed');
-    expect(html).not.toContain('Личное');
   });
 });

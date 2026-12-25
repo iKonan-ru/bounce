@@ -56,7 +56,7 @@ export function useStageDialog({
   const onSubstepsChange = (items: ChecklistItem[]): void => {
     save({ substeps: items.map(convertToSubstep) });
   };
-  const onDoneClick = (): void => {
+  const onCloseClick = (): void => {
     onOpenChange(false);
   };
 
@@ -98,6 +98,6 @@ export function useStageDialog({
     onAssigneesChange,
     onDeadlineChange,
     onSubstepsChange,
-    onDoneClick,
+    onCloseClick,
   };
 }

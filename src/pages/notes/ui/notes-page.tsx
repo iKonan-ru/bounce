@@ -1,12 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  MenuSelect,
-  PageHeader,
-  ListFilters,
-  Loading,
-  EmptyState,
-  Button,
-} from '@/shared/ui';
+import { ListFilters, Loading, EmptyState, Button } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 import { NoteComposer, NoteList } from '@/widgets/notes';
 import { useNotesPage } from '../hooks/use-notes-page';
@@ -19,9 +12,6 @@ import { NoteFilters } from './note-filters';
  */
 export function NotesPage(): ReactNode {
   const {
-    projectOptions,
-    onProjectChange,
-    crumbs,
     projectId,
     canWriteNotes,
     projectScope,
@@ -61,17 +51,7 @@ export function NotesPage(): ReactNode {
 
   return (
     <div className="max-w-3xl">
-      <PageHeader crumbs={crumbs} title="Заметки" />
       <div className="flex flex-col gap-6">
-        <div className="md:hidden">
-          <MenuSelect
-            label="Проект"
-            align="start"
-            value={projectId}
-            options={projectOptions}
-            onChange={onProjectChange}
-          />
-        </div>
         {canWriteNotes && <NoteComposer key={projectId} scope={projectScope} />}
 
         <ListFilters

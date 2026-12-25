@@ -46,7 +46,7 @@ export function getTaskMediaOptions(
   videos: readonly Pick<Video, 'id' | 'title'>[]
 ): MenuOption<string>[] {
   return [
-    { value: PROJECT_TASK_MEDIA, label: 'Проекту целиком' },
+    { value: PROJECT_TASK_MEDIA, label: 'Ко всему проекту' },
     ...songs.map((song, index) => ({
       value: `song:${song.id}`,
       label: song.title,

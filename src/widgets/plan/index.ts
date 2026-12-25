@@ -4,20 +4,19 @@ export type { PlanItem } from './types/plan';
 
 export { PlanRow } from './ui/plan-row';
 
+export { WorkRow } from './ui/work-row';
+
 export { StageDialog } from './ui/stage-dialog';
 
 export { SubstepsEditor } from './ui/substeps-editor';
 
-export { TaskComposer } from './ui/task-composer';
+export { MaterialTasks } from './ui/material-tasks';
+
+export { NewTaskDialog } from './ui/new-task-dialog';
 
 export { TaskDialog } from './ui/task-dialog';
 
-export {
-  getDoneTasks,
-  getPlanItems,
-  groupPlanItems,
-  checkMatchesDirection,
-} from './utils/plan';
+export { convertToPlanTask, getPlanItems, groupPlanItems } from './utils/plan';
 
 export { StageFields } from './ui/stage-fields';
 

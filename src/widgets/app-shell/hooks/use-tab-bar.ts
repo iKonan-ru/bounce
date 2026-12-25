@@ -78,7 +78,7 @@ export function useTabBar({
 
   items.push(
     {
-      label: 'План',
+      label: 'Дела',
       icon: CalendarCheck,
       link: { to: '/p/$projectId/plan', params: { projectId: project.id } },
       isCurrent: !!projectId && section === ProjectSection.Plan,

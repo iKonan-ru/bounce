@@ -8,7 +8,7 @@ import { DialogFooter } from './kit/dialog';
 
 /**
  * Подвал окна задачи или публикации: "Удалить" с подтверждением слева (если можно править),
- * "Готово" справа
+ * "Закрыть" справа: правки уже сохранены
  *
  * После удаления окно закрывает тот, кто его открыл, - вместе с подтверждением
  */
@@ -17,7 +17,7 @@ export function ItemDialogFooter({
   title,
   isDeleting,
   onDelete,
-  onDone,
+  onClose,
 }: ItemDialogFooterProps): ReactNode {
   const [isConfirming, setIsConfirming] = useState(false);
   const onDeleteClick = (): void => {
@@ -40,8 +40,8 @@ export function ItemDialogFooter({
         ) : (
           <span />
         )}
-        <Button variant="secondary" onClick={onDone}>
-          Готово
+        <Button variant="secondary" onClick={onClose}>
+          Закрыть
         </Button>
       </DialogFooter>
       <ConfirmDialog

@@ -1,4 +1,4 @@
-import type { Project, ProjectDirection } from '@/entities/project';
+import type { Project } from '@/entities/project';
 
 /** Результат хука охраны проекта */
 export interface UseProjectGuardResult {
@@ -6,6 +6,6 @@ export interface UseProjectGuardResult {
   isGone: boolean;
   projectId: string;
   project: Project | undefined;
-  isMaterialList: boolean;
-  direction: ProjectDirection;
+  /** Заголовок раздела с общей шапкой проекта; на остальных страницах его нет */
+  sectionTitle: string | undefined;
 }

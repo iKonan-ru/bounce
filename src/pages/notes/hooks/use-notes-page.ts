@@ -12,12 +12,10 @@ import {
 import { useProjectPeople, useAccess } from '@/entities/project';
 import { songsQuery } from '@/entities/song';
 import { videosQuery } from '@/entities/video';
-import { useWorkspaceNavigation } from '@/features/workspace-navigation';
 import { pb } from '@/shared/api';
 import { CONTENT_DIRECTION_OPTIONS } from '@/shared/constants';
 import { ContentDirection } from '@/shared/types';
 import type { NoteScope, FilterChip } from '@/shared/types';
-import { useProjectCrumbs } from '@/widgets/page-crumbs';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import {
@@ -32,8 +30,6 @@ import { useDebounced } from './use-debounced';
 /** Заметки проекта с поиском, фильтрами и сортировкой */
 export function useNotesPage(): UseNotesPageResult {
   const { projectId } = useParams({ from: '/app/p/$projectId' });
-  const crumbs = useProjectCrumbs(projectId);
-  const navigation = useWorkspaceNavigation('notes');
   const access = useAccess(projectId);
   const songs = useQuery({
     ...songsQuery(projectId),
@@ -198,9 +194,7 @@ export function useNotesPage(): UseNotesPageResult {
   };
 
   return {
-    ...navigation,
     projectId,
-    crumbs,
     canWriteNotes: access.canWriteNotes,
     projectScope,
     filter,

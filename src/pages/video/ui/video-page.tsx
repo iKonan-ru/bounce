@@ -23,6 +23,7 @@ import {
 } from '@/shared/ui';
 import { getSafeUrl } from '@/shared/utils';
 import { NotesFeed } from '@/widgets/notes';
+import { MaterialTasks } from '@/widgets/plan';
 import { VideoPublications } from '@/widgets/posts';
 import { Link, useParams } from '@tanstack/react-router';
 import { useVideoPage } from '../hooks/use-video-page';
@@ -176,6 +177,7 @@ export function VideoPage(): ReactNode {
           )}
         </div>
       </Section>
+      <MaterialTasks projectId={projectId} videoId={videoId} />
       {video.script && (
         <Section title="Сценарий">
           <Markup text={video.script} />

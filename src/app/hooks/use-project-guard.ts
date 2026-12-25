@@ -1,10 +1,6 @@
 import { ClientResponseError } from 'pocketbase';
 import { useEffect } from 'react';
-import {
-  projectQuery,
-  forgetProject,
-  ProjectDirection,
-} from '@/entities/project';
+import { projectQuery, forgetProject } from '@/entities/project';
 import { syncProject } from '@/features/offline-sync';
 import { useIsOnline } from '@/shared/hooks';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -12,6 +8,7 @@ import { useParams, useLocation } from '@tanstack/react-router';
 import {
   PROJECT_ROUTE_ID,
   PROJECT_GONE_STATUSES,
+  SECTION_TITLES,
 } from '../constants/project-guard';
 import type { UseProjectGuardResult } from '../types/project-guard';
 
@@ -23,14 +20,7 @@ import type { UseProjectGuardResult } from '../types/project-guard';
 export function useProjectGuard(): UseProjectGuardResult {
   const { projectId } = useParams({ from: PROJECT_ROUTE_ID });
   const { pathname } = useLocation();
-  const isMaterialList = /^\/p\/[^/]+\/(songs|videos|tasks)\/?$/.test(pathname);
-  let direction: ProjectDirection = ProjectDirection.music;
-
-  if (/\/tasks\/?$/.test(pathname)) {
-    direction = ProjectDirection.other;
-  } else if (/\/videos\/?$/.test(pathname)) {
-    direction = ProjectDirection.video;
-  }
+  const section = /^\/p\/[^/]+\/([^/]+)\/?$/.exec(pathname)?.[1] ?? '';
 
   const project = useQuery(projectQuery(projectId));
   const queryClient = useQueryClient();
@@ -58,7 +48,6 @@ export function useProjectGuard(): UseProjectGuardResult {
     isGone,
     projectId,
     project: project.data,
-    isMaterialList,
-    direction,
+    sectionTitle: SECTION_TITLES[section],
   };
 }

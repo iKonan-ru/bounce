@@ -8,7 +8,7 @@ import { PostDialog } from './post-dialog';
 import { PostRow } from './post-row';
 import { PromoButton } from './promo-button';
 
-/** Публикация в списке карточки песни: без названия песни */
+/** Публикация в списке карточки песни */
 function SongPostItem({
   post,
   songs,
@@ -20,7 +20,7 @@ function SongPostItem({
 
   return (
     <li className="animate-enter">
-      <PostRow post={post} songs={songs} showSong={false} onOpen={onOpen} />
+      <PostRow post={post} songs={songs} onOpen={onOpen} />
     </li>
   );
 }

@@ -66,7 +66,7 @@ export function PostDialog({
     onTextBlur,
     onTextKeyDown,
     onDeleteClick,
-    onDoneClick,
+    onCloseClick,
   } = usePostDialog({ post, canWork, onOpenChange });
 
   return (
@@ -206,7 +206,7 @@ export function PostDialog({
           title={post.title}
           isDeleting={isDeleting}
           onDelete={onDeleteClick}
-          onDone={onDoneClick}
+          onClose={onCloseClick}
         />
       </DialogContent>
     </Dialog>

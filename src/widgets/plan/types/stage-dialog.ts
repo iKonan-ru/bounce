@@ -52,5 +52,5 @@ export interface UseStageDialogResult {
   onAssigneesChange: (assignees: string[]) => void;
   onDeadlineChange: (deadline: string) => void;
   onSubstepsChange: (items: ChecklistItem[]) => void;
-  onDoneClick: () => void;
+  onCloseClick: () => void;
 }

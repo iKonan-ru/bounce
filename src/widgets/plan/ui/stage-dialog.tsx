@@ -33,7 +33,7 @@ export function StageDialog(props: StageDialogProps): ReactNode {
     onAssigneesChange,
     onDeadlineChange,
     onSubstepsChange,
-    onDoneClick,
+    onCloseClick,
   } = useStageDialog(props);
 
   return (
@@ -103,8 +103,8 @@ export function StageDialog(props: StageDialogProps): ReactNode {
               <ChevronRight data-icon="inline-end" />
             </Link>
           </Button>
-          <Button variant="secondary" onClick={onDoneClick}>
-            Готово
+          <Button variant="secondary" onClick={onCloseClick}>
+            Закрыть
           </Button>
         </DialogFooter>
       </DialogContent>

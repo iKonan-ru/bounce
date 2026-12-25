@@ -109,7 +109,7 @@ describe('карточки задач', () => {
     const stage = createStage('one', 'first');
     for (const status of ['done', 'paused', 'active', 'not_started'] as const) {
       stage.expand = { project_task: { id: 'first', status } as ProjectTask };
-      const items = getPlanItems([], [], undefined, [], undefined, [stage]);
+      const items = getPlanItems([], [], [], [stage]);
       expect(items).toHaveLength(
         ['active', 'not_started'].includes(status) ? 1 : 0
       );

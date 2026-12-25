@@ -13,7 +13,6 @@ import type {
   FilterChip,
   ContentDirection,
   MenuOption,
-  Crumb,
   NoteScope,
 } from '@/shared/types';
 
@@ -43,9 +42,6 @@ export interface NoteFiltersProps {
 
 /** Состояние раздела "Все заметки" */
 export interface UseNotesPageResult {
-  projectOptions: MenuOption<string>[];
-  onProjectChange: (projectId: string) => void;
-  crumbs: Crumb[];
   projectId: string;
   canWriteNotes: boolean;
   /** Уровень проекта: туда пишется новая заметка */

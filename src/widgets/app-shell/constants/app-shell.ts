@@ -15,7 +15,7 @@ export const SECTIONS: readonly SectionItem[] = [
   { id: ProjectSection.Songs, label: 'Музыка', icon: Disc3 },
   { id: ProjectSection.Videos, label: 'Видео', icon: Film },
   { id: ProjectSection.Tasks, label: 'Задачи', icon: ListChecks },
-  { id: ProjectSection.Plan, label: 'План', icon: CalendarCheck },
+  { id: ProjectSection.Plan, label: 'Дела', icon: CalendarCheck },
   { id: ProjectSection.Notes, label: 'Заметки', icon: MessagesSquare },
   { id: ProjectSection.Settings, label: 'Настройки', icon: Settings },
 ];
@@ -23,7 +23,7 @@ export const SECTIONS: readonly SectionItem[] = [
 /** Адрес заметок проекта */
 export const NOTES_PATH_RE = /^\/p\/[^/]+\/notes/;
 
-/** Адрес плана проекта */
+/** Адрес дел проекта */
 export const PLAN_PATH_RE = /^\/p\/[^/]+\/plan/;
 
 /** Адрес настроек проекта */
