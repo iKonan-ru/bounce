@@ -44,6 +44,8 @@ export { NotFoundScreen } from './not-found-screen';
 
 export { PageHeader } from './page-header';
 
+export { PasswordInput } from './password-input';
+
 export { PropRow } from './prop-row';
 
 export { SectionButton } from './section-button';

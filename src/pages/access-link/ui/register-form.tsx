@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, Input, Label } from '@/shared/ui';
+import { Button, Input, Label, PasswordInput } from '@/shared/ui';
 import {
   NAME_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -29,6 +29,7 @@ export function RegisterForm(props: InviteProps): ReactNode {
         <Label htmlFor="username">Логин латиницей</Label>
         <Input
           id="username"
+          aria-describedby="username-hint"
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
@@ -37,12 +38,14 @@ export function RegisterForm(props: InviteProps): ReactNode {
           value={form.username}
           onChange={form.onUsernameChange}
         />
+        <p id="username-hint" className="text-sm text-dim">
+          Не меньше 3 знаков: латинские буквы, цифры, точка, дефис
+        </p>
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="password">Пароль, не короче 8 символов</Label>
-        <Input
+        <PasswordInput
           id="password"
-          type="password"
           autoComplete="new-password"
           minLength={PASSWORD_MIN_LENGTH}
           required

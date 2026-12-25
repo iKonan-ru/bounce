@@ -98,20 +98,25 @@ export function NoteItem({
     <article className="group/note px-4 py-3">
       <header className="flex items-center gap-2.5">
         <Avatar user={author} className="size-7 text-xs" />
-        <div className="flex min-w-0 flex-1 items-baseline gap-2">
-          <span className="truncate text-sm font-medium">{authorName}</span>
-          <span className="flex shrink-0 items-center gap-2.5 text-xs text-dim">
-            {dateLabel}
-            {isRestricted && (
-              <span
-                title={visibilityStatus}
-                role="img"
-                aria-label={visibilityStatus}
-              >
-                <VisibilityIcon className="size-3.5" />
-              </span>
-            )}
-          </span>
+        {/* на телефоне "откуда" - своей строкой: рядом с ним имя обрезалось бы */}
+        <div className="flex min-w-0 flex-1 flex-col items-start sm:flex-row sm:items-baseline sm:gap-2">
+          <div className="flex max-w-full min-w-0 flex-wrap items-baseline gap-x-2">
+            <span className="max-w-full truncate text-sm font-medium">
+              {authorName}
+            </span>
+            <span className="flex shrink-0 items-center gap-2.5 text-xs text-dim">
+              {dateLabel}
+              {isRestricted && (
+                <span
+                  title={visibilityStatus}
+                  role="img"
+                  aria-label={visibilityStatus}
+                >
+                  <VisibilityIcon className="size-3.5" />
+                </span>
+              )}
+            </span>
+          </div>
           {showOrigin && <Origin note={note} />}
         </div>
         {hasMenu && (

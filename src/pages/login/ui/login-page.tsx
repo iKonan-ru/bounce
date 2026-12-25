@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Label, Input, Logo, Button } from '@/shared/ui';
+import { Label, Input, PasswordInput, Logo, Button } from '@/shared/ui';
 import { Navigate } from '@tanstack/react-router';
 import { useLoginPage } from '../hooks/use-login-page';
 import type { PasswordFieldsProps, CodeFieldProps } from '../types/login';
@@ -27,9 +27,8 @@ function PasswordFields({
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="password">Пароль</Label>
-        <Input
+        <PasswordInput
           id="password"
-          type="password"
           autoComplete="current-password"
           required
           value={password}
@@ -104,6 +103,11 @@ export function LoginPage(): ReactNode {
         <Button type="submit" size="lg" disabled={isBusy} className="mt-2">
           {isCodeStep ? 'Подтвердить' : 'Войти'}
         </Button>
+        {!isCodeStep && (
+          <p className="text-center text-sm text-pretty text-dim">
+            Забыли пароль? Попросите администратора прислать ссылку для нового
+          </p>
+        )}
         {isCodeStep && (
           <Button
             type="button"

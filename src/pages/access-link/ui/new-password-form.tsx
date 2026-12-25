@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, Input, Label } from '@/shared/ui';
+import { Button, Input, Label, PasswordInput } from '@/shared/ui';
 import { PASSWORD_MIN_LENGTH } from '../constants/access-link';
 import { useNewPasswordForm } from '../hooks/use-new-password-form';
 import type { NewPasswordProps } from '../types/access-link';
@@ -21,9 +21,8 @@ export function NewPasswordForm({ token, view }: NewPasswordProps): ReactNode {
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="password">Новый пароль, не короче 8 символов</Label>
-        <Input
+        <PasswordInput
           id="password"
-          type="password"
           autoComplete="new-password"
           minLength={PASSWORD_MIN_LENGTH}
           required

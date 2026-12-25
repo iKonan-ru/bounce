@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { GROUP_ROWS } from '@/shared/constants';
-import { Section, Input, Button } from '@/shared/ui';
+import { Section, PasswordInput, Button } from '@/shared/ui';
 import { MIN_PASSWORD_LENGTH } from '../constants/me';
 import type { PasswordSectionProps } from '../types/me';
 
@@ -21,9 +21,8 @@ export function PasswordSection({
           <label htmlFor="old-password" className="sr-only">
             Текущий пароль
           </label>
-          <Input
+          <PasswordInput
             id="old-password"
-            type="password"
             autoComplete="current-password"
             placeholder="Текущий пароль"
             value={oldPassword}
@@ -35,9 +34,8 @@ export function PasswordSection({
           <label htmlFor="new-password" className="sr-only">
             Новый пароль
           </label>
-          <Input
+          <PasswordInput
             id="new-password"
-            type="password"
             autoComplete="new-password"
             placeholder="Новый пароль, от 8 символов"
             minLength={MIN_PASSWORD_LENGTH}
