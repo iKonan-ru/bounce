@@ -14,13 +14,18 @@ export interface TrackFile {
   name: string;
 }
 
+/** Файл, который ещё не отправлен: ссылка живёт, пока он в форме */
+export interface LocalTrackFile {
+  url: string;
+}
+
 /** Запись для плеера */
 export interface Track {
   /** Одна и та же запись в разных местах - один ключ */
   key: string;
   name: string;
   /** Ссылка на закрытый файл собирается с новым файловым токеном при каждом запуске */
-  file: TrackFile;
+  file: TrackFile | LocalTrackFile;
   meta?: AudioMeta | undefined;
   /** Сведения для системы - из тегов MP3, у остальных файлов - имя файла */
   shouldReadTags?: boolean | undefined;

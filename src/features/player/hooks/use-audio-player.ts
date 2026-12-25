@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useFileUrl } from '@/shared/hooks';
+import { getFileKey } from '@/shared/utils';
 import { useLocation } from '@tanstack/react-router';
 import { EXTENSION_RE, INFO_SEPARATOR } from '../constants/audio-player';
 import { formatTime, togglePlay, playTrack } from '../store/player';
@@ -7,7 +8,9 @@ import type {
   UseAudioPlayerParams,
   UseAudioPlayerResult,
 } from '../types/audio-player';
+import type { TrackFile } from '../types/player';
 import { useDuration } from './use-duration';
+import { useLocalUrl } from './use-local-url';
 import { useNearScreen } from './use-near-screen';
 import { usePlayer } from './use-player';
 
@@ -51,21 +54,35 @@ function getTimeLabel(
   return '';
 }
 
+/** Одна и та же запись в разных местах - один ключ */
+function getTrackKey(source: TrackFile | File): string {
+  if (source instanceof File) {
+    return `local/${getFileKey(source)}`;
+  }
+
+  return `${source.record.collectionName}/${source.record.id}/${source.name}`;
+}
+
 /** Запись: запуск в общем плеере, название, длительность и формат, ссылка на скачивание */
 export function useAudioPlayer({
-  record,
-  file,
+  source,
   name,
   meta,
   shouldReadTags,
   caption,
 }: UseAudioPlayerParams): UseAudioPlayerResult {
   const fileUrl = useFileUrl();
-  const src = fileUrl(record, file);
-  const downloadUrl = fileUrl(record, file, undefined, true);
+  const localFile = source instanceof File ? source : undefined;
+  const serverFile = source instanceof File ? undefined : source;
+  const key = getTrackKey(source);
+  const localUrl = useLocalUrl(localFile, key);
+  const src = serverFile
+    ? fileUrl(serverFile.record, serverFile.name)
+    : localUrl;
+  const downloadUrl =
+    serverFile && fileUrl(serverFile.record, serverFile.name, undefined, true);
   const { pathname } = useLocation();
   const player = usePlayer();
-  const key = `${record.collectionName}/${record.id}/${file}`;
   const isCurrent = player.track?.key === key;
   const isPlaying = isCurrent && player.isPlaying;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -86,10 +103,16 @@ export function useAudioPlayer({
       return;
     }
 
+    const file = serverFile ?? (localUrl ? { url: localUrl } : undefined);
+
+    if (!file) {
+      return;
+    }
+
     void playTrack({
       key,
       name,
-      file: { record, name: file },
+      file,
       meta,
       shouldReadTags,
       origin: pathname,

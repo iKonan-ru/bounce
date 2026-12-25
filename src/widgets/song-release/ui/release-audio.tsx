@@ -86,8 +86,7 @@ export function ReleaseAudio({
         )}
         {playerFile && (
           <AudioPlayer
-            record={song}
-            file={playerFile}
+            source={{ record: song, name: playerFile }}
             name={name}
             caption="Финальная версия"
             onReplace={onReplace}

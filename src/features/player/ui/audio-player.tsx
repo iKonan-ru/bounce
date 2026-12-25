@@ -12,8 +12,7 @@ import type { AudioPlayerProps } from '../types/audio-player';
  * файл с полным исходным именем
  */
 export function AudioPlayer({
-  record,
-  file,
+  source,
   name,
   meta,
   shouldReadTags,
@@ -37,8 +36,7 @@ export function AudioPlayer({
     removeLabel,
     onPlayClick,
   } = useAudioPlayer({
-    record,
-    file,
+    source,
     name,
     meta,
     shouldReadTags: shouldReadTags,

@@ -1,6 +1,5 @@
 import type { RefObject } from 'react';
-import type { FileRecord } from '@/shared/types';
-import type { AudioMeta } from './player';
+import type { AudioMeta, TrackFile } from './player';
 
 /** Результат хука близости к экрану */
 export interface UseNearScreenResult {
@@ -16,8 +15,8 @@ export interface UseDurationResult {
 
 /** Пропсы записи */
 export interface AudioPlayerProps {
-  record: FileRecord;
-  file: string;
+  /** Файл на сервере или выбранный, но ещё не отправленный */
+  source: TrackFile | File;
   name: string;
   /** Готовые сведения для системы (финальная версия: песня и её обложка) */
   meta?: AudioMeta;
@@ -34,7 +33,7 @@ export interface AudioPlayerProps {
 /** Параметры хука записи */
 export interface UseAudioPlayerParams extends Pick<
   AudioPlayerProps,
-  'record' | 'file' | 'name'
+  'source' | 'name'
 > {
   meta: AudioMeta | undefined;
   shouldReadTags: boolean | undefined;

@@ -1,13 +1,13 @@
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { LocalImage } from '@/entities/note';
-import { getFileSizeLabel, getFileKey } from '@/shared/utils';
+import { AudioPlayer } from '@/features/player';
+import { getFileKey } from '@/shared/utils';
 import type {
   ChosenFileProps,
   ChosenFilesProps,
   RemoveButtonProps,
 } from '../types/chosen-files';
-import { AudioFileIcon } from './audio-file-icon';
 
 /** Файлы без файла под номером index */
 function getFilesWithout(files: readonly File[], index: number): File[] {
@@ -39,7 +39,7 @@ function ChosenImage({
   );
 }
 
-/** Выбранное аудио: имя, размер и кнопка "убрать" */
+/** Выбранное или записанное аудио: можно прослушать до отправки и убрать */
 function ChosenAudio({
   file,
   index,
@@ -47,31 +47,22 @@ function ChosenAudio({
   disabled,
   onFilesChange,
 }: ChosenFileProps): ReactNode {
-  const removeLabel = `Убрать ${file.name}`;
-  const sizeLabel = getFileSizeLabel(file.size);
-  const onRemoveClick = (): void => {
+  const onRemove = (): void => {
     onFilesChange(getFilesWithout(files, index));
   };
 
   return (
-    <li className="flex max-w-full items-center gap-1 rounded-md bg-groove py-1 pr-1 pl-2 text-xs">
-      <AudioFileIcon file={file} />
-      <span className="truncate">{file.name}</span>
-      <span className="shrink-0 text-dim">{sizeLabel}</span>
-      <button
-        type="button"
-        aria-label={removeLabel}
-        disabled={disabled}
-        onClick={onRemoveClick}
-        className="flex size-6 shrink-0 items-center justify-center rounded text-dim hover:text-ink"
-      >
-        <X className="size-3.5" />
-      </button>
+    <li>
+      <AudioPlayer
+        source={file}
+        name={file.name}
+        onRemove={disabled ? undefined : onRemove}
+      />
     </li>
   );
 }
 
-/** Выбранные для новой заметки файлы: превью картинок и имена аудио, каждый можно убрать */
+/** Выбранные для новой заметки файлы: превью картинок и записи, каждый можно убрать */
 export function ChosenFiles({
   images,
   audio,
@@ -108,7 +99,7 @@ export function ChosenFiles({
         </div>
       )}
       {hasAudio && (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-col gap-2">
           {audio.map((file, index) => {
             const fileKey = getFileKey(file);
 

@@ -109,13 +109,17 @@ function checkIsCurrentTrack(track: Track): boolean {
  * Без сети токен не получить: сохранённая на устройстве запись играет и по ссылке без токена
  * (ключ кэша - адрес без токена)
  */
-async function getFileSrc(track: Track): Promise<string> {
+async function getFileSrc({ file }: Track): Promise<string> {
+  if ('url' in file) {
+    return file.url;
+  }
+
   try {
     const token = await pb.files.getToken();
 
-    return pb.files.getURL(track.file.record, track.file.name, { token });
+    return pb.files.getURL(file.record, file.name, { token });
   } catch (error) {
-    const bareUrl = pb.files.getURL(track.file.record, track.file.name);
+    const bareUrl = pb.files.getURL(file.record, file.name);
 
     if (await checkIsAudioCached(bareUrl)) {
       return bareUrl;
@@ -229,6 +233,7 @@ export async function playTrack(track: Track): Promise<void> {
     return;
   }
 
+  const isLocal = 'url' in track.file;
   releaseArtwork();
   wasRetried = false;
   // прежнюю запись больше не сохраняем на устройство
@@ -239,7 +244,7 @@ export async function playTrack(track: Track): Promise<void> {
     duration: 0,
     isFailed: false,
     meta: track.meta,
-    saved: 0,
+    saved: isLocal ? 1 : 0,
   });
   try {
     const src = await getFileSrc(track);
@@ -252,11 +257,16 @@ export async function playTrack(track: Track): Promise<void> {
     element.src = src;
     announceTrack(track, track.meta);
     await element.play();
-    void keepAudio(src, (saved) => {
-      if (checkIsCurrentTrack(track)) {
-        setState({ saved });
-      }
-    });
+
+    // неотправленный файл и так на устройстве
+    if (!isLocal) {
+      void keepAudio(src, (saved) => {
+        if (checkIsCurrentTrack(track)) {
+          setState({ saved });
+        }
+      });
+    }
+
     const shouldReadTags = track.shouldReadTags && MP3_RE.test(track.name);
 
     if (shouldReadTags) {
@@ -367,6 +377,13 @@ export function stopPlayer(): void {
   }
 }
 
+/** Остановить, если в плеере запись с этим ключом */
+export function stopTrack(key: string): void {
+  if (state.track?.key === key) {
+    stopPlayer();
+  }
+}
+
 /** Обложка для системы: своя из тегов - как есть, с сервера - с размером */
 function getArtwork(meta: AudioMeta | undefined): MediaImage[] {
   const artwork = meta?.artwork;
@@ -469,11 +486,13 @@ pb.authStore.onChange(() => {
 if (typeof window !== 'undefined') {
   window.addEventListener(NOTE_ACCESS_EVENT, (event) => {
     const track = state.track;
-    const collection = track?.file.record.collectionId;
+    const record =
+      track && 'record' in track.file ? track.file.record : undefined;
+    const collection = record?.collectionId;
     const isNote = collection === NOTES_COLLECTION_ID || collection === 'notes';
     const ids: string[] = event instanceof CustomEvent ? event.detail : [];
 
-    if (track && isNote && !ids.includes(track.file.record.id)) {
+    if (record && isNote && !ids.includes(record.id)) {
       stopPlayer();
     }
   });

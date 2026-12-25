@@ -13,8 +13,7 @@ export function NoteAudioPlayer({
 
   return (
     <AudioPlayer
-      record={note}
-      file={fileName}
+      source={{ record: note, name: fileName }}
       name={name}
       // для системы, что играет: теги MP3, иначе имя файла
       shouldReadTags
