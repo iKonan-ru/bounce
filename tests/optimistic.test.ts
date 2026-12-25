@@ -125,4 +125,20 @@ describe('оптимистичная правка', () => {
     ).rejects.toThrow();
     expect(getSubtasks()).toEqual([]);
   });
+
+  it('об отказе сообщается сразу, даже если перечитывание без сети не закончится', async () => {
+    const { client, invalidate, addSubtask, getSubtasks } = createTestCache();
+    invalidate.mockReturnValue(createDeferred().promise);
+    const onFail = vi.fn();
+    void applyOptimisticEdit(
+      client,
+      QueryRoot.Tasks,
+      () => addSubtask('A'),
+      () => Promise.reject(new Error('нет сети'))
+    ).catch(onFail);
+    await vi.waitFor(() => expect(onFail).toHaveBeenCalledTimes(1));
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(getSubtasks()).toEqual([]);
+    expect(checkIsEditInFlight(QueryRoot.Tasks)).toBe(false);
+  });
 });

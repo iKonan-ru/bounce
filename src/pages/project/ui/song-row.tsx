@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { MATERIAL_ROW } from '@/shared/constants';
 import { cn } from '@/shared/utils';
 import { Link } from '@tanstack/react-router';
 import { TABLE_COLUMNS, BASIC_TABLE_COLUMNS } from '../constants/project';
@@ -17,10 +18,7 @@ export function SongRow({
   isReleaseEnabled,
 }: SongRowProps): ReactNode {
   const tableColumns = isReleaseEnabled ? TABLE_COLUMNS : BASIC_TABLE_COLUMNS;
-  const rowClassName = cn(
-    'flex min-w-0 items-center gap-3 px-4 py-3 transition-colors lg:py-2.5',
-    tableColumns
-  );
+  const rowClassName = cn(MATERIAL_ROW, tableColumns);
   const content = (
     <SongRowContent
       song={song}

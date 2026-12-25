@@ -28,9 +28,16 @@ export function PageHeader({
   below,
   edit,
 }: PageHeaderProps): ReactNode {
-  const titleClassName = media
-    ? 'min-w-0 flex-1 pt-2 md:pt-6'
-    : 'min-w-0 flex-1 self-center';
+  // без картинки кнопка, которой не хватает места рядом с названием, на телефоне встаёт под ним
+  const canWrapActions = Boolean(actions) && !media;
+  const titleClassName = cn('min-w-0 flex-1', {
+    'pt-2 md:pt-6': media,
+    'self-center': !media,
+    'max-sm:basis-auto': canWrapActions,
+  });
+  const rowClassName = cn('flex items-start gap-4', {
+    'max-sm:flex-wrap': canWrapActions,
+  });
   const mobileCrumbsTarget = useContext(MobileCrumbsContext);
   const crumbsNav = crumbs.length > 0 && (
     <nav aria-label="Путь" className="min-w-0 flex-1">
@@ -52,7 +59,7 @@ export function PageHeader({
           {crumbsNav}
         </div>
       )}
-      <div className="flex items-start gap-4">
+      <div className={rowClassName}>
         {media}
         <div className={titleClassName}>
           <h1 className="text-[1.625rem] leading-tight font-semibold tracking-tight text-pretty break-words">

@@ -6,11 +6,11 @@ import {
   CLOSED_STAGE_STATUSES,
   StageStatus,
   TEXT_CLASS,
-  StatusDot,
+  StageRowDetails,
   STAGE_STATUS_LABEL,
 } from '@/entities/song';
 import type { User } from '@/entities/user';
-import { StageSwipe } from '@/features/stage-swipe';
+import { StageCheck, StageSwipe } from '@/features/stage-swipe';
 import { checkIsOverdue, getDateLabel, cn } from '@/shared/utils';
 import { Link } from '@tanstack/react-router';
 import { FACTS_SEPARATOR } from '../constants/song';
@@ -58,13 +58,12 @@ function getSongStageRowState(
   return {
     isLate: checkIsStageLate(stage),
     isSkipped: stage.status === StageStatus.skipped,
-    hasDetails: details.length > 0,
     detailsText: details.join(FACTS_SEPARATOR),
     assignees: (stage.assignees ?? []).flatMap((id) => people.get(id) ?? []),
   };
 }
 
-/** Строка этапа: статус, название, сведения, исполнители; нажатие открывает этап */
+/** Строка этапа: отметка "готово", название, сведения, исполнители; нажатие открывает этап */
 export function SongStageRow({
   projectId,
   songId,
@@ -73,8 +72,10 @@ export function SongStageRow({
   canEdit,
   people,
 }: SongStageRowProps): ReactNode {
-  const { isLate, isSkipped, hasDetails, detailsText, assignees } =
-    getSongStageRowState(stage, people);
+  const { isLate, isSkipped, detailsText, assignees } = getSongStageRowState(
+    stage,
+    people
+  );
   const linkParams = { projectId, songId, stageId: stage.id };
   const rowClassName = cn(
     'group/row flex items-center transition-colors hover:bg-groove/30',
@@ -86,27 +87,28 @@ export function SongStageRow({
   const titleClassName = cn('block truncate', {
     'text-dim line-through': isSkipped,
   });
-  const detailsClassName = cn('block truncate text-xs', {
-    'text-led-red': isLate,
-    'text-dim': !isLate,
-  });
-  const statusClassName = cn('shrink-0 text-sm', TEXT_CLASS[stage.status]);
+  const statusClassName = cn(
+    'shrink-0 text-sm max-sm:hidden',
+    TEXT_CLASS[stage.status]
+  );
 
   return (
     <StageSwipe projectId={projectId} songId={songId} stage={stage}>
       <div className={rowClassName}>
         {canEdit && handle}
+        <StageCheck projectId={projectId} songId={songId} stage={stage} />
         <Link
           to="/p/$projectId/songs/$songId/stages/$stageId"
           params={linkParams}
-          className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-2.5 pr-3 md:min-h-11"
+          className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-2.5 px-3 md:min-h-11"
         >
-          <StatusDot status={stage.status} />
           <span className="min-w-0 flex-1">
             <span className={titleClassName}>{stage.title}</span>
-            {hasDetails && (
-              <span className={detailsClassName}>{detailsText}</span>
-            )}
+            <StageRowDetails
+              status={stage.status}
+              text={detailsText}
+              isLate={isLate}
+            />
           </span>
           <AvatarStack users={assignees} />
           <span className={statusClassName}>

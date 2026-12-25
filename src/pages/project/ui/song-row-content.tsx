@@ -10,6 +10,7 @@ import {
   getSongStatus,
   SongCover,
 } from '@/entities/song';
+import { MATERIAL_ROW_PROGRESS, MATERIAL_ROW_TITLE } from '@/shared/constants';
 import { getDateLabel, cn } from '@/shared/utils';
 import type { SongProgressProps, SongRowContentProps } from '../types/project';
 
@@ -23,7 +24,7 @@ function getReleaseLabel(song: Song): string {
 }
 
 /**
- * Прогресс песни: на телефоне и планшете - дата релиза над прогрессом; на компьютере дата -
+ * Прогресс песни: на планшете дата релиза над ним, на телефоне - после него, на компьютере -
  * колонкой
  */
 function SongProgress({ stages, releaseLabel }: SongProgressProps): ReactNode {
@@ -45,11 +46,11 @@ function SongProgress({ stages, releaseLabel }: SongProgressProps): ReactNode {
 
   return (
     <>
-      <span className="text-xs text-dim tabular-nums lg:order-2 lg:w-8 lg:text-right">
+      <span className="text-xs whitespace-nowrap text-dim tabular-nums max-sm:order-2 lg:order-2 lg:w-8 lg:text-right">
         {hasRelease && <span className="lg:hidden">{releaseLabel} · </span>}
         {progress.done}/{progress.total}
       </span>
-      <span className="w-24 lg:order-1 lg:w-auto lg:flex-1">
+      <span className="w-24 min-w-0 lg:order-1 lg:w-auto lg:flex-1">
         <Meter stages={stages} />
       </span>
     </>
@@ -78,7 +79,7 @@ export function SongRowContent({
         )}
         <SongCover song={song} className="size-11 lg:size-10" />
         <span className="min-w-0">
-          <span className="block truncate font-medium">{song.title}</span>
+          <span className={MATERIAL_ROW_TITLE}>{song.title}</span>
           <span className="block truncate text-sm text-dim lg:hidden">
             {mobileSubtitle}
           </span>
@@ -92,8 +93,8 @@ export function SongRowContent({
       <span className="hidden truncate text-sm text-dim lg:block">
         {statusLabel}
       </span>
-      {/* справа: на телефоне и планшете - дата релиза над прогрессом; на компьютере дата - колонкой */}
-      <span className="flex shrink-0 flex-col items-end gap-1 lg:w-auto lg:flex-row lg:items-center lg:gap-2">
+      {/* дата релиза - рядом с прогрессом, на компьютере - колонкой */}
+      <span className={MATERIAL_ROW_PROGRESS}>
         <SongProgress stages={stages} releaseLabel={releaseLabel} />
       </span>
       {isReleaseEnabled && (

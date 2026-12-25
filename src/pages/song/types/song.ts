@@ -19,8 +19,7 @@ export interface SongStageRowProps {
 export interface SongStageRowState {
   isLate: boolean;
   isSkipped: boolean;
-  hasDetails: boolean;
-  /** Сведения одной строкой: подэтапы и срок */
+  /** Сведения одной строкой: подэтапы и срок; нет - пусто */
   detailsText: string;
   /** Исполнители этапа среди людей проекта */
   assignees: User[];

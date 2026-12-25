@@ -49,6 +49,8 @@ export { Meter } from './ui/meter';
 
 export { SongCover } from './ui/song-cover';
 
+export { StageRowDetails } from './ui/stage-row-details';
+
 export { StageStatusPicker } from './ui/stage-status-picker';
 
 export { StatusDot } from './ui/status-dot';

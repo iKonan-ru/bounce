@@ -21,7 +21,15 @@ export {
 
 export { CACHE_BUSTER, CACHE_MAX_AGE } from './offline';
 
-export { GROUP, GROUP_ROWS, TITLE_ICON, TITLE_WITH_ICON } from './page';
+export {
+  GROUP,
+  GROUP_ROWS,
+  MATERIAL_ROW,
+  MATERIAL_ROW_PROGRESS,
+  MATERIAL_ROW_TITLE,
+  TITLE_ICON,
+  TITLE_WITH_ICON,
+} from './page';
 
 export { REALTIME_ROOTS, SECRET_ROOTS } from './query-keys';
 

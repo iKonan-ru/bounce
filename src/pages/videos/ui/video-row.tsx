@@ -2,6 +2,11 @@ import { Film, ChevronRight, GripVertical } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Meter, getSongProgress, getCurrentStage } from '@/entities/song';
 import { VIDEO_STATUS_OPTIONS } from '@/entities/video';
+import {
+  MATERIAL_ROW,
+  MATERIAL_ROW_PROGRESS,
+  MATERIAL_ROW_TITLE,
+} from '@/shared/constants';
 import { useFileUrl } from '@/shared/hooks';
 import { cn } from '@/shared/utils';
 import { Link } from '@tanstack/react-router';
@@ -23,11 +28,9 @@ export function VideoRow({
   const progress = getSongProgress(stages);
   const currentStage = getCurrentStage(stages);
   const subtitle = [status, currentStage?.title].filter(Boolean).join(' · ');
-  const rowClassName = cn(
-    'flex min-w-0 items-center gap-3 px-4 py-3 transition-colors lg:py-2.5 hover:bg-groove/40',
-    TABLE_COLUMNS,
-    { 'cursor-grab active:cursor-grabbing': isOrdering }
-  );
+  const rowClassName = cn(MATERIAL_ROW, 'hover:bg-groove/40', TABLE_COLUMNS, {
+    'cursor-grab active:cursor-grabbing': isOrdering,
+  });
   const content = (
     <>
       <span className="flex min-w-0 flex-1 items-center gap-3">
@@ -42,7 +45,7 @@ export function VideoRow({
           )}
         </span>
         <span className="min-w-0">
-          <span className="block truncate font-medium">{video.title}</span>
+          <span className={MATERIAL_ROW_TITLE}>{video.title}</span>
           <span className="block truncate text-sm text-dim lg:hidden">
             {subtitle}
           </span>
@@ -56,10 +59,10 @@ export function VideoRow({
       <span className="hidden truncate text-sm text-dim lg:block">
         {status}
       </span>
-      <span className="flex shrink-0 flex-col items-end gap-1 lg:w-auto lg:flex-row lg:items-center lg:gap-2">
+      <span className={MATERIAL_ROW_PROGRESS}>
         {stages.length > 0 ? (
           <>
-            <span className="text-xs text-dim tabular-nums lg:order-2 lg:w-8 lg:text-right">
+            <span className="text-xs text-dim tabular-nums max-sm:order-2 lg:order-2 lg:w-8 lg:text-right">
               {progress.done}/{progress.total}
             </span>
             <span className="w-24 lg:order-1 lg:w-auto lg:flex-1">

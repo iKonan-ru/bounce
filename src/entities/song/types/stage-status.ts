@@ -21,3 +21,11 @@ export interface StageStatusItemProps {
   currentStatus: StageStatus;
   onSelect: (status: StageStatus) => void;
 }
+
+/** Пропсы сведений под названием этапа */
+export interface StageRowDetailsProps {
+  status: StageStatus;
+  /** Подэтапы и срок одной строкой; нет - пусто */
+  text: string;
+  isLate: boolean;
+}

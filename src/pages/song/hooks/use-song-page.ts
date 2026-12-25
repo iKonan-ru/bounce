@@ -64,7 +64,8 @@ export function useSongPage(): UseSongPageResult {
   const saveStatus = useMutation({
     mutationFn: (status: SongStatus): Promise<Song> =>
       getCollection(pb, Collections.Songs).update(songId, { status }),
-    onSettled: (): Promise<void> =>
+    // не onSettled: без сети перечитывание не закончится, и несохранённый статус остался бы на экране
+    onSuccess: (): Promise<void> =>
       client.invalidateQueries({ queryKey: queryKeys.songs.all }),
     onError: (error) => toast.error(getErrorText(error, SAVE_FAILED)),
   });

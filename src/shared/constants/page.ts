@@ -24,3 +24,19 @@ export const TITLE_WITH_ICON = 'pr-9';
 
 /** Значок после текста TITLE_WITH_ICON: стоит на оставленном месте и своей ширины не занимает */
 export const TITLE_ICON = '-ml-8 inline-flex size-8 shrink-0';
+
+/** Строка списка песен, видео или задач: на телефоне ход работы - под названием, а не справа */
+export const MATERIAL_ROW = cn(
+  'flex min-w-0 items-center gap-3 px-4 py-3 transition-colors lg:py-2.5',
+  'max-sm:flex-wrap max-sm:gap-y-1.5'
+);
+
+/** Название в такой строке: на телефоне и планшете до двух строк, в таблице - одна */
+export const MATERIAL_ROW_TITLE =
+  'line-clamp-2 font-medium break-words lg:block lg:truncate';
+
+/** Ход работы в такой строке; на телефоне начинается под названием (обложка 44px и отступ) */
+export const MATERIAL_ROW_PROGRESS = cn(
+  'flex shrink-0 flex-col items-end gap-1 lg:w-auto lg:flex-row lg:items-center lg:gap-2',
+  'max-sm:order-1 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:gap-2 max-sm:pl-14'
+);

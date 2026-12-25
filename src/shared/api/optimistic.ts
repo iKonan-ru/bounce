@@ -10,6 +10,7 @@
 // - Когда закончилась последняя правка, данные перечитываются один раз.
 // - Отказ сервера возвращает данные, какими они были до правки, - если других правок в пути нет;
 //   иначе их поправит то самое перечитывание после последней.
+// - Об отказе сообщается сразу, не дожидаясь перечитывания: без сети оно стоит до её возвращения.
 import type { QueryClient } from '@tanstack/react-query';
 import type { EditRoot } from '../types/optimistic';
 import type { QueryRoot } from '../types/query-keys';
@@ -70,8 +71,10 @@ export async function applyOptimisticEdit(
   const applies = pendingApplies.get(root) ?? new Set();
   pendingApplies.set(root, applies);
   applies.add(apply);
+  let isSaved = false;
   try {
     await request();
+    isSaved = true;
   } catch (error) {
     const isOnlyEdit = editCounts.get(root) === 1;
 
@@ -88,7 +91,11 @@ export async function applyOptimisticEdit(
     editCounts.set(root, remaining);
 
     if (remaining === 0) {
-      await client.invalidateQueries({ queryKey: getRootKey(root) });
+      const refresh = client.invalidateQueries({ queryKey: getRootKey(root) });
+
+      if (isSaved) {
+        await refresh;
+      }
     }
   }
 }

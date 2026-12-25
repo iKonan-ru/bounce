@@ -2,13 +2,13 @@ import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { AvatarStack } from '@/entities/project';
 import {
-  StatusDot,
+  StageRowDetails,
   STAGE_STATUS_LABEL,
   CLOSED_STAGE_STATUSES,
   StageStatus,
   TEXT_CLASS,
 } from '@/entities/song';
-import { StageSwipe } from '@/features/stage-swipe';
+import { StageCheck, StageSwipe } from '@/features/stage-swipe';
 import { getDateLabel, checkIsOverdue, cn } from '@/shared/utils';
 import { Link } from '@tanstack/react-router';
 import type { TaskStageRowProps } from '../types/project-task';
@@ -45,25 +45,28 @@ export function TaskStageRow({
   const titleClassName = cn('block truncate', {
     'text-dim line-through': stage.status === StageStatus.skipped,
   });
-  const detailsClassName = cn('block truncate text-xs', {
-    'text-led-red': isLate,
-    'text-dim': !isLate,
-  });
-  const statusClassName = cn('shrink-0 text-sm', TEXT_CLASS[stage.status]);
+  const statusClassName = cn(
+    'shrink-0 text-sm max-sm:hidden',
+    TEXT_CLASS[stage.status]
+  );
 
   return (
     <StageSwipe isTasks projectId={projectId} stage={stage}>
       <div className={rowClassName}>
         {canEdit && handle}
+        <StageCheck isTasks projectId={projectId} stage={stage} />
         <Link
           to="/p/$projectId/tasks/stages/$stageId"
           params={params}
-          className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-2.5 pr-3 md:min-h-11"
+          className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-2.5 px-3 md:min-h-11"
         >
-          <StatusDot status={stage.status} />
           <span className="min-w-0 flex-1">
             <span className={titleClassName}>{stage.title}</span>
-            {details && <span className={detailsClassName}>{details}</span>}
+            <StageRowDetails
+              status={stage.status}
+              text={details}
+              isLate={isLate}
+            />
           </span>
           <AvatarStack users={assignees} />
           <span className={statusClassName}>
