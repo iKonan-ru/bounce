@@ -71,7 +71,30 @@ function createLink(app, fields) {
   return { id: link.id, token, expires_at: link.getString('expires_at') };
 }
 
-/** Действующая ссылка по ключу; погашена, отозвана, просрочена или автор отключён - отказ */
+/**
+ * Кто может выдать человеку ссылку для нового пароля: администратор, а своим приглашённым - ещё и
+ * тот, кому администратор разрешил создавать проекты
+ *
+ * Пароли администраторов и создателей проектов пригласившему не доверяются
+ */
+function checkCanIssuePassword(actor, user) {
+  if (actor.getBool('disabled') || !actor.getBool('totp_enabled')) {
+    return false;
+  }
+
+  const isPrivileged =
+    user.getBool('is_admin') || user.getBool('can_create_projects');
+  const isInviter =
+    user.getString('invited_by') === actor.id &&
+    actor.getBool('can_create_projects');
+
+  return (
+    actor.getBool('is_admin') ||
+    (isInviter && !isPrivileged && !user.getBool('disabled'))
+  );
+}
+
+/** Действующая ссылка по ключу; погашена, отозвана, просрочена или автор потерял право - отказ */
 function findLink(app, token, kind) {
   const refusal = createRefusal(
     'link_invalid',
@@ -92,6 +115,15 @@ function findLink(app, token, kind) {
   const author = app.findRecordById('users', link.getString('author'));
 
   if (isWrongKind || author.getBool('disabled')) {
+    throw refusal;
+  }
+
+  // права могли поменяться после выдачи ссылки
+  const isPassword = link.getString('kind') === 'password';
+  const user =
+    isPassword && app.findRecordById('users', link.getString('user'));
+
+  if (user && !checkCanIssuePassword(author, user)) {
     throw refusal;
   }
 
@@ -128,16 +160,15 @@ function createInvite(event) {
   });
 }
 
-/** Администратор выдаёт ссылку для нового пароля; прежние ссылки этого человека гаснут */
+/** Ссылка для нового пароля; прежние ссылки этого человека гаснут */
 function createPasswordLink(event) {
-  const isAdmin =
-    event.auth.getBool('is_admin') && event.auth.getBool('totp_enabled');
-
-  if (!isAdmin || event.auth.getBool('disabled')) {
-    throw new ForbiddenError('Ссылку для пароля выдаёт администратор.');
-  }
-
   const user = event.app.findRecordById('users', event.request.pathValue('id'));
+
+  if (!checkCanIssuePassword(event.auth, user)) {
+    throw new ForbiddenError(
+      'Ссылку для пароля выдаёт администратор или тот, кто пригласил человека.'
+    );
+  }
 
   return runAtomically(event, (app) => {
     deletePasswordLinks(app, user.id);

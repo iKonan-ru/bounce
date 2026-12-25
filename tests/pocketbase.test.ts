@@ -1533,6 +1533,64 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
         ).rejects.toThrow();
       });
 
+      it('новый пароль: пригласивший выдаёт ссылку своим, пока у него есть право', async () => {
+        const users = getCollection(getUser('konan').client, Collections.Users);
+        const inviter = await createEnrolledUser('inna');
+        await users.update(inviter.id, { can_create_projects: true });
+        const own = await createProject(inviter.client, {
+          name: 'Приглашённые',
+          owner: inviter.id,
+        });
+        const { token } = await createInvite(inviter.client, own.id, {
+          role: 'viewer',
+        });
+        const guest = createClient();
+        await sendLink(guest, 'register', {
+          token,
+          username: 'petya',
+          name: 'Петя',
+          password: PASSWORD,
+        });
+        const petya = await users.getFirstListItem('username = "petya"');
+        const requestLink = (client: PocketBase): Promise<AccessLinkResponse> =>
+          client.send(`/api/bounce/users/${petya.id}/password-link`, {
+            method: POST_METHOD,
+            requestKey: null,
+          });
+        const checkIsRefused = async (client: PocketBase): Promise<void> => {
+          expect(await getRejectionStatus(requestLink(client))).toBe(
+            FORBIDDEN_STATUS
+          );
+        };
+        // чужой создатель проектов - нет
+        await checkIsRefused(getUser('bob').client);
+        const stale = await requestLink(inviter.client);
+        // приглашённый сам получил право: и новой ссылки нет, и прежняя не действует
+        await users.update(petya.id, { can_create_projects: true });
+        await checkIsRefused(inviter.client);
+        await expect(
+          sendLink(guest, 'password', {
+            token: stale.token,
+            password: NEW_PASSWORD,
+          })
+        ).rejects.toThrow();
+        await users.update(petya.id, { can_create_projects: false });
+        // право забрали у пригласившего
+        await users.update(inviter.id, { can_create_projects: false });
+        await checkIsRefused(inviter.client);
+        await expect(
+          sendLink(guest, 'view', { token: stale.token })
+        ).rejects.toThrow();
+        await users.update(inviter.id, { can_create_projects: true });
+        const link = await requestLink(inviter.client);
+        expect(
+          await sendLink(guest, 'password', {
+            token: link.token,
+            password: NEW_PASSWORD,
+          })
+        ).toEqual({ username: 'petya' });
+      });
+
       it('новый пароль: ссылку выдаёт администратор, сессии закрываются, 2FA остаётся', async () => {
         const member = await createEnrolledUser('yara');
         const path = `/api/bounce/users/${member.id}/password-link`;

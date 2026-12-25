@@ -105,7 +105,8 @@ export function LoginPage(): ReactNode {
         </Button>
         {!isCodeStep && (
           <p className="text-center text-sm text-pretty text-dim">
-            Забыли пароль? Попросите администратора прислать ссылку для нового
+            Забыли пароль? Попросите ссылку для нового у того, кто вас
+            пригласил, или у администратора
           </p>
         )}
         {isCodeStep && (

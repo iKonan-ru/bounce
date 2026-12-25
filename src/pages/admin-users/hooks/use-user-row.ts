@@ -12,13 +12,28 @@ import {
   Collections,
 } from '@/shared/api';
 import { SAVE_FAILED } from '@/shared/constants';
+import { useMe } from '@/shared/hooks';
+import type { Me } from '@/shared/types';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { PASSWORD_MIN_LENGTH } from '../constants/admin-users';
 import type { UseUserRowResult } from '../types/admin-users';
 import { UserDialog } from '../types/admin-users';
 
+/** Можно ли выдать ссылку для нового пароля; то же проверяет сервер (lib/access-links.js) */
+function checkCanSendPasswordLink(me: Me | null, user: User): boolean {
+  if (!me || user.id === me.id || user.disabled) {
+    return false;
+  }
+
+  const isPrivileged = user.is_admin || user.can_create_projects;
+  const isInviter = user.invited_by === me.id && me.canCreateProjects;
+
+  return me.isAdmin || (isInviter && !isPrivileged);
+}
+
 /** Действия с учётной записью: пароль, 2FA, блокировка, удаление, право создавать проекты */
 export function useUserRow(user: User): UseUserRowResult {
+  const me = useMe();
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState<UserDialog>(UserDialog.None);
   const [password, setPassword] = useState('');
@@ -144,6 +159,7 @@ export function useUserRow(user: User): UseUserRowResult {
     password,
     isBusy,
     isPasswordValid,
+    canSendPasswordLink: checkCanSendPasswordLink(me, user),
     onCreatorToggleSelect,
     passwordUrl: createLink.data ? getLinkUrl(createLink.data) : '',
     onPasswordSelect,

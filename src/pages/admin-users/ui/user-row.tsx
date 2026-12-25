@@ -49,6 +49,7 @@ export function UserRow({ user, isSelf, isAdmin }: UserRowProps): ReactNode {
     password,
     isBusy,
     isPasswordValid,
+    canSendPasswordLink,
     onCreatorToggleSelect,
     passwordUrl,
     onPasswordSelect,
@@ -93,6 +94,7 @@ export function UserRow({ user, isSelf, isAdmin }: UserRowProps): ReactNode {
         isSelf={isSelf}
         isAdmin={isAdmin}
         isBusy={isBusy}
+        canSendPasswordLink={canSendPasswordLink}
         onCreatorToggleSelect={onCreatorToggleSelect}
         onPasswordSelect={onPasswordSelect}
         onPasswordLinkSelect={onPasswordLinkSelect}

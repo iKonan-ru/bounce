@@ -15,6 +15,7 @@ export function UserActionsMenu({
   isSelf,
   isAdmin,
   isBusy,
+  canSendPasswordLink,
   onCreatorToggleSelect,
   onPasswordSelect,
   onPasswordLinkSelect,
@@ -61,7 +62,7 @@ export function UserActionsMenu({
             Задать пароль
           </DropdownMenuItem>
         )}
-        {isAdmin && !isSelf && !user.disabled && (
+        {canSendPasswordLink && (
           <DropdownMenuItem onSelect={onPasswordLinkSelect}>
             Ссылка для нового пароля
           </DropdownMenuItem>

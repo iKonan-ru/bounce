@@ -32,7 +32,7 @@ export interface UserRowProps {
   user: User;
   /** Это сам главный пользователь */
   isSelf: boolean;
-  /** Список открыл администратор; остальным доступно только удаление */
+  /** Список открыл администратор; остальным доступны только удаление и ссылка для пароля */
   isAdmin: boolean;
 }
 
@@ -42,6 +42,8 @@ export interface UseUserRowResult {
   password: string;
   isBusy: boolean;
   isPasswordValid: boolean;
+  /** Можно выдать этому человеку ссылку для нового пароля */
+  canSendPasswordLink: boolean;
   onCreatorToggleSelect: () => void;
   passwordUrl: string;
   onPasswordSelect: () => void;
@@ -62,6 +64,7 @@ export interface UseUserRowResult {
 export interface UserActionsMenuProps extends Pick<
   UseUserRowResult,
   | 'isBusy'
+  | 'canSendPasswordLink'
   | 'onCreatorToggleSelect'
   | 'onPasswordSelect'
   | 'onPasswordLinkSelect'
