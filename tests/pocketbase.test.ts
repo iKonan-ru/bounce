@@ -813,13 +813,19 @@ function getDirArgs(dataDir: string, hooksDir = HOOKS_DIR): string[] {
   ];
 }
 
-/** Запустить сервер PocketBase на порту */
+/**
+ * Запустить сервер PocketBase на порту
+ *
+ * Без суперпользователя PocketBase сам открывает в браузере страницу установки; с пустым PATH
+ * программу для этого он не найдёт
+ */
 function spawnServer(port: number, dirArgs: string[]): ChildProcess {
   return spawn(
     PB_BINARY,
     ['serve', '--http', `${LOCALHOST}:${port}`, ...dirArgs],
     {
       stdio: 'ignore',
+      env: { ...process.env, PATH: '' },
     }
   );
 }
