@@ -45,6 +45,8 @@ export {
 
 export { comparePositions, getNextPosition, moveItemById } from './order';
 
+export { checkIsRecording, setIsRecording } from './recording';
+
 export {
   forgetReturn,
   rememberReturn,

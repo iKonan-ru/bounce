@@ -1,4 +1,4 @@
-import { Mic, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { LocalImage } from '@/entities/note';
 import { getFileSizeLabel, getFileKey } from '@/shared/utils';
@@ -7,6 +7,7 @@ import type {
   ChosenFilesProps,
   RemoveButtonProps,
 } from '../types/chosen-files';
+import { AudioFileIcon } from './audio-file-icon';
 
 /** Файлы без файла под номером index */
 function getFilesWithout(files: readonly File[], index: number): File[] {
@@ -54,7 +55,7 @@ function ChosenAudio({
 
   return (
     <li className="flex max-w-full items-center gap-1 rounded-md bg-groove py-1 pr-1 pl-2 text-xs">
-      <Mic className="size-3.5 shrink-0 text-dim" />
+      <AudioFileIcon file={file} />
       <span className="truncate">{file.name}</span>
       <span className="shrink-0 text-dim">{sizeLabel}</span>
       <button

@@ -1,4 +1,4 @@
-import { ImagePlus, Mic, Eye, EyeOff } from 'lucide-react';
+import { AudioLines, ImagePlus, Mic, Eye, EyeOff } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NoteVisibility } from '@/entities/note';
 import { MarkupToolbar } from '@/features/markup';
@@ -14,10 +14,12 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
 } from '@/shared/ui';
+import { cn } from '@/shared/utils';
 import { NOTE_TEXT_MAX_LENGTH } from '../constants/note-composer';
 import { useNoteComposer } from '../hooks/use-note-composer';
 import type { NoteComposerProps } from '../types/note-composer';
 import { ChosenFiles } from './chosen-files';
+import { VoiceRecorderBar } from './voice-recorder-bar';
 
 /**
  * Новая заметка: текст с оформлением и упоминаниями, картинки и аудио
@@ -31,6 +33,8 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
     visibilityLabel,
     onVisibilitySave,
     canAttachFiles,
+    canRecord,
+    voice,
     textRef,
     imageInputRef,
     audioInputRef,
@@ -61,11 +65,12 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
     onAudioInputChange,
     onImageClick,
     onAudioClick,
+    onVoiceClick,
   } = useNoteComposer(scope);
 
   const VisibilityIcon =
     sharing.visibility === NoteVisibility.private ? EyeOff : Eye;
-  const isFileDropDisabled = isBusy || !canAttachFiles;
+  const isFileDropDisabled = isBusy || !canAttachFiles || voice.isRecording;
   const visibilityAriaLabel = `Кто видит заметку: ${visibilityLabel}`;
   const fileAccept = `${IMAGE_ACCEPT},${AUDIO_ACCEPT}`;
 
@@ -120,7 +125,18 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
             className="px-2"
           />
         </Collapse>
-        <div className="flex flex-wrap items-center gap-0.5 px-1.5 pb-1.5">
+        {voice.isRecording && (
+          <VoiceRecorderBar
+            seconds={voice.seconds}
+            onStop={voice.onStop}
+            onCancel={voice.onCancel}
+          />
+        )}
+        <div
+          className={cn('flex flex-wrap items-center gap-0.5 px-1.5 pb-1.5', {
+            hidden: voice.isRecording,
+          })}
+        >
           {canAttachFiles && (
             <>
               <input
@@ -158,9 +174,23 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
                 onClick={onAudioClick}
                 className="h-9 text-dim"
               >
-                <Mic data-icon="inline-start" />
+                <AudioLines data-icon="inline-start" />
                 Аудио
               </Button>
+              {canRecord && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isBusy || voice.isStarting}
+                  onClick={onVoiceClick}
+                  className="h-9 text-dim"
+                >
+                  <Mic data-icon="inline-start" />
+                  {/* на самом узком экране подпись не помещается в строку */}
+                  <span className="max-[345px]:sr-only">Голос</span>
+                </Button>
+              )}
             </>
           )}
           {scope.project ? (
@@ -192,7 +222,7 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
             <span className="ml-auto px-2 text-xs text-dim">Только я</span>
           )}
         </div>
-        {hasContent && (
+        {hasContent && !voice.isRecording && (
           <div className="flex justify-end px-2 pb-2">
             <Button
               type="submit"

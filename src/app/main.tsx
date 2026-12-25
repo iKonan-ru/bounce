@@ -2,7 +2,12 @@ import type { AuthRecord } from 'pocketbase';
 import { ClientResponseError } from 'pocketbase';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { dropForeignDrafts, flushOutbox, startOutbox } from '@/entities/note';
+import {
+  dropForeignDrafts,
+  dropForeignVoiceDrafts,
+  flushOutbox,
+  startOutbox,
+} from '@/entities/note';
 import { dropSession, startSessionRefresh } from '@/features/auth';
 import { startOfflineSync } from '@/features/offline-sync';
 import { initTheme } from '@/features/theme';
@@ -150,6 +155,7 @@ pb.authStore.onChange((token, record): void => {
     return;
   }
 
+  void dropForeignVoiceDrafts(userId).catch(console.error);
   void dropForeignDrafts(userId).then(() => flushOutbox(queryClient));
 });
 

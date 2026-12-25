@@ -329,6 +329,11 @@ export function togglePlay(): void {
   void element.play().catch(markFailed);
 }
 
+/** Поставить на паузу, если играет */
+export function pausePlayer(): void {
+  audioElement?.pause();
+}
+
 /** Перемотать на seconds секунд от начала */
 export function seekTo(seconds: number): void {
   const element = audioElement;

@@ -14,6 +14,8 @@ import {
   DEFAULT_NOTE_SHARING,
   NoteVisibility,
   NOTE_VISIBILITY_LABEL,
+  readVoiceDraft,
+  writeVoiceDraft,
 } from '@/entities/note';
 import type { NoteSharing } from '@/entities/note';
 import { useProjectPeople, PeopleKind, useAccess } from '@/entities/project';
@@ -50,6 +52,8 @@ import {
 } from '../constants/note-composer';
 import type { UseNoteComposerResult } from '../types/note-composer';
 import { NoteSendResult } from '../types/note-composer';
+import { checkCanRecord, checkIsVoiceNote } from '../utils/voice';
+import { useVoiceRecorder } from './use-voice-recorder';
 
 /**
  * Файлы после выбора: к уже выбранным добавляются подходящие по размеру, всего не больше max
@@ -173,6 +177,13 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
   };
   const [audio, setAudio] = useState<File[]>([]);
   const [images, setImages] = useState<File[]>([]);
+  // записанное голосом переписать нельзя - оно, как и текст, хранится на устройстве
+  const updateAudio = (files: File[]): void => {
+    setAudio(files);
+    void writeVoiceDraft(draftKey, files.filter(checkIsVoiceNote)).catch(
+      console.error
+    );
+  };
   const [progress, setProgress] = useState<number | null>(null);
   // id заметки живёт, пока её содержимое не поменяли: если сервер принял запись, а ответ
   // потерялся (502 на долгой загрузке), повторное нажатие или очередь не создадут вторую
@@ -182,6 +193,27 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
     noteIdRef.current = null;
   }, [text, audio, images, sharing]);
 
+  useEffect(() => {
+    let isActive = true;
+    void readVoiceDraft(draftKey)
+      .then((files) => {
+        if (isActive && files.length > 0) {
+          setAudio((current) => [...files, ...current]);
+        }
+      })
+      .catch(console.error);
+
+    return () => {
+      isActive = false;
+    };
+  }, [draftKey]);
+
+  const voice = useVoiceRecorder((file) => {
+    // вышли из приложения посреди записи - на устройстве она не остаётся
+    if (pb.authStore.record?.id === authorId) {
+      updateAudio([...audio, file]);
+    }
+  });
   const hasText = text.trim() !== '';
   const hasFiles = audio.length > 0 || images.length > 0;
   const hasContent = hasText || hasFiles;
@@ -260,7 +292,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
       updateText('');
       setSharing(defaultSharing);
       writeDraft(sharingKey, '');
-      setAudio([]);
+      updateAudio([]);
       setImages([]);
 
       if (result === NoteSendResult.Queued) {
@@ -288,7 +320,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
 
   const handleSubmit = (event: SyntheticEvent): void => {
     event.preventDefault();
-    const canSend = hasContent && !isBusy;
+    const canSend = hasContent && !isBusy && !voice.isRecording;
 
     if (canSend) {
       send.mutate();
@@ -388,7 +420,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
         'Картинки'
       )
     );
-    setAudio(
+    updateAudio(
       pickFiles(droppedAudio, audio, MAX_AUDIO_FILES, MAX_AUDIO_BYTES, 'Аудио')
     );
   };
@@ -405,7 +437,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
     event.target.value = '';
   };
   const onAudioInputChange = (event: ChangeEvent<HTMLInputElement>): void => {
-    setAudio(
+    updateAudio(
       pickFiles(
         event.target.files ?? [],
         audio,
@@ -415,6 +447,15 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
       )
     );
     event.target.value = '';
+  };
+  const onVoiceClick = (): void => {
+    if (audio.length >= MAX_AUDIO_FILES) {
+      toast.error(`Аудио: не больше ${MAX_AUDIO_FILES} в одной заметке`);
+
+      return;
+    }
+
+    voice.onStart();
   };
   const onImageClick = (): void => {
     const input = imageInputRef.current;
@@ -446,6 +487,8 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
     visibilityLabel,
     onVisibilitySave,
     canAttachFiles,
+    canRecord: canAttachFiles && checkCanRecord(),
+    voice,
     textRef,
     imageInputRef,
     audioInputRef,
@@ -454,7 +497,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
     images,
     audio,
     setImages,
-    setAudio,
+    setAudio: updateAudio,
     isBusy,
     hasContent,
     isUploading,
@@ -476,5 +519,6 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
     onAudioInputChange,
     onImageClick,
     onAudioClick,
+    onVoiceClick,
   };
 }

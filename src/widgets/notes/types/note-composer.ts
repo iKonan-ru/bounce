@@ -11,6 +11,7 @@ import type {
 import type { NoteSharing } from '@/entities/note';
 import type { MarkupToolbar } from '@/features/markup';
 import type { NoteScope } from '@/shared/types';
+import type { UseVoiceRecorderResult } from './voice-recorder';
 
 /** Итог отправки заметки */
 export enum NoteSendResult {
@@ -41,6 +42,9 @@ export interface UseNoteComposerResult {
   setImages: (files: File[]) => void;
   setAudio: (files: File[]) => void;
   canAttachFiles: boolean;
+  /** Можно записать голосовую заметку: есть право на файлы и браузер умеет */
+  canRecord: boolean;
+  voice: UseVoiceRecorderResult;
   isBusy: boolean;
   hasContent: boolean;
   /** Идёт загрузка файлов: виден прогресс */
@@ -64,4 +68,5 @@ export interface UseNoteComposerResult {
   onAudioInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onImageClick: () => void;
   onAudioClick: () => void;
+  onVoiceClick: () => void;
 }

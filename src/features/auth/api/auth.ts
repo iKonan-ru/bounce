@@ -1,5 +1,5 @@
 import { ClientResponseError } from 'pocketbase';
-import { clearOutbox } from '@/entities/note';
+import { clearOutbox, clearVoiceDrafts } from '@/entities/note';
 import { disconnectPush, getFieldCode, pb, Collections } from '@/shared/api';
 import { BAD_REQUEST_STATUS } from '@/shared/constants';
 import {
@@ -69,6 +69,7 @@ export function logout(): void {
   forgetReturn();
   clearTextDrafts();
   void clearOutbox();
+  void clearVoiceDrafts().catch(console.error);
   void disconnectPush().catch(console.error);
   pb.authStore.clear();
 }

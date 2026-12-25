@@ -17,6 +17,13 @@ export {
   startOutbox,
 } from './store/outbox';
 
+export {
+  clearVoiceDrafts,
+  dropForeignVoiceDrafts,
+  readVoiceDraft,
+  writeVoiceDraft,
+} from './store/voice-drafts';
+
 export type { Attachment, Picture } from './types/attachments';
 
 export type { Note } from './types/note';
