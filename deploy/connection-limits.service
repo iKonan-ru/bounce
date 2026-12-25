@@ -1,0 +1,26 @@
+# Предел подключений к сайту с одного адреса: не больше 100 сразу и не чаще 10 в секунду (первые 100 -
+# без ограничения). Браузеру хватает одного-двух, так что семья за одним домашним интернетом предела
+# не заметит. Действует только на порты 80 и 443, ssh не затрагивает. Установка - README, "Выкладка".
+#
+# Отдельная цепочка в таблице mangle: порты Docker открывает в обход ufw, а чужие правила в таблице
+# filter (ufw, Docker) не меняются.
+[Unit]
+Description=Bounce: limit connections per address
+After=network.target ufw.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/iptables -w -t mangle -N BOUNCE-LIMIT
+ExecStart=/usr/sbin/iptables -w -t mangle -A BOUNCE-LIMIT -m connlimit --connlimit-above 100 --connlimit-mask 32 -j DROP
+ExecStart=/usr/sbin/iptables -w -t mangle -A BOUNCE-LIMIT -m hashlimit --hashlimit-name bounce --hashlimit-mode srcip --hashlimit-above 10/second --hashlimit-burst 100 -j DROP
+ExecStart=/usr/sbin/iptables -w -t mangle -A PREROUTING -p tcp -m multiport --dports 80,443 -m addrtype --dst-type LOCAL -m conntrack --ctstate NEW -j BOUNCE-LIMIT
+ExecStart=/usr/sbin/iptables -w -t mangle -A PREROUTING -p udp --dport 443 -m addrtype --dst-type LOCAL -m conntrack --ctstate NEW -j BOUNCE-LIMIT
+# при остановке и после неудачного запуска правил не остаётся
+ExecStopPost=-/usr/sbin/iptables -w -t mangle -D PREROUTING -p tcp -m multiport --dports 80,443 -m addrtype --dst-type LOCAL -m conntrack --ctstate NEW -j BOUNCE-LIMIT
+ExecStopPost=-/usr/sbin/iptables -w -t mangle -D PREROUTING -p udp --dport 443 -m addrtype --dst-type LOCAL -m conntrack --ctstate NEW -j BOUNCE-LIMIT
+ExecStopPost=-/usr/sbin/iptables -w -t mangle -F BOUNCE-LIMIT
+ExecStopPost=-/usr/sbin/iptables -w -t mangle -X BOUNCE-LIMIT
+
+[Install]
+WantedBy=multi-user.target

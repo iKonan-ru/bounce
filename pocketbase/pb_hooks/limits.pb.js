@@ -5,6 +5,7 @@
 // (pb_migrations/1793706000_request_limits.js).
 //
 //   GET /api/bounce/upload-check   Caddy спрашивает перед приёмом файла: можно ли этому человеку
+//   GET /api/bounce/text-check     то же перед приёмом большого текста: вошёл ли человек
 //
 // Общего обработчика на все запросы (routerUse) здесь нет намеренно: он держал бы отдельный движок
 // JavaScript всё время запроса, а подключение за изменениями и прослушивание аудио длятся минутами.
@@ -50,6 +51,13 @@ routerAdd(
 
     return event.noContent(204);
   },
+  $apis.requireAuth('users')
+);
+
+routerAdd(
+  'GET',
+  '/api/bounce/text-check',
+  (event) => event.noContent(204),
   $apis.requireAuth('users')
 );
 

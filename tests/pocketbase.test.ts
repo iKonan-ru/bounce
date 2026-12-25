@@ -6248,6 +6248,16 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
         await getCollection(konan.client, Collections.Users).delete(guest.id);
       });
 
+      it('большой текст принимается только от вошедших', async () => {
+        const path = '/api/bounce/text-check';
+        await expect(createClient().send(path, {})).rejects.toMatchObject({
+          status: 401,
+        });
+        await expect(
+          getUser('erin').client.send(path, {})
+        ).resolves.toBeDefined();
+      });
+
       it('загрузку копии администратором проверка места и проектов не останавливает', async () => {
         const check = (
           client: PocketBase,

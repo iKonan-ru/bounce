@@ -224,6 +224,18 @@ tools/deploy.sh admin --reset-2fa <логин> - [имя]   # и новый па
 `deploy/bounce.caddy`, `deploy/compose.yml`, `pb_hooks/limits.pb.js` и в настройках PocketBase
 (`pb_migrations/1793706000_request_limits.js`). Без Caddy из `deploy/` часть их не действует.
 
+Тексты от 10 КБ принимаются только от вошедших и обрабатываются по два, поэтому поток таких запросов
+не занимает всю память. На самом сервере ещё два предела, их ставят один раз вручную:
+
+- память Caddy - в его `compose.yml`: `mem_limit: 256m`, `memswap_limit: 256m` и переменная
+  `GOMEMLIMIT: 200MiB`;
+- подключения с одного адреса - служба `deploy/connection-limits.service`:
+
+```
+cp /opt/bounce/src/deploy/connection-limits.service /etc/systemd/system/bounce-connection-limits.service
+systemctl daemon-reload && systemctl enable --now bounce-connection-limits
+```
+
 Место для файлов тоже ограничено: 2 ГБ у тех, кто создаёт проекты, 1 ГБ у остальных
 (`pb_hooks/lib/storage.js`). Файл считается за тем, кто его загрузил; удалили файл - место вернулось.
 Когда на диске свободно меньше `MIN_FREE_MB` (`deploy/compose.yml`, 5 ГБ), новые файлы не
