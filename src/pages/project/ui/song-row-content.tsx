@@ -11,7 +11,7 @@ import {
   SongCover,
 } from '@/entities/song';
 import { MATERIAL_ROW_PROGRESS, MATERIAL_ROW_TITLE } from '@/shared/constants';
-import { getDateLabel, cn } from '@/shared/utils';
+import { getDateLabel } from '@/shared/utils';
 import type { SongProgressProps, SongRowContentProps } from '../types/project';
 
 /** Подпись даты релиза; не назначена - пустая строка */
@@ -32,13 +32,10 @@ function SongProgress({ stages, releaseLabel }: SongProgressProps): ReactNode {
   const hasStages = stages.length > 0;
 
   if (!hasStages) {
-    const noStagesClassName = cn({ 'max-lg:hidden': hasRelease });
-
     return (
-      <span className="text-xs text-dim">
-        {hasRelease && <span className="lg:hidden">{releaseLabel}</span>}
-        <span className={noStagesClassName}>Нет этапов</span>
-      </span>
+      hasRelease && (
+        <span className="text-xs text-dim lg:hidden">{releaseLabel}</span>
+      )
     );
   }
 

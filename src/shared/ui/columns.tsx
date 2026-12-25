@@ -5,7 +5,10 @@ import type { ColumnsProps } from '../types/page';
 export function Columns({ main, side }: ColumnsProps): ReactNode {
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
-      <div className="min-w-0">{main}</div>
+      {/* пустая основная колонка места не занимает */}
+      <div className="min-w-0 empty:hidden has-[>:only-child:empty]:hidden">
+        {main}
+      </div>
       <aside className="min-w-0">{side}</aside>
     </div>
   );

@@ -25,7 +25,6 @@ export function StagesSection(props: StagesSectionProps): ReactNode {
   } = useStagesSection(props);
 
   const hasStages = stages.length > 0;
-  const isEmptyReadOnly = !canEdit && !hasStages;
   const templateIcon = <ListPlus />;
   const progressLabel = (
     <span className="text-sm text-dim tabular-nums">
@@ -42,6 +41,10 @@ export function StagesSection(props: StagesSectionProps): ReactNode {
     </SectionButton>
   );
   const action = hasStages ? progressLabel : templateButton;
+
+  if (!canEdit && !hasStages) {
+    return null;
+  }
 
   const renderStageRow = (stage: SongStage, handle: ReactNode): ReactNode => (
     <SongStageRow
@@ -80,9 +83,6 @@ export function StagesSection(props: StagesSectionProps): ReactNode {
             isBusy={isAdding}
             onAdd={onStageAdd}
           />
-        )}
-        {isEmptyReadOnly && (
-          <p className="px-4 py-3 text-sm text-dim">Этапов нет</p>
         )}
       </div>
     </Section>

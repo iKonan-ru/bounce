@@ -53,7 +53,7 @@ export function ProjectTaskRow({
         {status}
       </span>
       <span className={MATERIAL_ROW_PROGRESS}>
-        {stages.length > 0 ? (
+        {stages.length > 0 && (
           <>
             <span className="text-xs text-dim tabular-nums max-sm:order-2 lg:order-2 lg:w-8 lg:text-right">
               {progress.done}/{progress.total}
@@ -62,8 +62,6 @@ export function ProjectTaskRow({
               <Meter stages={stages} />
             </span>
           </>
-        ) : (
-          <span className="text-xs text-dim">Нет этапов</span>
         )}
       </span>
       {!isOrdering && (

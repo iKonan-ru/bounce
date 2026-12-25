@@ -47,7 +47,8 @@ export function ProjectTaskPage(): ReactNode {
       people={state.people}
     />
   );
-  const main = (
+  // смотрящему пустой раздел ни о чём не говорит
+  const main = (canEdit || stages.length > 0) && (
     <Section
       title="Этапы"
       action={
@@ -80,9 +81,6 @@ export function ProjectTaskPage(): ReactNode {
             onAdd={state.onStageAdd}
             isBusy={state.isAdding}
           />
-        )}
-        {!canEdit && stages.length === 0 && (
-          <p className="px-4 py-3 text-sm text-dim">Этапов нет</p>
         )}
       </div>
     </Section>

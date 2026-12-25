@@ -137,46 +137,45 @@ export function VideoPage(): ReactNode {
   const main = (
     <div className="flex flex-col gap-8">
       {video.description && <Markup text={video.description} />}
-      <Section
-        title="Этапы"
-        action={
-          stages.length > 0 ? (
-            <span className="text-sm text-dim tabular-nums">
-              {progress.done} из {progress.total}
-            </span>
-          ) : (
-            template
-          )
-        }
-      >
-        <div className={GROUP_ROWS}>
-          {stages.length > 0 && (
-            <div className="px-4 py-3.5">
-              <Meter stages={stages} size={MeterSize.Large} />
-            </div>
-          )}
-          <SortableList
-            className="divide-y divide-border/70 dark:divide-border/50"
-            handleClassName="mr-1 h-12 w-6 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 focus-visible:opacity-100"
-            items={stages}
-            disabled={!canEdit}
-            onReorder={state.onReorder}
-          >
-            {renderStage}
-          </SortableList>
-          {canEdit && (
-            <AddRow
-              id="new-video-stage"
-              label="Добавить этап"
-              onAdd={state.onStageAdd}
-              isBusy={state.isAdding}
-            />
-          )}
-          {!canEdit && stages.length === 0 && (
-            <p className="px-4 py-3 text-sm text-dim">Этапов нет</p>
-          )}
-        </div>
-      </Section>
+      {(canEdit || stages.length > 0) && (
+        <Section
+          title="Этапы"
+          action={
+            stages.length > 0 ? (
+              <span className="text-sm text-dim tabular-nums">
+                {progress.done} из {progress.total}
+              </span>
+            ) : (
+              template
+            )
+          }
+        >
+          <div className={GROUP_ROWS}>
+            {stages.length > 0 && (
+              <div className="px-4 py-3.5">
+                <Meter stages={stages} size={MeterSize.Large} />
+              </div>
+            )}
+            <SortableList
+              className="divide-y divide-border/70 dark:divide-border/50"
+              handleClassName="mr-1 h-12 w-6 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 focus-visible:opacity-100"
+              items={stages}
+              disabled={!canEdit}
+              onReorder={state.onReorder}
+            >
+              {renderStage}
+            </SortableList>
+            {canEdit && (
+              <AddRow
+                id="new-video-stage"
+                label="Добавить этап"
+                onAdd={state.onStageAdd}
+                isBusy={state.isAdding}
+              />
+            )}
+          </div>
+        </Section>
+      )}
       <MaterialTasks projectId={projectId} videoId={videoId} />
       {video.script && (
         <Section title="Сценарий">

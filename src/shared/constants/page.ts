@@ -38,5 +38,7 @@ export const MATERIAL_ROW_TITLE =
 /** Ход работы в такой строке; на телефоне начинается под названием (обложка 44px и отступ) */
 export const MATERIAL_ROW_PROGRESS = cn(
   'flex shrink-0 flex-col items-end gap-1 lg:w-auto lg:flex-row lg:items-center lg:gap-2',
-  'max-sm:order-1 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:gap-2 max-sm:pl-14'
+  'max-sm:order-1 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:gap-2 max-sm:pl-14',
+  // этапов нет: в таблице клетка остаётся, в строке лишнего отступа нет
+  'max-lg:empty:hidden'
 );
