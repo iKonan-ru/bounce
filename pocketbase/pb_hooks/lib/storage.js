@@ -9,6 +9,12 @@ const CREATOR_LIMIT = 2 * BYTES_IN_GIGABYTE;
 /** Место для файлов остальных */
 const USER_LIMIT = BYTES_IN_GIGABYTE;
 
+/** Сколько остаётся свободным, пока собирается или загружается резервная копия */
+const BACKUP_RESERVE = 500 * BYTES_IN_MEGABYTE;
+
+/** Папки данных, которые в копию не входят */
+const NOT_IN_BACKUP = ['backups', '.pb_temp_to_delete'];
+
 /** Учёт: строка на каждый загруженный файл */
 const STORED_FILES = 'stored_files';
 
@@ -70,6 +76,38 @@ function validateFreeSpace(app, bytes) {
   if (reserved > 0 && getFreeBytes(app) - bytes < reserved) {
     throw new BadRequestError(
       'На сервере заканчивается место, новые файлы пока не принимаются. Сообщите администратору.'
+    );
+  }
+}
+
+/** Объём данных, которые войдут в резервную копию */
+function getDataBytes(app) {
+  const paths = Array.from($os.readDir(app.dataDir()))
+    .map((entry) => entry.name())
+    .filter((name) => !NOT_IN_BACKUP.includes(name))
+    .map((name) => `${app.dataDir()}/${name}`);
+  const output = toString($os.cmd('/usr/bin/du', '-sk', ...paths).output());
+  const kilobytes = output
+    .trim()
+    .split('\n')
+    .reduce((total, line) => total + Number(line.split(/\s+/)[0]), 0);
+
+  return kilobytes * 1024;
+}
+
+/**
+ * Отказ, если для резервной копии не хватит места: заполненный диск остановил бы сервер
+ *
+ * Копия на время занимает место дважды: при сборке и загрузке - временный файл и сама копия, при
+ * восстановлении - копия и распакованные данные
+ */
+function validateBackupSpace(app, bytes) {
+  const needed = bytes * 2 + BACKUP_RESERVE;
+  const free = getFreeBytes(app);
+
+  if (free < needed) {
+    throw new BadRequestError(
+      `Для резервной копии не хватает места на сервере: нужно ${getSizeLabel(needed)}, свободно ${getSizeLabel(free)}.`
     );
   }
 }
@@ -253,6 +291,8 @@ function describeStorage(app) {
 
 module.exports = {
   validateFreeSpace,
+  getDataBytes,
+  validateBackupSpace,
   validateLimit,
   saveWithFiles,
   releaseReplaced,

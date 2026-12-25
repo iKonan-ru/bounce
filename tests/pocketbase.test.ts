@@ -929,6 +929,15 @@ describe('JPEG: размер из заголовка (lib/jpeg.js)', () => {
     });
   });
 
+  it('файл из одних заполнителей 0xFF не перебирается до конца', () => {
+    const head = new Array(BYTES_PER_MB).fill(MARKER_PREFIX);
+    const { size, readCount } = measureJpeg(
+      createGrayJpeg(COVER_SIZE, COVER_SIZE, { head })
+    );
+    expect(size).toBeNull();
+    expect(readCount).toBeLessThan(20_000);
+  });
+
   it('не JPEG, обрезанный файл, данные или конец без кадра - null', () => {
     const pngBytes = new Uint8Array([
       0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d,
@@ -6240,16 +6249,26 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
       });
 
       it('загрузку копии администратором проверка места и проектов не останавливает', async () => {
-        const check = (client: PocketBase): Promise<unknown> =>
+        const check = (
+          client: PocketBase,
+          size = 3 * GIGABYTE
+        ): Promise<unknown> =>
           client.send('/api/bounce/upload-check', {
             headers: {
               'X-Forwarded-Uri': '/api/bounce/backup/upload',
-              'X-Upload-Length': String(4 * GIGABYTE),
+              'X-Upload-Length': String(size),
             },
           });
         await expect(check(getUser('konan').client)).resolves.toBeDefined();
         await expect(check(getUser('bob').client)).rejects.toMatchObject({
           status: FORBIDDEN_STATUS,
+        });
+        // такая копия не поместится ни на какой диск
+        await expect(
+          check(getUser('konan').client, GIGABYTE * GIGABYTE)
+        ).rejects.toMatchObject({
+          status: 400,
+          message: expect.stringContaining('не хватает места'),
         });
       });
 
@@ -6269,6 +6288,42 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
             },
           })
         ).rejects.toMatchObject({ status: 400 });
+      });
+    });
+
+    describe('устройства для уведомлений', () => {
+      it('у человека не больше 10; выпадает то, где приложение не открывали дольше всех', async () => {
+        const bob = getUser('bob');
+        const connect = (name: string): Promise<unknown> =>
+          bob.client.send('/api/bounce/push/device', {
+            method: POST_METHOD,
+            body: {
+              endpoint: `https://fcm.googleapis.com/${name}`,
+              keys: { p256dh: 'A'.repeat(87), auth: 'A'.repeat(22) },
+            },
+          });
+        const superuserClient = createClient();
+        await superuserClient
+          .collection(Collections.Superusers)
+          .authWithPassword(SUPERUSER.email, SUPERUSER.password);
+        const devices = superuserClient.collection(Collections.PushDevices);
+        const names = Array.from({ length: 10 }, (_, index) => `d${index}`);
+        for (const name of names) {
+          await connect(name);
+        }
+
+        // первое устройство открыли снова: теперь дольше всех не открывали d1
+        await connect('d0');
+        await connect('new');
+        const saved = await devices.getFullList({
+          filter: `user = "${bob.id}"`,
+        });
+        expect(
+          saved.map((device) => device.endpoint.split('/').pop()).sort()
+        ).toEqual([...names.filter((name) => name !== 'd1'), 'new'].sort());
+        for (const device of saved) {
+          await devices.delete(device.id);
+        }
       });
     });
 

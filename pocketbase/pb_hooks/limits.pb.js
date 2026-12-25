@@ -20,12 +20,16 @@ routerAdd(
     // Caddy передаёт адрес, на который отправляют файл
     const target = event.request.header.get('X-Forwarded-Uri');
 
+    const storage = require(`${__hooks}/lib/storage.js`);
+    const bytes = Number(event.request.header.get('X-Upload-Length')) || 0;
+
     // копия восстанавливает сервер целиком: проектов и места у администратора может ещё не быть
     if (target.startsWith('/api/bounce/backup/')) {
       require(`${__hooks}/lib/backup.js`).requireAdmin(
         event.app,
         event.auth.id
       );
+      storage.validateBackupSpace(event.app, bytes);
 
       return event.noContent(204);
     }
@@ -38,8 +42,6 @@ routerAdd(
     }
 
     // не помещается - отказ сразу, а не после долгой загрузки
-    const storage = require(`${__hooks}/lib/storage.js`);
-    const bytes = Number(event.request.header.get('X-Upload-Length')) || 0;
     storage.validateFreeSpace(event.app, bytes);
     storage.validateLimit(event.app, event.auth, bytes);
 

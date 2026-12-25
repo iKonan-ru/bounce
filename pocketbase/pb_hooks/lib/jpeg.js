@@ -8,6 +8,9 @@
 /** Сегментов до кадра в настоящих файлах - десятки; больше - мусор, дальше не читаем */
 const MAX_SEGMENTS = 1000;
 
+/** Байтов-заполнителей во всём файле до кадра; больше - мусор, перебирать его по байту долго */
+const MAX_FILLERS = 10000;
+
 /** Начало маркера и байт-заполнитель перед ним */
 const MARKER_PREFIX = 0xff;
 
@@ -77,6 +80,7 @@ function getJpegSize(read) {
   }
 
   let position = 2;
+  let fillers = 0;
   for (let segment = 0; segment < MAX_SEGMENTS; segment++) {
     let bytes = read(position, 1);
 
@@ -84,7 +88,7 @@ function getJpegSize(read) {
       return null;
     }
 
-    // перед маркером может стоять сколько угодно байтов-заполнителей 0xFF
+    // перед маркером могут стоять байты-заполнители 0xFF
     let marker = MARKER_PREFIX;
     while (marker === MARKER_PREFIX) {
       position += 1;
@@ -95,6 +99,10 @@ function getJpegSize(read) {
       }
 
       marker = bytes[0];
+
+      if (marker === MARKER_PREFIX && ++fillers > MAX_FILLERS) {
+        return null;
+      }
     }
     position += 1;
 

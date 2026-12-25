@@ -1,6 +1,7 @@
 import type { ChangeEvent } from 'react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { getErrorText } from '@/shared/api';
 import { useMe } from '@/shared/hooks';
 import { useMutation } from '@tanstack/react-query';
 import { downloadBackup, uploadBackup, restoreBackup } from '../api/backup';
@@ -17,8 +18,10 @@ export function useAdminBackupPage(): UseAdminBackupPageResult {
 
   const download = useMutation({
     mutationFn: downloadBackup,
-    onError: () => {
-      toast.error('Копия не собралась: проверьте соединение');
+    onError: (error) => {
+      toast.error(
+        getErrorText(error, 'Копия не собралась: проверьте соединение')
+      );
     },
   });
 
@@ -35,10 +38,13 @@ export function useAdminBackupPage(): UseAdminBackupPageResult {
       // данные и сессии теперь из копии: начинаем с чистого листа
       window.location.assign('/');
     },
-    onError: () => {
+    onError: (error) => {
       setStep(IDLE_STEP);
       toast.error(
-        'Не удалось восстановить: файл не похож на копию Bounce или прервалась связь'
+        getErrorText(
+          error,
+          'Не удалось восстановить: файл не похож на копию Bounce или прервалась связь'
+        )
       );
     },
   });

@@ -29,6 +29,8 @@ routerAdd(
   (event) => {
     const backup = require(`${__hooks}/lib/backup.js`);
     backup.requireAdmin(event.app, event.auth.id);
+    const storage = require(`${__hooks}/lib/storage.js`);
+    storage.validateBackupSpace(event.app, storage.getDataBytes(event.app));
     const name = backup.getNewBackupName();
     event.app.createBackup(event.request.context(), name);
     backup.clearBackupsExcept(event.app, name);

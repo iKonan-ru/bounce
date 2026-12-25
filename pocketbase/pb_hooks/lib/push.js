@@ -19,6 +19,9 @@ const PUSH_HOST_RE =
 const DEVICE_KEY_RE = /^[A-Za-z0-9_-]{87}=?$/;
 const DEVICE_SECRET_RE = /^[A-Za-z0-9_-]{22}(==)?$/;
 
+/** Устройств с уведомлениями у одного человека: на каждое сервер шлёт отдельный запрос */
+const DEVICES_MAX = 10;
+
 /** Назначения собираются, пока после последнего не пройдёт столько, мс */
 const QUIET_MS = 40 * 1000;
 
@@ -564,7 +567,27 @@ function getKeys(app) {
   return keys;
 }
 
-/** Подключить устройство к вошедшему; раньше на нём мог быть другой человек */
+/** Лишние устройства человека: остаются те, где приложение открывали последними */
+function dropExtraDevices(app, userId) {
+  const extra = app.findRecordsByFilter(
+    'push_devices',
+    'user = {:user}',
+    '-created,-@rowid',
+    0,
+    DEVICES_MAX,
+    { user: userId }
+  );
+  for (const device of extra) {
+    app.delete(device);
+  }
+}
+
+/**
+ * Подключить устройство к вошедшему; раньше на нём мог быть другой человек
+ *
+ * Приложение вызывает это при каждом запуске. Запись создаётся заново, поэтому её дата - когда
+ * устройством пользовались последний раз
+ */
 function saveDevice(event) {
   const { checkIsConfirmed } = require(`${__hooks}/lib/access.js`);
 
@@ -593,8 +616,12 @@ function saveDevice(event) {
       0,
       { endpoint }
     );
-    const device =
-      saved || new Record(app.findCollectionByNameOrId('push_devices'));
+
+    if (saved) {
+      app.delete(saved);
+    }
+
+    const device = new Record(app.findCollectionByNameOrId('push_devices'));
     device.load({
       user: event.auth.id,
       endpoint,
@@ -602,6 +629,7 @@ function saveDevice(event) {
       auth: keys.auth,
     });
     app.save(device);
+    dropExtraDevices(app, event.auth.id);
   });
 
   return { ok: true };
