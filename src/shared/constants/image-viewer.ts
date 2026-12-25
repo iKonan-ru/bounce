@@ -24,3 +24,9 @@ export const DOWNLOAD_BUTTON_CLASS_NAME = cn(
   'h-11 gap-1.5 px-3.5 text-sm font-medium',
   VIEWER_BUTTON_CLASS_NAME
 );
+
+/** Загрузка большой картинки: появляется не сразу, чтобы не мелькать на картинках с устройства */
+export const LOADER_CLASS_NAME = cn(
+  VIEWER_BUTTON_CLASS_NAME,
+  'pointer-events-none absolute top-1/2 left-1/2 size-11 -translate-1/2 transition-opacity delay-200 starting:opacity-0'
+);

@@ -20,6 +20,13 @@ export interface ImageViewerGallery {
   onSelect: (index: number) => void;
 }
 
+/** Пропсы одного кадра */
+export interface ImageViewerSlideProps {
+  src: string | undefined;
+  alt: string;
+  isSelected: boolean;
+}
+
 export interface ImageViewerTouch {
   x: number;
   y: number;

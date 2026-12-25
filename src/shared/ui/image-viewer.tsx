@@ -1,17 +1,25 @@
-import { X, Download, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  X,
+  Download,
+  ChevronLeft,
+  ChevronRight,
+  LoaderCircle,
+} from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   CLOSE_BUTTON_CLASS_NAME,
   DOWNLOAD_BUTTON_CLASS_NAME,
   IMAGE_NAVIGATION_CLASS_NAME,
+  LOADER_CLASS_NAME,
 } from '../constants/image-viewer';
 import { useImageViewer } from '../hooks/use-image-viewer';
 import { useSegmentedIndicator } from '../hooks/use-segmented-indicator';
 import type {
   ImageViewerProps,
   ImageViewerGallery,
+  ImageViewerSlideProps,
 } from '../types/image-viewer';
 import { cn } from '../utils/cn';
 import {
@@ -80,6 +88,43 @@ function ImageViewerThumbnails({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** Кадр: поверх картинки, пока она не загрузилась целиком, - кружок загрузки */
+function ImageViewerSlide({
+  src,
+  alt,
+  isSelected,
+}: ImageViewerSlideProps): ReactNode {
+  const [isLoading, setIsLoading] = useState(true);
+  const onSettled = (): void => setIsLoading(false);
+  const loading = isSelected ? 'eager' : 'lazy';
+
+  return (
+    <div
+      aria-hidden={!isSelected}
+      className="relative flex h-full w-full shrink-0 items-center justify-center px-3 py-3 sm:px-16"
+    >
+      <img
+        src={src}
+        alt={alt}
+        loading={loading}
+        draggable={false}
+        onLoad={onSettled}
+        onError={onSettled}
+        className="block h-auto max-h-full w-auto max-w-full rounded-xl object-contain"
+      />
+      {isLoading && (
+        <span
+          role="status"
+          aria-label="Изображение загружается"
+          className={LOADER_CLASS_NAME}
+        >
+          <LoaderCircle className="size-6 animate-spin" />
+        </span>
+      )}
     </div>
   );
 }
@@ -172,22 +217,14 @@ export function ImageViewer(props: ImageViewerProps): ReactNode {
                 {items.map((item, itemIndex) => {
                   const isSelected = itemIndex === index;
                   const alt = isSelected ? title : item.title;
-                  const loading = isSelected ? 'eager' : 'lazy';
 
                   return (
-                    <div
+                    <ImageViewerSlide
                       key={item.id}
-                      aria-hidden={!isSelected}
-                      className="flex h-full w-full shrink-0 items-center justify-center px-3 py-3 sm:px-16"
-                    >
-                      <img
-                        src={item.fullSrc}
-                        alt={alt}
-                        loading={loading}
-                        draggable={false}
-                        className="block h-auto max-h-full w-auto max-w-full rounded-xl object-contain"
-                      />
-                    </div>
+                      src={item.fullSrc}
+                      alt={alt}
+                      isSelected={isSelected}
+                    />
                   );
                 })}
               </div>
