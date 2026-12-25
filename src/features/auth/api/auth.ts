@@ -1,6 +1,6 @@
 import { ClientResponseError } from 'pocketbase';
 import { clearOutbox } from '@/entities/note';
-import { getFieldCode, pb, Collections } from '@/shared/api';
+import { disconnectPush, getFieldCode, pb, Collections } from '@/shared/api';
 import { BAD_REQUEST_STATUS } from '@/shared/constants';
 import {
   forgetReturn,
@@ -64,11 +64,12 @@ export async function login(
   }
 }
 
-/** Явный выход (кнопка): кроме сессии стираются и неотправленные черновики заметок */
+/** Явный выход (кнопка): кроме сессии стираются черновики заметок и отключаются уведомления */
 export function logout(): void {
   forgetReturn();
   clearTextDrafts();
   void clearOutbox();
+  void disconnectPush().catch(console.error);
   pb.authStore.clear();
 }
 

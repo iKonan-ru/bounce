@@ -18,6 +18,9 @@ export const Collections = {
 	ProjectTasks: "project_tasks",
 	Projects: "projects",
 	PromoTemplates: "promo_templates",
+	PushDevices: "push_devices",
+	PushEvents: "push_events",
+	PushKeys: "push_keys",
 	SongStages: "song_stages",
 	Songs: "songs",
 	StageTemplates: "stage_templates",
@@ -283,6 +286,37 @@ export type PromoTemplatesRecord<Tplatforms = unknown> = {
 	updated: IsoAutoDateString
 }
 
+export type PushDevicesRecord = {
+	auth: string
+	created: IsoAutoDateString
+	endpoint: string
+	id: string
+	p256dh: string
+	user: RecordIdString
+}
+
+export const PushEventsKindOptions = {
+	"assign": "assign",
+	"mention": "mention",
+} as const
+export type PushEventsKindOptions = typeof PushEventsKindOptions[keyof typeof PushEventsKindOptions]
+export type PushEventsRecord = {
+	actor: RecordIdString
+	collection: string
+	created: IsoAutoDateString
+	id: string
+	kind: PushEventsKindOptions
+	project: RecordIdString
+	record: string
+	user: RecordIdString
+}
+
+export type PushKeysRecord = {
+	id: string
+	private_key: string
+	public_key: string
+}
+
 export const SongStagesStatusOptions = {
 	"not_started": "not_started",
 	"in_progress": "in_progress",
@@ -487,6 +521,9 @@ export type PostsResponse<Tplatforms = unknown, Texpand = unknown> = Required<Po
 export type ProjectTasksResponse<Texpand = unknown> = Required<ProjectTasksRecord> & BaseSystemFields<Texpand>
 export type ProjectsResponse<Tlinks = unknown, Texpand = unknown> = Required<ProjectsRecord<Tlinks>> & BaseSystemFields<Texpand>
 export type PromoTemplatesResponse<Tplatforms = unknown, Texpand = unknown> = Required<PromoTemplatesRecord<Tplatforms>> & BaseSystemFields<Texpand>
+export type PushDevicesResponse<Texpand = unknown> = Required<PushDevicesRecord> & BaseSystemFields<Texpand>
+export type PushEventsResponse<Texpand = unknown> = Required<PushEventsRecord> & BaseSystemFields<Texpand>
+export type PushKeysResponse<Texpand = unknown> = Required<PushKeysRecord> & BaseSystemFields<Texpand>
 export type SongStagesResponse<Tsubsteps = unknown, Texpand = unknown> = Required<SongStagesRecord<Tsubsteps>> & BaseSystemFields<Texpand>
 export type SongsResponse<Texpand = unknown> = Required<SongsRecord> & BaseSystemFields<Texpand>
 export type StageTemplatesResponse<Tsubsteps = unknown, Texpand = unknown> = Required<StageTemplatesRecord<Tsubsteps>> & BaseSystemFields<Texpand>
@@ -511,6 +548,9 @@ export type CollectionRecords = {
 	project_tasks: ProjectTasksRecord
 	projects: ProjectsRecord
 	promo_templates: PromoTemplatesRecord
+	push_devices: PushDevicesRecord
+	push_events: PushEventsRecord
+	push_keys: PushKeysRecord
 	song_stages: SongStagesRecord
 	songs: SongsRecord
 	stage_templates: StageTemplatesRecord
@@ -534,6 +574,9 @@ export type CollectionResponses = {
 	project_tasks: ProjectTasksResponse
 	projects: ProjectsResponse
 	promo_templates: PromoTemplatesResponse
+	push_devices: PushDevicesResponse
+	push_events: PushEventsResponse
+	push_keys: PushKeysResponse
 	song_stages: SongStagesResponse
 	songs: SongsResponse
 	stage_templates: StageTemplatesResponse

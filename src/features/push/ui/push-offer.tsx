@@ -1,0 +1,39 @@
+import { Bell } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { GROUP } from '@/shared/constants';
+import { Button } from '@/shared/ui';
+import { cn } from '@/shared/utils';
+import { usePushOffer } from '../hooks/use-push-offer';
+
+/** Предложение включить уведомления; системный запрос - только после нажатия */
+export function PushOffer(): ReactNode {
+  const state = usePushOffer();
+
+  if (!state.isShown) {
+    return null;
+  }
+
+  return (
+    <div className={cn(GROUP, 'mb-5 flex gap-3 p-4')}>
+      <Bell className="mt-0.5 size-5 shrink-0" />
+      <div className="flex-1">
+        <p className="font-medium">
+          Сообщать, когда вас назначили или упомянули?
+        </p>
+        <div className="mt-3 flex gap-1">
+          <Button disabled={state.isBusy} onClick={state.onEnableClick}>
+            Включить
+          </Button>
+          <Button
+            variant="ghost"
+            className="text-dim"
+            disabled={state.isBusy}
+            onClick={state.onDeclineClick}
+          >
+            Не сейчас
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

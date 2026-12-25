@@ -6,6 +6,7 @@ node_modules/
 .idea/
 pocketbase/bin/
 pocketbase/pb_data/
+pocketbase/pb_hooks/lib/vendor/
 src/routeTree.gen.ts
 src/shared/api/pb-types.ts
 pnpm-lock.yaml

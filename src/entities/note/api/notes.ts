@@ -1,6 +1,12 @@
 import type PocketBase from 'pocketbase';
-import { sendRecordForm, Collections, getCollection } from '@/shared/api';
+import {
+  sendRecordForm,
+  Collections,
+  getCollection,
+  sendMentionPushes,
+} from '@/shared/api';
 import type { NoteScope } from '@/shared/types';
+import { getMentionedUsernames } from '@/shared/utils';
 import { NOTE_EXPAND } from '../constants/notes';
 import { DEFAULT_NOTE_SHARING } from '../constants/visibility';
 import type { Note } from '../types/note';
@@ -8,7 +14,7 @@ import type { NewNote } from '../types/notes';
 import { getOriginalFileName } from '../utils/notes';
 
 /** Создать заметку; onProgress - доля отправленного (0..1), с ним запись уходит через XMLHttpRequest (только браузер) */
-export function createNote(
+export async function createNote(
   client: PocketBase,
   scope: NoteScope,
   author: string,
@@ -74,14 +80,18 @@ export function createNote(
   }
   const canTrackProgress = onProgress && typeof XMLHttpRequest !== 'undefined';
 
-  if (canTrackProgress) {
-    return sendRecordForm<Note>(Collections.Notes, form, {
-      expand: NOTE_EXPAND,
-      onProgress,
-    });
+  const note = canTrackProgress
+    ? await sendRecordForm<Note>(Collections.Notes, form, {
+        expand: NOTE_EXPAND,
+        onProgress,
+      })
+    : await getCollection(client, Collections.Notes).create<Note>(form, {
+        expand: NOTE_EXPAND,
+      });
+
+  if (getMentionedUsernames(note.text).length > 0) {
+    sendMentionPushes(client);
   }
 
-  return getCollection(client, Collections.Notes).create<Note>(form, {
-    expand: NOTE_EXPAND,
-  });
+  return note;
 }

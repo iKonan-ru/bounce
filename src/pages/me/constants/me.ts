@@ -1,5 +1,6 @@
 import { ThemeChoice } from '@/features/theme';
 import { Collections } from '@/shared/api';
+import { PushState } from '@/shared/types';
 import type { Crumb, FileRecord } from '@/shared/types';
 import type { ChoiceOption } from '../types/me';
 
@@ -38,3 +39,14 @@ export const NON_DIGIT_RE = /\D/g;
 
 /** Сколько цифр в коде 2FA */
 export const TOTP_CODE_LENGTH = 6;
+
+/** Подпись под переключателем уведомлений: когда придут или что сделать, чтобы их включить */
+export const PUSH_HINT: Record<PushState, string> = {
+  [PushState.On]: 'Когда вас назначили или упомянули',
+  [PushState.Off]: 'Когда вас назначили или упомянули',
+  [PushState.Denied]:
+    'Запрещены в настройках. Разрешите уведомления для Bounce и вернитесь сюда',
+  [PushState.NeedsInstall]:
+    'Сначала добавьте Bounce на экран "Домой": кнопка "Поделиться", затем "На экран Домой". Откройте его оттуда',
+  [PushState.Unsupported]: 'Этот браузер не умеет показывать уведомления',
+};

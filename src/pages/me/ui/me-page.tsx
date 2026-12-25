@@ -18,6 +18,7 @@ import { LINK_ROW_CLASS_NAME, NO_CRUMBS, THEME_OPTIONS } from '../constants/me';
 import { useMePage } from '../hooks/use-me-page';
 import { InvitedLink } from './invited-link';
 import { PasswordSection } from './password-section';
+import { PushSection } from './push-section';
 import { TotpSection } from './totp-section';
 
 /** Плашка аватара без фото: первая буква имени */
@@ -51,7 +52,7 @@ function AdminLinks(): ReactNode {
   );
 }
 
-/** Профиль: фото, имя, тема, пароль и выход */
+/** Профиль: фото, имя, тема, уведомления, пароль и выход */
 export function MePage(): ReactNode {
   const {
     me,
@@ -137,6 +138,8 @@ export function MePage(): ReactNode {
             onChange={setTheme}
           />
         </Section>
+
+        <PushSection />
 
         {me.isAdmin ? <AdminLinks /> : <InvitedLink userId={me.id} />}
 

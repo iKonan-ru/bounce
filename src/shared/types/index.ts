@@ -24,6 +24,8 @@ export type { MenuOption } from './menu-select';
 
 export type { Crumb, PageHeaderEdit } from './page';
 
+export { PushState } from './push';
+
 export { QueryRoot } from './query-keys';
 
 export type { FileRecord } from './records';

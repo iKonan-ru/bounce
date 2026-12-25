@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { PushOffer } from '@/features/push';
 import {
   Button,
   EmptyState,
@@ -50,6 +51,7 @@ export function PlanPage(): ReactNode {
         <Loading className="h-40 rounded-xl" />
       ) : (
         <>
+          {state.hasMine && <PushOffer />}
           <div className="mb-4 flex">
             <FilterBar>
               {state.scopeOptions.map((option) => (

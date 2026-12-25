@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -49,6 +51,15 @@ const NETWORK_ONLY_PATHS = [/^\/api\//, /^\/_\//];
 
 /** Предупреждение о размере бандла: приложение целиком в кэше, один бандл около 300 КБ gzip - пока терпимо */
 const CHUNK_SIZE_WARNING_KB = 700;
+
+/** Показ push-уведомлений: отдельный файл, который service worker подключает к себе */
+const PUSH_SCRIPT = 'push-sw.js';
+
+/** Отпечаток файла в адресе: после правки браузер не возьмёт прежний из своего кэша */
+const PUSH_SCRIPT_HASH = createHash('sha256')
+  .update(readFileSync(new URL(`./public/${PUSH_SCRIPT}`, import.meta.url)))
+  .digest('hex')
+  .slice(0, 8);
 
 /** Параметры запроса service worker */
 interface RequestParams {
@@ -199,6 +210,7 @@ export default defineConfig({
           '**/*.{js,css,html,svg,png,webmanifest}',
           '**/onest-{cyrillic,cyrillic-ext,latin,latin-ext}-wght-*.woff2',
         ],
+        importScripts: [`${PUSH_SCRIPT}?v=${PUSH_SCRIPT_HASH}`],
         navigateFallbackDenylist: NETWORK_ONLY_PATHS,
         cleanupOutdatedCaches: true,
         // первый service worker сразу берёт открытую страницу: иначе в первом сеансе на

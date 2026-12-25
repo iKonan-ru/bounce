@@ -64,6 +64,8 @@ export interface UseNotesPageResult {
   isPending: boolean;
   isLoadFailed: boolean;
   isEmpty: boolean;
+  /** Меня упомянули в одной из показанных заметок */
+  isMentioned: boolean;
   isFiltered: boolean;
   /** Показан прежний результат, пока ищется новый */
   isPlaceholder: boolean;

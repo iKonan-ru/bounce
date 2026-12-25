@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { PushOffer } from '@/features/push';
 import { ListFilters, Loading, EmptyState, Button } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 import { NoteComposer, NoteList } from '@/widgets/notes';
@@ -32,6 +33,7 @@ export function NotesPage(): ReactNode {
     isPending,
     isLoadFailed,
     isEmpty,
+    isMentioned,
     isFiltered,
     isPlaceholder,
     hasNextPage,
@@ -81,6 +83,7 @@ export function NotesPage(): ReactNode {
         </ListFilters>
 
         <div>
+          {isMentioned && <PushOffer />}
           {isPending && <Loading className="h-24 rounded-xl" />}
           {isLoadFailed && (
             <p className="text-led-red">Заметки не загрузились.</p>

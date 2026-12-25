@@ -14,8 +14,10 @@ import { songsQuery } from '@/entities/song';
 import { videosQuery } from '@/entities/video';
 import { pb } from '@/shared/api';
 import { CONTENT_DIRECTION_OPTIONS } from '@/shared/constants';
+import { useMe } from '@/shared/hooks';
 import { ContentDirection } from '@/shared/types';
 import type { NoteScope, FilterChip } from '@/shared/types';
+import { getMentionedUsernames } from '@/shared/utils';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import {
@@ -31,6 +33,7 @@ import { useDebounced } from './use-debounced';
 export function useNotesPage(): UseNotesPageResult {
   const { projectId } = useParams({ from: '/app/p/$projectId' });
   const access = useAccess(projectId);
+  const me = useMe();
   const songs = useQuery({
     ...songsQuery(projectId),
     enabled: Boolean(projectId) && access.isMusicEnabled,
@@ -136,6 +139,11 @@ export function useNotesPage(): UseNotesPageResult {
   const isFiltered = hasText || hasChips;
   const hasNoNotes = noteList.length === 0 && pending.length === 0;
   const isEmpty = Boolean(notes.data) && hasNoNotes;
+  const isMentioned = noteList.some(
+    (note) =>
+      note.author !== me?.id &&
+      getMentionedUsernames(note.text).includes(me?.username ?? '')
+  );
   const isLoadFailed = notes.isError && !notes.data;
   const shownPending = isFiltered ? NO_PENDING : pending;
 
@@ -214,6 +222,7 @@ export function useNotesPage(): UseNotesPageResult {
     isPending: notes.isPending,
     isLoadFailed,
     isEmpty,
+    isMentioned,
     isFiltered,
     isPlaceholder: notes.isPlaceholderData,
     hasNextPage: notes.hasNextPage,

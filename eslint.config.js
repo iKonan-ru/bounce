@@ -59,6 +59,8 @@ export default tseslint.config(
       '.pnpm-store',
       'pocketbase/bin',
       'pocketbase/pb_data',
+      // собранная сторонняя библиотека
+      'pocketbase/pb_hooks/lib/vendor',
       'src/routeTree.gen.ts',
       'src/shared/api/pb-types.ts',
     ],

@@ -109,6 +109,8 @@ export interface UsePlanResult {
   done: PlanEntry[];
   isDoneOpen: boolean;
   onDoneToggle: () => void;
+  /** На меня записано хотя бы одно несделанное дело */
+  hasMine: boolean;
   /** Ни у кого в проекте нет несделанных дел */
   isAllEmpty: boolean;
   /** На открытой вкладке нет несделанных дел */

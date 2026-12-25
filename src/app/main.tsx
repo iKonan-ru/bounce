@@ -12,6 +12,7 @@ import {
   clearOfflineData,
   getKeyRoot,
   refreshNoteAccess,
+  syncPush,
 } from '@/shared/api';
 import { CACHE_MAX_AGE, CACHE_BUSTER, SECRET_ROOTS } from '@/shared/constants';
 import type { Query, QueryCacheNotifyEvent } from '@tanstack/react-query';
@@ -23,6 +24,7 @@ import { router } from './routes/router';
 import './styles/index.css';
 import { Toaster } from './ui/sonner';
 import { watchKeyboard } from './utils/keyboard';
+import { watchNotificationClicks } from './utils/notifications';
 import { startUpdates } from './utils/update';
 
 /** Сколько данные запроса считаются свежими и не перечитываются */
@@ -84,6 +86,8 @@ initTheme();
 
 watchKeyboard();
 
+watchNotificationClicks(router);
+
 /** Клиент запросов приложения */
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -128,6 +132,11 @@ let signedInId = getSignedInId(pb.authStore.isValid, pb.authStore.record);
 // (тоже событие authStore) ничего не меняет.
 pb.authStore.onChange((token, record): void => {
   const userId = getSignedInId(Boolean(token), record);
+
+  // и при продлении токена: после смены пароля сервер забывает устройства
+  if (userId) {
+    void syncPush(userId).catch(console.error);
+  }
 
   if (userId === signedInId) {
     return;

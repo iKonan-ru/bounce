@@ -12,7 +12,7 @@ import { Bucket } from '@/shared/types';
 import { checkIsAssignedTo } from '@/shared/utils';
 import { groupPlanItems } from '@/widgets/plan';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from '@tanstack/react-router';
+import { useLocation, useNavigate, useParams } from '@tanstack/react-router';
 import type { UsePlanResult } from '../types/plan';
 import { PlanScope } from '../types/plan';
 import { getPlanEntries, sortDoneEntries } from '../utils/entries';
@@ -29,6 +29,9 @@ export function usePlan(): UsePlanResult {
   const [isDoneOpen, setIsDoneOpen] = useState(false);
   const [openedId, setOpenedId] = useState<string>();
   const [isCreating, setIsCreating] = useState(false);
+  // уведомление открывает дело по id записи в адресе: /p/проект/plan#id
+  const linkedId = useLocation({ select: (location) => location.hash });
+  const navigate = useNavigate();
 
   const project = useQuery(projectQuery(projectId));
   const tasks = useQuery(tasksQuery(projectId));
@@ -116,6 +119,7 @@ export function usePlan(): UsePlanResult {
     onDoneToggle: () => {
       setIsDoneOpen(!isDoneOpen);
     },
+    hasMine: mineOpen.length > 0,
     isAllEmpty: allOpen.length === 0,
     isEmpty: open.length === 0,
     isOnline,
@@ -124,10 +128,16 @@ export function usePlan(): UsePlanResult {
     isError: required.some((query) => query.isError),
     isIncomplete: required.some((query) => !query.data),
     // среди всех: сменил исполнителя в окне - окно не закрывается
-    opened: all.find((entry) => entry.id === openedId),
+    opened: all.find((entry) =>
+      openedId ? entry.id === openedId : entry.id.endsWith(`:${linkedId}`)
+    ),
     onOpen: setOpenedId,
     onClose: () => {
       setOpenedId(undefined);
+
+      if (linkedId) {
+        void navigate({ to: '.', hash: '', replace: true });
+      }
     },
     isCreating,
     onCreateClick: () => {
