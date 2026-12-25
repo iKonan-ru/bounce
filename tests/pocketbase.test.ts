@@ -2863,16 +2863,21 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
             { text: 'Чужая задача' }
           )
         ).rejects.toThrow();
+        // файлы - как у песен и видео: по праву на загрузку
+        const withFiles = await createNote(owner.client, scope, owner.id, {
+          text: 'Файлы',
+          images: [createPngFile('image.png')],
+          audio: [createWavFile(SMALL_AUDIO_SIZE, 'audio.wav')],
+        });
+        expect(withFiles.images).toHaveLength(1);
+        expect(withFiles.audio_names).toEqual(['audio.wav']);
+        await getCollection(owner.client, Collections.Notes).delete(
+          withFiles.id
+        );
         await expect(
-          createNote(owner.client, scope, owner.id, {
-            text: 'Файл',
+          createNote(commenter.client, scope, commenter.id, {
+            text: 'Файл без права на загрузку',
             images: [createPngFile('image.png')],
-          })
-        ).rejects.toThrow();
-        await expect(
-          createNote(owner.client, scope, owner.id, {
-            text: 'Аудио',
-            audio: [createWavFile(SMALL_AUDIO_SIZE, 'audio.wav')],
           })
         ).rejects.toThrow();
         await expect(

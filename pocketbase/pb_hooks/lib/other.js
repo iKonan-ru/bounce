@@ -73,16 +73,5 @@ function validateNote(event) {
   ) {
     throw new BadRequestError('Этап должен относиться к этому проекту.');
   }
-
-  if (
-    ['images', 'audio'].some(
-      (field) =>
-        note.getStringSlice(field).length || note.getUploadedFiles(field).length
-    )
-  ) {
-    throw new BadRequestError(
-      'В разделе "Задачи" доступны только текстовые заметки.'
-    );
-  }
 }
 module.exports = { validateNote };

@@ -127,8 +127,7 @@ function getPercent(fraction: number): number {
 export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
   const me = useMe();
   const access = useAccess(scope.project);
-  const canAttachFiles =
-    !scope.other && (!scope.project || access.canUploadFiles);
+  const canAttachFiles = !scope.project || access.canUploadFiles;
   const defaultSharing: NoteSharing = scope.project
     ? DEFAULT_NOTE_SHARING
     : { visibility: NoteVisibility.private, recipients: [] };
