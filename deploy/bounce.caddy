@@ -1,5 +1,19 @@
 # Сайт Bounce для Caddy: tools/deploy.sh кладёт его в папку сайтов (DEPLOY_CADDY_SITES), которую
 # подключает основной Caddyfile (import), и подставляет __DOMAIN__ из DEPLOY_DOMAIN.
+(bounce_proxy) {
+	# пока контейнер перезапускается при выкладке, запрос ждёт его, а не получает 502
+	reverse_proxy bounce:8090 {
+		lb_try_duration 30s
+		lb_try_interval 250ms
+	}
+}
+(bounce_upload_check) {
+	forward_auth bounce:8090 {
+		uri /api/bounce/upload-check
+		lb_try_duration 30s
+		lb_try_interval 250ms
+	}
+}
 __DOMAIN__ {
 	encode zstd gzip
 	# defer: заменить заголовки ответа PocketBase, а не добавить вторые рядом
@@ -33,11 +47,56 @@ __DOMAIN__ {
 Disallow: /
 " 200
 	}
-	handle {
-		# пока контейнер перезапускается при выкладке, запрос ждёт его, а не получает 502
+	# Обратные связи (_via_) в запросах: через них один запрос собирает всю базу. Приложению нужны
+	# только этапы вместе с песней и видео
+	@heavy expression <<CEL
+		{http.request.uri.query.filter}.contains("_via_") ||
+		{http.request.uri.query.sort}.contains("_via_") ||
+		({http.request.uri.query.expand}.contains("_via_") &&
+			!({http.request.uri.query.expand} in ["song_stages_via_song", "video_stages_via_video"]))
+		CEL
+	handle @heavy {
+		header Content-Type application/json
+		respond `{"status":400,"message":"Такой запрос не поддерживается.","data":{}}` 400
+	}
+	# Резервная копия администратора: размер ограничивает сам PocketBase (pb_hooks/lib/backup.js)
+	@backup path /api/bounce/backup/upload
+	handle @backup {
+		import bounce_upload_check
+		import bounce_proxy
+	}
+	# Файлы (формы больше 512 КБ): сначала PocketBase подтверждает, что этому человеку можно, и только
+	# потом принимается сам файл: фото профиля до 5 МБ, остальное до 320 МБ. Одновременно - три
+	# загрузки, остальные ждут очереди. Тип сравнивается с начала заголовка: PocketBase смотрит так же
+	@form {
+		path /api/collections/*
+		expression <<CEL
+			{http.request.header.Content-Type}.startsWith("multipart/form-data") &&
+			!{http.request.header.Content-Length}.matches("^[0-9]{1,5}$")
+			CEL
+	}
+	handle @form {
+		import bounce_upload_check
+		@avatar path /api/collections/users/*
+		request_body @avatar {
+			max_size 5MiB
+		}
+		request_body {
+			max_size 320MiB
+		}
 		reverse_proxy bounce:8090 {
 			lb_try_duration 30s
 			lb_try_interval 250ms
+			transport http {
+				max_conns_per_host 3
+			}
 		}
+	}
+	handle {
+		# всё остальное - текст: самый длинный текст песни занимает около 100 КБ
+		request_body {
+			max_size 512KiB
+		}
+		import bounce_proxy
 	}
 }
