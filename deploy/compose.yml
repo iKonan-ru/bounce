@@ -14,6 +14,12 @@ services:
       TZ: Europe/Moscow
       # временные файлы загрузок - на томе данных, а не в маленьком /tmp в памяти
       TMPDIR: /pb/pb_data/.pb_temp_to_delete/uploads
+      # уменьшенные копии картинок: по одной и не больше 25 млн точек. Приложение уменьшает фото до
+      # отправки, а огромная картинка заняла бы всю память; она показывается без уменьшенной копии
+      PB_THUMBS_MAX_SOURCE_PIXELS: '25000000'
+      PB_THUMBS_MAX_WORKERS: '1'
+      # раньше освобождать память, чем её отнимет mem_limit
+      GOMEMLIMIT: 260MiB
     volumes:
       - ./pb_data:/pb/pb_data
     networks: [proxy]
@@ -23,6 +29,9 @@ services:
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     mem_limit: 320m
+    # процессор на сервере один: часть остаётся Caddy и ssh
+    cpus: 0.9
+    pids_limit: 200
     logging:
       driver: json-file
       options:

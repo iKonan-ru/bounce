@@ -6164,6 +6164,69 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
       });
     });
 
+    describe('ограничения запросов', () => {
+      it('загрузку до приёма файла разрешают только тем, кому можно файлы', async () => {
+        const konan = getUser('konan');
+        const guest = await getCollection(
+          konan.client,
+          Collections.Users
+        ).create({
+          username: 'upload-guest',
+          name: 'Гость',
+          password: PASSWORD,
+          passwordConfirm: PASSWORD,
+        });
+        const guestClient = createClient();
+        await guestClient
+          .collection(Collections.Users)
+          .authWithPassword('upload-guest', PASSWORD);
+        const check = (client: PocketBase, target: string): Promise<unknown> =>
+          client.send('/api/bounce/upload-check', {
+            headers: { 'X-Forwarded-Uri': target },
+          });
+        const notesPath = '/api/collections/notes/records';
+        const projects = getCollection(konan.client, Collections.Projects);
+        const shared = await projects.create({
+          name: 'Без файлов',
+          owner: konan.id,
+          viewers: [guest.id],
+        });
+        await expect(check(createClient(), notesPath)).rejects.toMatchObject({
+          status: 401,
+        });
+        await expect(check(konan.client, notesPath)).resolves.toBeDefined();
+        await expect(check(guestClient, notesPath)).rejects.toMatchObject({
+          status: 400,
+        });
+        await expect(
+          check(guestClient, `/api/collections/users/records/${guest.id}`)
+        ).resolves.toBeDefined();
+
+        await projects.update(shared.id, { viewers: [], editors: [guest.id] });
+        await expect(check(guestClient, notesPath)).resolves.toBeDefined();
+        await projects.delete(shared.id);
+        await getCollection(konan.client, Collections.Users).delete(guest.id);
+      });
+
+      it('пакетный запрос с параметрами в адресе отклоняется', async () => {
+        const bob = getUser('bob');
+        await expect(
+          bob.client.send('/api/batch', {
+            method: POST_METHOD,
+            body: {
+              requests: [
+                {
+                  method: 'PATCH',
+                  url: `/api/collections/users/records/${bob.id}?expand=notes_via_author`,
+                  body: { name: 'BOB' },
+                },
+              ],
+            },
+          })
+        ).rejects.toMatchObject({ status: 400 });
+      });
+    });
+
     describe('резервная копия', () => {
       /** Имена копий на сервере глазами суперпользователя */
       async function getServerBackupKeys(): Promise<string[]> {

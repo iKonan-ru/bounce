@@ -4,6 +4,9 @@ import { BYTES_IN_MEGABYTE } from './format';
 /** Аудио в заметке: не больше 200 МБ */
 export const MAX_AUDIO_BYTES = 200 * BYTES_IN_MEGABYTE;
 
+/** Все файлы одной заметки вместе: не больше 300 МБ (проверяет и сервер, pb_hooks/lib/notes.js) */
+export const MAX_NOTE_BYTES = 300 * BYTES_IN_MEGABYTE;
+
 /** Финальная версия трека в блоке релиза: WAV 24 бита и 96 кГц - это до 35 МБ в минуту */
 export const MAX_RELEASE_AUDIO_BYTES = 300 * BYTES_IN_MEGABYTE;
 

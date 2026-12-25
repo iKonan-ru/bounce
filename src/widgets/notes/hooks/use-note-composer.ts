@@ -28,6 +28,7 @@ import {
   MAX_IMAGE_BYTES,
   MAX_AUDIO_FILES,
   MAX_AUDIO_BYTES,
+  MAX_NOTE_BYTES,
   GROUP,
   IMAGE_ACCEPT,
   AUDIO_ACCEPT,
@@ -239,6 +240,17 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
 
       // фото с телефона уменьшаются до отправки: быстрее грузятся и меньше места в очереди
       const smallImages = await shrinkImages(images);
+      const totalBytes = [...audio, ...smallImages].reduce(
+        (total, file) => total + file.size,
+        0
+      );
+
+      if (totalBytes > MAX_NOTE_BYTES) {
+        throw new RangeError(
+          `Файлы заметки вместе больше ${getFileSizeLabel(MAX_NOTE_BYTES)}: уберите часть или добавьте ещё одну заметку`
+        );
+      }
+
       noteIdRef.current ??= getNewRecordId();
       const recordId = noteIdRef.current;
       const addToQueue = (): Promise<NoteSendResult> =>
@@ -307,6 +319,12 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
       void flushOutbox(client);
     },
     onError: (error) => {
+      if (error instanceof RangeError) {
+        toast.error(error.message);
+
+        return;
+      }
+
       toast.error(
         getErrorText(
           error,

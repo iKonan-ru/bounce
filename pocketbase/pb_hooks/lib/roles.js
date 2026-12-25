@@ -110,6 +110,20 @@ function checkCanUpload(project, userId) {
   return isEditor || getIds(project, UPLOADERS_FIELD).includes(userId);
 }
 
+/** Человеку разрешены файлы хотя бы в одном проекте; точное право проверяется при сохранении */
+function checkCanUploadAnywhere(app, userId) {
+  const projects = app.findRecordsByFilter(
+    'projects',
+    `owner = {:id} || editors.id ?= {:id} || ${UPLOADERS_FIELD}.id ?= {:id}`,
+    '',
+    1,
+    0,
+    { id: userId }
+  );
+
+  return projects.length > 0;
+}
+
 /** Убрать человека из всех списков проекта */
 function removeMember(project, userId) {
   for (const field of [...ROLE_LISTS, UPLOADERS_FIELD]) {
@@ -147,6 +161,7 @@ module.exports = {
   syncUploaders,
   rememberPeople,
   checkCanUpload,
+  checkCanUploadAnywhere,
   addMember,
   removeMember,
 };

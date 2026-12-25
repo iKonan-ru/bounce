@@ -45,6 +45,23 @@ function checkIsChanged(note, field) {
   );
 }
 
+/** Все файлы, добавленные одним запросом, - не больше 300 МБ (то же в shared/constants/limits.ts) */
+const UPLOAD_MAX_BYTES = 300 * 1024 * 1024;
+
+/** Файлы одной заметки вместе не больше предела */
+function validateUploadSize(note) {
+  let total = 0;
+  for (const field of ['images', 'audio']) {
+    for (const file of note.getUploadedFiles(field)) {
+      total += file.size;
+    }
+  }
+
+  if (total > UPLOAD_MAX_BYTES) {
+    throw new BadRequestError('Файлы заметки вместе больше 300 МБ.');
+  }
+}
+
 /**
  * Без права загружать файлы - только текст, даже при прямом запросе или старом клиенте
  *
@@ -56,6 +73,7 @@ function validateFiles(event) {
   }
 
   const note = event.record;
+  validateUploadSize(note);
 
   if (!note.getString('project')) {
     return;
