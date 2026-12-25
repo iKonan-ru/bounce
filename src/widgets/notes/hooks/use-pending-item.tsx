@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { PendingNote } from '@/entities/note';
-import { LocalImage, dropPending } from '@/entities/note';
+import { LocalImage, dropPending, resendPending } from '@/entities/note';
 import { cn, getFileKey } from '@/shared/utils';
+import { useQueryClient } from '@tanstack/react-query';
 import type { UsePendingItemResult } from '../types/pending-item';
 import { PendingAudioName } from '../ui/pending-audio-name';
 
 /** Логика ждущей отправки заметки: статус, вложения и удаление черновика */
 export function usePendingItem(note: PendingNote): UsePendingItemResult {
+  const client = useQueryClient();
   const [isConfirming, setIsConfirming] = useState(false);
   const isRejected = note.rejected === true;
   const statusIconClassName = cn('size-4', {
@@ -17,7 +19,9 @@ export function usePendingItem(note: PendingNote): UsePendingItemResult {
     'text-led-red': isRejected,
     'text-dim': !isRejected,
   });
-  const statusText = isRejected ? 'Сервер не принял заметку' : 'Ждёт отправки';
+  const statusText = isRejected
+    ? note.reason || 'Сервер не принял заметку'
+    : 'Ждёт отправки';
   const images = note.images.map((file) => ({
     key: getFileKey(file),
     content: <LocalImage file={file} />,
@@ -26,6 +30,9 @@ export function usePendingItem(note: PendingNote): UsePendingItemResult {
     key: getFileKey(file),
     content: <PendingAudioName file={file} />,
   }));
+  const onResendClick = (): void => {
+    void resendPending(client, note);
+  };
   const onDeleteClick = (): void => {
     setIsConfirming(true);
   };
@@ -40,8 +47,10 @@ export function usePendingItem(note: PendingNote): UsePendingItemResult {
     statusIconClassName,
     statusClassName,
     statusText,
+    isRejected,
     images,
     audio,
+    onResendClick,
     onDeleteClick,
     onDeleteConfirm,
   };

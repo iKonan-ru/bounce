@@ -1,6 +1,7 @@
 import {
   NOTE_DATE_FORMAT,
   DATE_WITH_YEAR_FORMAT,
+  BYTES_IN_GIGABYTE,
   BYTES_IN_MEGABYTE,
   BYTES_IN_KILOBYTE,
   STORED_FILE_SUFFIX_RE,
@@ -51,12 +52,19 @@ export function getNoteDateLabel(iso: string): string {
   return DATE_WITH_YEAR_FORMAT.format(date);
 }
 
-/** Размер файла: "12,3 МБ" или "512 КБ" (не меньше 1 КБ) */
-export function getFileSizeLabel(bytes: number): string {
-  if (bytes >= BYTES_IN_MEGABYTE) {
-    const megabytes = (bytes / BYTES_IN_MEGABYTE).toFixed(1).replace('.', ',');
+/** Число с одним знаком после запятой: "12,3"; целое - без запятой */
+function getDecimalLabel(value: number): string {
+  return value.toFixed(1).replace('.0', '').replace('.', ',');
+}
 
-    return `${megabytes} МБ`;
+/** Размер файла: "1,5 ГБ", "12,3 МБ" или "512 КБ" (не меньше 1 КБ) */
+export function getFileSizeLabel(bytes: number): string {
+  if (bytes >= BYTES_IN_GIGABYTE) {
+    return `${getDecimalLabel(bytes / BYTES_IN_GIGABYTE)} ГБ`;
+  }
+
+  if (bytes >= BYTES_IN_MEGABYTE) {
+    return `${getDecimalLabel(bytes / BYTES_IN_MEGABYTE)} МБ`;
   }
 
   const kilobytes = Math.max(1, Math.round(bytes / BYTES_IN_KILOBYTE));

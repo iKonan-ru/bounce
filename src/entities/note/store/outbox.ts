@@ -6,7 +6,13 @@
 // Явный выход (кнопка "Выйти") стирает черновики; потерянная сессия (её закрыли, токен истёк) -
 // нет: после входа того же человека они уйдут. Вход другого человека стирает чужие.
 import { createStore, entries, set, del, get, clear } from 'idb-keyval';
-import { pb, Collections, getSendVerdict, queryKeys } from '@/shared/api';
+import {
+  pb,
+  Collections,
+  getErrorText,
+  getSendVerdict,
+  queryKeys,
+} from '@/shared/api';
 import type { NoteScope } from '@/shared/types';
 import { SendVerdict } from '@/shared/types';
 import { getNewRecordId } from '@/shared/utils';
@@ -19,7 +25,12 @@ import {
   OUTBOX_LOCK,
 } from '../constants/outbox';
 import { DEFAULT_NOTE_SHARING } from '../constants/visibility';
-import type { PendingNote, QueuedNote, FlushResult } from '../types/outbox';
+import type {
+  PendingNote,
+  PendingResult,
+  QueuedNote,
+  FlushResult,
+} from '../types/outbox';
 
 /** Хранилище очереди в IndexedDB */
 const store = createStore('bounce-outbox', 'notes');
@@ -87,6 +98,16 @@ export async function queueNote(note: QueuedNote): Promise<void> {
 export async function dropPending(id: string): Promise<void> {
   await del(id, store);
   await loadPending();
+}
+
+/** Попробовать снова отправить заметку, которую сервер не принял: например, освободилось место */
+export async function resendPending(
+  client: QueryClient,
+  note: PendingNote
+): Promise<void> {
+  await set(note.id, { ...note, rejected: false }, store);
+  await loadPending();
+  await flushOutbox(client);
 }
 
 /** Повтор через 30 секунд, потом реже, до 10 минут */
@@ -162,7 +183,7 @@ async function runExclusively(run: () => Promise<void>): Promise<void> {
 }
 
 /** Итог отправки одной заметки */
-async function sendPending(note: PendingNote): Promise<SendVerdict> {
+async function sendPending(note: PendingNote): Promise<PendingResult> {
   try {
     await createNote(pb, note.scope, note.author, {
       id: note.id,
@@ -175,18 +196,18 @@ async function sendPending(note: PendingNote): Promise<SendVerdict> {
       audio: note.audio,
     });
 
-    return SendVerdict.Sent;
+    return { verdict: SendVerdict.Sent };
   } catch (error) {
     const verdict = getSendVerdict(error);
 
     if (verdict !== SendVerdict.Reject) {
-      return verdict;
+      return { verdict };
     }
 
     // с закрытой сессией отказ не окончательный: заметка подождёт входа
     return (await checkIsSessionAlive())
-      ? SendVerdict.Reject
-      : SendVerdict.Retry;
+      ? { verdict: SendVerdict.Reject, reason: getErrorText(error, '') }
+      : { verdict: SendVerdict.Retry };
   }
 }
 
@@ -201,7 +222,7 @@ async function sendQueue(): Promise<FlushResult> {
       continue;
     }
 
-    const verdict = await sendPending(note);
+    const { verdict, reason } = await sendPending(note);
 
     // сеть, сервер или сессия недоступны - остальные черновики тоже подождут
     if (verdict === SendVerdict.Retry) {
@@ -216,7 +237,7 @@ async function sendQueue(): Promise<FlushResult> {
     }
 
     if (verdict === SendVerdict.Reject) {
-      await set(note.id, { ...note, rejected: true }, store);
+      await set(note.id, { ...note, rejected: true, reason }, store);
       continue;
     }
 

@@ -5,6 +5,7 @@ import type { Song } from '@/entities/song';
 import { getMainCover } from '@/entities/song';
 import {
   queryKeys,
+  getErrorText,
   sendRecordForm,
   Collections,
   getCollection,
@@ -74,9 +75,12 @@ export function useCovers(song: Song): UseCoversResult {
       setProgress(null);
     },
     onSuccess: handleRefresh,
-    onError: () => {
+    onError: (error) => {
       toast.error(
-        'Обложка не загрузилась: проверьте соединение и размер файла'
+        getErrorText(
+          error,
+          'Обложка не загрузилась: проверьте соединение и размер файла'
+        )
       );
     },
   });

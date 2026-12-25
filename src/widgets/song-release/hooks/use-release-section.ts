@@ -109,7 +109,9 @@ export function useReleaseSection({
         return;
       }
 
-      toast.error('Обложка не загрузилась: проверьте соединение');
+      toast.error(
+        getErrorText(error, 'Обложка не загрузилась: проверьте соединение')
+      );
     },
   });
 

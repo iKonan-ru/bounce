@@ -124,6 +124,9 @@ const MS_PER_DAY = 24 * 60 * 60 * MS_PER_SECOND;
 /** Байтов в мегабайте */
 const BYTES_PER_MB = 1024 * 1024;
 
+/** Байтов в гигабайте */
+const GIGABYTE = 1024 * BYTES_PER_MB;
+
 /** Размер короткого тестового аудио, байты */
 const SMALL_AUDIO_SIZE = 1024;
 
@@ -385,6 +388,34 @@ $app.rootCmd.addCommand(new Command({use:'test-task-dump',run:(_cmd,args)=>{
   const task=$app.findRecordById('project_tasks',stage.getString('project_task'));
   const notes=$app.findAllRecords('notes');
   $os.writeFile(args[0],JSON.stringify({task:task,stage:stage,notes:notes}),0o644);
+}}));
+`;
+
+/** Файлы до учёта места: картинка проекта (100 байт) и аудио чужой заметки в нём (300 байт) */
+const STORED_FILES_SEED = `$app.rootCmd.addCommand(new Command({use: 'test-files-seed', run: () => {
+  const getFile = (head, size, name) => {
+    const bytes = new Array(size).fill(0); head.forEach((byte, index) => { bytes[index] = byte; });
+    return $filesystem.fileFromBytes(bytes, name);
+  };
+  const createUser = (username) => {
+    const user = new Record($app.findCollectionByNameOrId('users'));
+    user.set('username', username); user.set('name', username); user.setPassword('password-123'); $app.save(user);
+    return user.id;
+  };
+  const owner = createUser('owner'); const author = createUser('author');
+  const project = new Record($app.findCollectionByNameOrId('projects'));
+  project.set('name', 'Файлы'); project.set('owner', owner); project.set('editors', [author]); project.set('directions', ['music']);
+  project.set('avatar', getFile([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 100, 'a.png')); $app.save(project);
+  const note = new Record($app.findCollectionByNameOrId('notes'));
+  note.set('project', project.id); note.set('author', author); note.set('visibility', 'project');
+  note.set('audio', [getFile([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45], 300, 'a.wav')]); $app.save(note);
+}}));
+$app.rootCmd.addCommand(new Command({use: 'test-files-dump', run: (_cmd, args) => {
+  const rows = $app.findRecordsByFilter('stored_files', 'id != ""', 'collection').map((row) => ({
+    user: $app.findRecordById('users', row.getString('user')).getString('username'),
+    collection: row.getString('collection'), size: row.getInt('size'),
+  }));
+  $os.writeFile(args[0], JSON.stringify(rows), 0o644);
 }}));
 `;
 
@@ -6208,6 +6239,20 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
         await getCollection(konan.client, Collections.Users).delete(guest.id);
       });
 
+      it('загрузку копии администратором проверка места и проектов не останавливает', async () => {
+        const check = (client: PocketBase): Promise<unknown> =>
+          client.send('/api/bounce/upload-check', {
+            headers: {
+              'X-Forwarded-Uri': '/api/bounce/backup/upload',
+              'X-Upload-Length': String(4 * GIGABYTE),
+            },
+          });
+        await expect(check(getUser('konan').client)).resolves.toBeDefined();
+        await expect(check(getUser('bob').client)).rejects.toMatchObject({
+          status: FORBIDDEN_STATUS,
+        });
+      });
+
       it('пакетный запрос с параметрами в адресе отклоняется', async () => {
         const bob = getUser('bob');
         await expect(
@@ -6224,6 +6269,132 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
             },
           })
         ).rejects.toMatchObject({ status: 400 });
+      });
+    });
+
+    describe('место для файлов', () => {
+      /** Место человека глазами администратора */
+      async function getUsage(
+        userId: string
+      ): Promise<{ used: number; limit: number }> {
+        const storage = await getUser('konan').client.send(
+          '/api/bounce/storage',
+          {}
+        );
+
+        return storage.users[userId];
+      }
+
+      /** Записать на человека уже занятое место */
+      async function occupy(
+        userId: string,
+        size: number
+      ): Promise<() => Promise<unknown>> {
+        const superuserClient = createClient();
+        await superuserClient
+          .collection(Collections.Superusers)
+          .authWithPassword(SUPERUSER.email, SUPERUSER.password);
+        const rows = superuserClient.collection('stored_files');
+        const row = await rows.create({
+          user: userId,
+          collection: 'notes',
+          record: 'none',
+          file: 'big.wav',
+          size,
+        });
+
+        return () => rows.delete(row.id);
+      }
+
+      it('место считается за тем, кто загрузил, и возвращается с удалением файла', async () => {
+        const bob = getUser('bob');
+        const before = await getUsage(bob.id);
+        const notes = getCollection(bob.client, Collections.Notes);
+        const note = await createNote(
+          bob.client,
+          { project: project.id },
+          bob.id,
+          {
+            text: 'два файла',
+            audio: [
+              createWavFile(SMALL_AUDIO_SIZE, '1.wav'),
+              createWavFile(SMALL_AUDIO_SIZE, '2.wav'),
+            ],
+          }
+        );
+        const full = await getUsage(bob.id);
+        const size = (full.used - before.used) / 2;
+        expect(size).toBeGreaterThanOrEqual(SMALL_AUDIO_SIZE);
+
+        await notes.update(note.id, { 'audio-': note.audio[0] });
+        expect((await getUsage(bob.id)).used).toBe(before.used + size);
+        await notes.delete(note.id);
+        expect(await getUsage(bob.id)).toEqual(before);
+      });
+
+      it('непринятый файл места не занимает, причина отказа прежняя', async () => {
+        const bob = getUser('bob');
+        const before = await getUsage(bob.id);
+        const form = new FormData();
+        form.set('project', project.id);
+        form.set('author', bob.id);
+        form.set('audio', new File(['это не аудио'], 'a.wav'));
+        await expect(
+          getCollection(bob.client, Collections.Notes).create(form)
+        ).rejects.toMatchObject({
+          status: 400,
+          response: { data: { audio: { code: expect.any(String) } } },
+        });
+        expect(await getUsage(bob.id)).toEqual(before);
+      });
+
+      it('место кончилось: файлы не принимаются, текст сохраняется', async () => {
+        const bob = getUser('bob');
+        const { limit, used } = await getUsage(bob.id);
+        const free = await occupy(bob.id, limit - used);
+        const scope = { project: project.id };
+        await expect(
+          createNote(bob.client, scope, bob.id, {
+            text: 'с файлом',
+            audio: [createWavFile(SMALL_AUDIO_SIZE, '1.wav')],
+          })
+        ).rejects.toMatchObject({
+          status: 400,
+          message: expect.stringContaining('не хватает места'),
+        });
+        await expect(
+          bob.client.send('/api/bounce/upload-check', {
+            headers: {
+              'X-Forwarded-Uri': '/api/collections/notes/records',
+              'X-Upload-Length': '1000',
+            },
+          })
+        ).rejects.toMatchObject({ status: 400 });
+        const note = await createNote(bob.client, scope, bob.id, {
+          text: 'только текст',
+        });
+        expect(note.text).toBe('только текст');
+        await free();
+        await getCollection(bob.client, Collections.Notes).delete(note.id);
+      });
+
+      it('создателю проектов 2 ГБ, остальным 1 ГБ; список видит только администратор', async () => {
+        const konan = getUser('konan');
+        expect((await getUsage(konan.id)).limit).toBe(2 * GIGABYTE);
+        const plain = await getCollection(
+          konan.client,
+          Collections.Users
+        ).create({
+          username: 'storage-plain',
+          name: 'Без проектов',
+          password: PASSWORD,
+          passwordConfirm: PASSWORD,
+        });
+        expect(await getUsage(plain.id)).toEqual({ used: 0, limit: GIGABYTE });
+        await getCollection(konan.client, Collections.Users).delete(plain.id);
+        await expect(
+          getUser('bob').client.send('/api/bounce/storage', {})
+        ).rejects.toMatchObject({ status: FORBIDDEN_STATUS });
       });
     });
 
@@ -6446,6 +6617,32 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
 
       return tempDir;
     }
+
+    it('учёт места: прежние файлы считаются за автором заметки и владельцем проекта', () => {
+      const dataDir = createTempDir();
+      const hooksDir = join(dataDir, 'hooks');
+      mkdirSync(hooksDir);
+      writeFileSync(join(hooksDir, 'seed.pb.js'), STORED_FILES_SEED);
+      const runPb = (command: string[], input = ''): string =>
+        execFileSync(
+          PB_BINARY,
+          [...command, ...getDirArgs(dataDir, hooksDir)],
+          { encoding: 'utf8', input }
+        );
+      runPb(['migrate', 'up']);
+      const rollbackCount = readdirSync(MIGRATIONS_DIR).filter(
+        (file) => file.endsWith('.js') && file >= '1793707000_stored_files.js'
+      ).length;
+      runPb(['migrate', 'down', String(rollbackCount)], 'y\n');
+      runPb(['test-files-seed']);
+      runPb(['migrate', 'up']);
+      const dumpPath = join(dataDir, 'dump.json');
+      runPb(['test-files-dump', dumpPath]);
+      expect(JSON.parse(readFileSync(dumpPath, 'utf8'))).toEqual([
+        { user: 'author', collection: 'notes', size: 300 },
+        { user: 'owner', collection: 'projects', size: 100 },
+      ]);
+    });
 
     it('перенос Другого в задачи сохраняет id, этапы, исполнителей и видимость заметок', () => {
       const dataDir = createTempDir();

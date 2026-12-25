@@ -1,5 +1,6 @@
 import type { ChangeEvent, FormEvent } from 'react';
 import type { User } from '@/entities/user';
+import type { StorageUsage } from './storage';
 
 /** Роль учетной записи в приложении */
 export enum UserRole {
@@ -34,6 +35,8 @@ export interface UserRowProps {
   isSelf: boolean;
   /** Список открыл администратор; остальным доступны только удаление и ссылка для пароля */
   isAdmin: boolean;
+  /** Место, занятое файлами; видит администратор */
+  usage: StorageUsage | undefined;
 }
 
 /** Результат хука строки пользователя */

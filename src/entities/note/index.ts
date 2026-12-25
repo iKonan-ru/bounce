@@ -14,6 +14,7 @@ export {
   dropPending,
   flushOutbox,
   queueNote,
+  resendPending,
   startOutbox,
 } from './store/outbox';
 

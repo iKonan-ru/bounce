@@ -19,12 +19,29 @@ routerAdd(
 
     // Caddy передаёт адрес, на который отправляют файл
     const target = event.request.header.get('X-Forwarded-Uri');
+
+    // копия восстанавливает сервер целиком: проектов и места у администратора может ещё не быть
+    if (target.startsWith('/api/bounce/backup/')) {
+      require(`${__hooks}/lib/backup.js`).requireAdmin(
+        event.app,
+        event.auth.id
+      );
+
+      return event.noContent(204);
+    }
+
     const isAvatar = target.startsWith('/api/collections/users/');
     const { checkCanUploadAnywhere } = require(`${__hooks}/lib/roles.js`);
 
     if (!isAvatar && !checkCanUploadAnywhere(event.app, event.auth.id)) {
       throw new BadRequestError('С вашим доступом файлы не загружаются.');
     }
+
+    // не помещается - отказ сразу, а не после долгой загрузки
+    const storage = require(`${__hooks}/lib/storage.js`);
+    const bytes = Number(event.request.header.get('X-Upload-Length')) || 0;
+    storage.validateFreeSpace(event.app, bytes);
+    storage.validateLimit(event.app, event.auth, bytes);
 
     // кто загружал: по журналу видно, чья загрузка перегрузила сервер
     event.app.logger().warn('Загрузка файла', 'user', event.auth.id);

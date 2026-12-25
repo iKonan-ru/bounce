@@ -13,8 +13,11 @@ export interface UsePendingItemResult {
   statusIconClassName: string;
   statusClassName: string;
   statusText: string;
+  /** Сервер не принял заметку: её можно отправить ещё раз */
+  isRejected: boolean;
   images: Picture[];
   audio: Attachment[];
+  onResendClick: () => void;
   onDeleteClick: () => void;
   onDeleteConfirm: () => void;
 }

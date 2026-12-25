@@ -10,6 +10,7 @@
 (bounce_upload_check) {
 	forward_auth bounce:8090 {
 		uri /api/bounce/upload-check
+		header_up X-Upload-Length {http.request.header.Content-Length}
 		lb_try_duration 30s
 		lb_try_interval 250ms
 	}

@@ -14,8 +14,10 @@ export function PendingItem({ note }: PendingItemProps): ReactNode {
     statusIconClassName,
     statusClassName,
     statusText,
+    isRejected,
     images,
     audio,
+    onResendClick,
     onDeleteClick,
     onDeleteConfirm,
   } = usePendingItem(note);
@@ -53,6 +55,11 @@ export function PendingItem({ note }: PendingItemProps): ReactNode {
         audio={audio}
         audioView={AudioView.Names}
       />
+      {isRejected && (
+        <Button variant="secondary" className="mt-2" onClick={onResendClick}>
+          Отправить ещё раз
+        </Button>
+      )}
       <ConfirmDialog
         open={isConfirming}
         onOpenChange={setIsConfirming}

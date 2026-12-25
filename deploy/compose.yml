@@ -20,6 +20,8 @@ services:
       PB_THUMBS_MAX_WORKERS: '1'
       # раньше освобождать память, чем её отнимет mem_limit
       GOMEMLIMIT: 260MiB
+      # на диске свободно меньше 5 ГБ - новые файлы не принимаются, тексты сохраняются
+      MIN_FREE_MB: '5120'
     volumes:
       - ./pb_data:/pb/pb_data
     networks: [proxy]

@@ -6,8 +6,10 @@ import { useMe } from '@/shared/hooks';
 import { Button, PageHeader, Loading } from '@/shared/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
+import { storageQuery } from '../api/storage';
 import { ADMIN_CRUMBS } from '../constants/admin-users';
 import { NewUserDialog } from './new-user-dialog';
+import { StorageStatus } from './storage-status';
 import { UserRow } from './user-row';
 
 /**
@@ -19,6 +21,7 @@ export function AdminUsersPage(): ReactNode {
   const users = useQuery(usersQuery);
   const [isCreating, setIsCreating] = useState(false);
   const isAdmin = Boolean(me?.isAdmin);
+  const storage = useQuery({ ...storageQuery, enabled: isAdmin });
   // от удалённых остаётся только подпись под записями
   const listed = (users.data ?? []).filter(
     (user) => !user.deleted && (isAdmin || user.invited_by === me?.id)
@@ -49,6 +52,7 @@ export function AdminUsersPage(): ReactNode {
         title={title}
         actions={isAdmin && newUserButton}
       />
+      {storage.data && <StorageStatus storage={storage.data} />}
       {users.isPending && <Loading className="h-40 rounded-xl" />}
       {hasLoadError && (
         <p className="text-led-red">Список пользователей не загрузился.</p>
@@ -63,6 +67,7 @@ export function AdminUsersPage(): ReactNode {
               user={user}
               isSelf={isSelf}
               isAdmin={isAdmin}
+              usage={storage.data?.users[user.id]}
             />
           );
         })}

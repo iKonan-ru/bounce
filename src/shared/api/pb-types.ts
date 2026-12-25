@@ -24,6 +24,7 @@ export const Collections = {
 	SongStages: "song_stages",
 	Songs: "songs",
 	StageTemplates: "stage_templates",
+	StoredFiles: "stored_files",
 	Tasks: "tasks",
 	Users: "users",
 	VideoPosts: "video_posts",
@@ -382,6 +383,16 @@ export type StageTemplatesRecord<Tsubsteps = unknown> = {
 	updated: IsoAutoDateString
 }
 
+export type StoredFilesRecord = {
+	collection: string
+	created: IsoAutoDateString
+	file: string
+	id: string
+	record: string
+	size?: number
+	user?: RecordIdString
+}
+
 export type TasksRecord = {
 	assignees?: RecordIdString[]
 	author: RecordIdString
@@ -527,6 +538,7 @@ export type PushKeysResponse<Texpand = unknown> = Required<PushKeysRecord> & Bas
 export type SongStagesResponse<Tsubsteps = unknown, Texpand = unknown> = Required<SongStagesRecord<Tsubsteps>> & BaseSystemFields<Texpand>
 export type SongsResponse<Texpand = unknown> = Required<SongsRecord> & BaseSystemFields<Texpand>
 export type StageTemplatesResponse<Tsubsteps = unknown, Texpand = unknown> = Required<StageTemplatesRecord<Tsubsteps>> & BaseSystemFields<Texpand>
+export type StoredFilesResponse<Texpand = unknown> = Required<StoredFilesRecord> & BaseSystemFields<Texpand>
 export type TasksResponse<Texpand = unknown> = Required<TasksRecord> & BaseSystemFields<Texpand>
 export type UsersResponse<Texpand = unknown> = Required<UsersRecord> & AuthSystemFields<Texpand>
 export type VideoPostsResponse<Texpand = unknown> = Required<VideoPostsRecord> & BaseSystemFields<Texpand>
@@ -554,6 +566,7 @@ export type CollectionRecords = {
 	song_stages: SongStagesRecord
 	songs: SongsRecord
 	stage_templates: StageTemplatesRecord
+	stored_files: StoredFilesRecord
 	tasks: TasksRecord
 	users: UsersRecord
 	video_posts: VideoPostsRecord
@@ -580,6 +593,7 @@ export type CollectionResponses = {
 	song_stages: SongStagesResponse
 	songs: SongsResponse
 	stage_templates: StageTemplatesResponse
+	stored_files: StoredFilesResponse
 	tasks: TasksResponse
 	users: UsersResponse
 	video_posts: VideoPostsResponse

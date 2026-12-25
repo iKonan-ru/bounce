@@ -7,6 +7,7 @@ import { getMainCover } from '@/entities/song';
 import type { AudioMeta } from '@/features/player';
 import {
   queryKeys,
+  getErrorText,
   sendRecordForm,
   Collections,
   getCollection,
@@ -90,7 +91,9 @@ export function useReleaseAudio({
         return;
       }
 
-      toast.error('Трек не загрузился: проверьте соединение');
+      toast.error(
+        getErrorText(error, 'Трек не загрузился: проверьте соединение')
+      );
     },
   });
   const remove = useMutation({

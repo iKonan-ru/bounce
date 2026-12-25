@@ -4,6 +4,9 @@ export const BYTES_IN_KILOBYTE = 1024;
 /** Байт в мегабайте */
 export const BYTES_IN_MEGABYTE = BYTES_IN_KILOBYTE * BYTES_IN_KILOBYTE;
 
+/** Байтов в гигабайте */
+export const BYTES_IN_GIGABYTE = BYTES_IN_KILOBYTE * BYTES_IN_MEGABYTE;
+
 /** Миллисекунд в секунде */
 export const SECOND_MS = 1000;
 

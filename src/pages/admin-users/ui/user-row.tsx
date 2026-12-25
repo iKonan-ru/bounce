@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui';
-import { cn } from '@/shared/utils';
+import { cn, getFileSizeLabel } from '@/shared/utils';
 import { USER_ROLE_LABEL } from '../constants/admin-users';
 import { useUserRow } from '../hooks/use-user-row';
 import type { UserRowProps } from '../types/admin-users';
@@ -43,7 +43,12 @@ function getUserStatusLine(user: User, isAdmin: boolean): string {
 }
 
 /** Строка пользователя: имя, признаки, меню действий и диалоги */
-export function UserRow({ user, isSelf, isAdmin }: UserRowProps): ReactNode {
+export function UserRow({
+  user,
+  isSelf,
+  isAdmin,
+  usage,
+}: UserRowProps): ReactNode {
   const {
     dialog,
     password,
@@ -88,6 +93,12 @@ export function UserRow({ user, isSelf, isAdmin }: UserRowProps): ReactNode {
           {user.name} <span className="text-dim">@{user.username}</span>
         </p>
         {statusLine && <p className="text-xs text-dim">{statusLine}</p>}
+        {usage && usage.used > 0 && (
+          <p className="text-xs text-dim">
+            Файлы: {getFileSizeLabel(usage.used)} из{' '}
+            {getFileSizeLabel(usage.limit)}
+          </p>
+        )}
       </div>
       <UserActionsMenu
         user={user}
