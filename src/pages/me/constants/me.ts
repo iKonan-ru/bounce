@@ -1,3 +1,4 @@
+import { PUSH_INSTALL_HINT } from '@/features/push';
 import { ThemeChoice } from '@/features/theme';
 import { Collections } from '@/shared/api';
 import { PushState } from '@/shared/types';
@@ -46,7 +47,6 @@ export const PUSH_HINT: Record<PushState, string> = {
   [PushState.Off]: 'Когда вас назначили или упомянули',
   [PushState.Denied]:
     'Запрещены в настройках. Разрешите уведомления для Bounce и вернитесь сюда',
-  [PushState.NeedsInstall]:
-    'Сначала добавьте Bounce на экран "Домой": кнопка "Поделиться", затем "На экран Домой". Откройте его оттуда',
+  [PushState.NeedsInstall]: PUSH_INSTALL_HINT,
   [PushState.Unsupported]: 'Этот браузер не умеет показывать уведомления',
 };

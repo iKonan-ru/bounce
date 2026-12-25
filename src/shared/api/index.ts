@@ -48,6 +48,7 @@ export type {
 export { getCollection, pb } from './pb';
 
 export {
+  checkCanOfferInstall,
   checkCanOfferPush,
   declinePushOffer,
   disablePush,

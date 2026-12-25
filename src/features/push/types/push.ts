@@ -11,6 +11,8 @@ export interface UsePushResult {
 /** Состояние и действия карточки с предложением */
 export interface UsePushOfferResult {
   isShown: boolean;
+  /** iPhone: включить можно только с экрана "Домой" */
+  needsInstall: boolean;
   isBusy: boolean;
   onEnableClick: () => void;
   onDeclineClick: () => void;

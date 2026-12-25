@@ -3,9 +3,14 @@ import type { ReactNode } from 'react';
 import { GROUP } from '@/shared/constants';
 import { Button } from '@/shared/ui';
 import { cn } from '@/shared/utils';
+import { PUSH_INSTALL_HINT } from '../constants/push';
 import { usePushOffer } from '../hooks/use-push-offer';
 
-/** Предложение включить уведомления; системный запрос - только после нажатия */
+/**
+ * Предложение включить уведомления; системный запрос - только после нажатия
+ *
+ * В Safari на iPhone включить нельзя: вместо кнопки - как добавить приложение на экран "Домой"
+ */
 export function PushOffer(): ReactNode {
   const state = usePushOffer();
 
@@ -20,18 +25,29 @@ export function PushOffer(): ReactNode {
         <p className="font-medium">
           Сообщать, когда вас назначили или упомянули?
         </p>
+        {state.needsInstall && (
+          <p className="mt-1 text-sm text-dim">{PUSH_INSTALL_HINT}</p>
+        )}
         <div className="mt-3 flex gap-1">
-          <Button disabled={state.isBusy} onClick={state.onEnableClick}>
-            Включить
-          </Button>
-          <Button
-            variant="ghost"
-            className="text-dim"
-            disabled={state.isBusy}
-            onClick={state.onDeclineClick}
-          >
-            Не сейчас
-          </Button>
+          {state.needsInstall ? (
+            <Button variant="secondary" onClick={state.onDeclineClick}>
+              Понятно
+            </Button>
+          ) : (
+            <>
+              <Button disabled={state.isBusy} onClick={state.onEnableClick}>
+                Включить
+              </Button>
+              <Button
+                variant="ghost"
+                className="text-dim"
+                disabled={state.isBusy}
+                onClick={state.onDeclineClick}
+              >
+                Не сейчас
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
+  checkCanOfferInstall,
   checkCanOfferPush,
   declinePushOffer,
   enablePush,
@@ -13,7 +14,10 @@ import type { UsePushOfferResult } from '../types/push';
 /** Предложение включить уведомления: пока человек не ответил */
 export function usePushOffer(): UsePushOfferResult {
   const meId = useMe()?.id ?? '';
-  const [isShown, setIsShown] = useState(() => checkCanOfferPush(meId));
+  const [needsInstall] = useState(() => checkCanOfferInstall(meId));
+  const [isShown, setIsShown] = useState(
+    () => needsInstall || checkCanOfferPush(meId)
+  );
   const [isBusy, setIsBusy] = useState(false);
 
   const onEnableClick = (): void => {
@@ -41,6 +45,7 @@ export function usePushOffer(): UsePushOfferResult {
 
   return {
     isShown,
+    needsInstall,
     isBusy,
     onEnableClick,
     onDeclineClick: () => {

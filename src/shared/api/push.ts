@@ -164,6 +164,15 @@ export function checkCanOfferPush(userId: string): boolean {
   );
 }
 
+/** Подсказать, что уведомлениям на iPhone нужен экран "Домой": человек ещё не ответил */
+export function checkCanOfferInstall(userId: string): boolean {
+  return (
+    !checkIsSupported() &&
+    checkIsIosBrowser() &&
+    readUserId(PUSH_DECLINED_KEY) !== userId
+  );
+}
+
 /** Больше не предлагать на этом устройстве */
 export function declinePushOffer(userId: string): void {
   writeChoice(PUSH_DECLINED_KEY, userId);
