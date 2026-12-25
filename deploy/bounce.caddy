@@ -93,10 +93,36 @@ Disallow: /
 			}
 		}
 	}
-	handle {
-		# всё остальное - текст: самый длинный текст песни занимает около 100 КБ
+	# Большой текст (от 10 КБ) или текст неизвестной длины: самый длинный текст песни - около 100 КБ.
+	# Разбор такого запроса занимает в десятки раз больше памяти, чем он сам, поэтому они - только от
+	# вошедших и в PocketBase идут по два. Caddy сначала принимает запрос целиком, чтобы медленный не
+	# занимал очередь
+	@text expression <<CEL
+		!({http.request.method} in ["GET", "HEAD"]) &&
+		!{http.request.header.Content-Length}.matches("^[0-9]{1,4}$")
+		CEL
+	handle @text {
+		forward_auth bounce:8090 {
+			uri /api/bounce/text-check
+			lb_try_duration 30s
+			lb_try_interval 250ms
+		}
 		request_body {
 			max_size 512KiB
+		}
+		reverse_proxy bounce:8090 {
+			lb_try_duration 30s
+			lb_try_interval 250ms
+			request_buffers 512KiB
+			transport http {
+				max_conns_per_host 2
+			}
+		}
+	}
+	handle {
+		# чтение и короткие сохранения
+		request_body {
+			max_size 10KB
 		}
 		import bounce_proxy
 	}
