@@ -2,9 +2,9 @@ import { ChevronDown } from 'lucide-react';
 import type { Checkbox as CheckboxPrimitive } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { AvatarStack } from '@/entities/project';
-import { TEXT_CLASS, StageStatus } from '@/entities/song';
+import { TEXT_CLASS, StageStatus, StatusDot } from '@/entities/song';
 import { MentionText } from '@/entities/user';
-import { DoneCheck, Due, Collapse, Checkbox } from '@/shared/ui';
+import { DoneCheck, DoneMark, Due, Collapse, Checkbox } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 import { useStageRow } from '../hooks/use-stage-row';
 import type { StageRowProps, SubstepRowProps } from '../types/stage-row';
@@ -53,12 +53,18 @@ export function StageRow({
   return (
     <div className={rowClassName}>
       <div className="flex items-center gap-3 px-4 py-2.5">
-        <DoneCheck
-          checked={isLeaving}
-          label={doneLabel}
-          disabled={!canWork}
-          onDone={onDoneChange}
-        />
+        {canWork ? (
+          <DoneCheck
+            checked={isLeaving}
+            label={doneLabel}
+            disabled={false}
+            onDone={onDoneChange}
+          />
+        ) : (
+          <span className="flex size-6 shrink-0 items-center justify-center">
+            <StatusDot status={item.stage.status} />
+          </span>
+        )}
         <button
           type="button"
           onClick={onOpen}
@@ -119,13 +125,16 @@ function SubstepRow({
 
   return (
     <li className="flex min-h-10 items-center gap-3 pr-4 md:min-h-8">
-      <Checkbox
-        aria-label={substep.title}
-        disabled={disabled}
-        className="size-[1.125rem] rounded-full disabled:opacity-100"
-        checked={substep.done}
-        onCheckedChange={onSubstepCheckedChange}
-      />
+      {disabled ? (
+        <DoneMark checked={substep.done} />
+      ) : (
+        <Checkbox
+          aria-label={substep.title}
+          className="size-[1.125rem] rounded-full"
+          checked={substep.done}
+          onCheckedChange={onSubstepCheckedChange}
+        />
+      )}
       <span className={titleClassName}>
         <MentionText text={substep.title} />
       </span>

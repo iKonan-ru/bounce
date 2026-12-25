@@ -17,7 +17,11 @@ import { useQuery } from '@tanstack/react-query';
 import type { TabBarProps, MobileTab } from '../types/app-shell';
 import { AppPath, ProjectSection } from '../types/app-shell';
 
-/** Вкладки направлений выбранного проекта; сохраненный проект доступен только участнику */
+/**
+ * Разделы выбранного проекта; сохраненный проект доступен только участнику
+ *
+ * Без проекта - только "Проекты": остальных разделов вне проекта нет
+ */
 export function useTabBar({
   projectId,
   pathname,
@@ -30,12 +34,6 @@ export function useTabBar({
     (candidate) =>
       candidate.id === rememberedId && getProjectRole(candidate, me?.id)
   );
-  const notesLink: MobileTab['link'] = project
-    ? { to: '/p/$projectId/notes', params: { projectId: project.id } }
-    : { to: '/projects' };
-  const planLink: MobileTab['link'] = project
-    ? { to: '/p/$projectId/plan', params: { projectId: project.id } }
-    : { to: '/projects' };
 
   const items: MobileTab[] = [
     {
@@ -47,7 +45,11 @@ export function useTabBar({
     },
   ];
 
-  if (project?.directions.includes(ProjectDirection.music)) {
+  if (!project) {
+    return items;
+  }
+
+  if (project.directions.includes(ProjectDirection.music)) {
     items.push({
       label: 'Музыка',
       icon: Disc3,
@@ -56,7 +58,7 @@ export function useTabBar({
     });
   }
 
-  if (project?.directions.includes(ProjectDirection.video)) {
+  if (project.directions.includes(ProjectDirection.video)) {
     items.push({
       label: 'Видео',
       icon: Film,
@@ -65,7 +67,7 @@ export function useTabBar({
     });
   }
 
-  if (project?.directions.includes(ProjectDirection.other)) {
+  if (project.directions.includes(ProjectDirection.other)) {
     items.push({
       label: 'Задачи',
       icon: ListChecks,
@@ -78,13 +80,13 @@ export function useTabBar({
     {
       label: 'План',
       icon: CalendarCheck,
-      link: planLink,
+      link: { to: '/p/$projectId/plan', params: { projectId: project.id } },
       isCurrent: !!projectId && section === ProjectSection.Plan,
     },
     {
       label: 'Заметки',
       icon: MessagesSquare,
-      link: notesLink,
+      link: { to: '/p/$projectId/notes', params: { projectId: project.id } },
       isCurrent: !!projectId && section === ProjectSection.Notes,
     }
   );

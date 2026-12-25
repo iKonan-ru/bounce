@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { MentionText } from '@/entities/user';
 import { AddRow } from '@/features/mentions';
 import { GROUP_ROWS } from '@/shared/constants';
-import { Checkbox, SortableList } from '@/shared/ui';
+import { DoneMark, SortableList } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 import { useSubstepsEditor } from '../hooks/use-substeps-editor';
 import type {
@@ -24,14 +24,7 @@ function ReadOnlySubstep({
 
   return (
     <li className="flex min-h-12 items-center gap-3 px-4 md:min-h-10">
-      {isCheckable && (
-        <Checkbox
-          disabled
-          aria-label={substep.title}
-          className="size-5 rounded-full disabled:opacity-100 md:size-[1.125rem]"
-          checked={isDone}
-        />
-      )}
+      {isCheckable && <DoneMark checked={isDone} />}
       <span className={titleClassName}>
         <MentionText text={substep.title} />
       </span>

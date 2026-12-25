@@ -117,17 +117,17 @@ describe('навигация только внутри проектов', () => 
     expect(html).toContain('href="/projects" aria-current="page">last</a>');
   });
 
-  it('без выбранного проекта или после отзыва доступа ведет к выбору проекта', () => {
+  it('без выбранного проекта или после отзыва доступа остается только выбор проекта', () => {
     for (const remembered of [null, 'closed']) {
       vi.stubGlobal('localStorage', { getItem: () => remembered });
       const html = renderNavigation(
         { projectId: undefined, section: undefined, pathname: '/projects' },
         [createProject('closed', 'other')]
       );
-      expect(html.match(/href="\/projects"/g)).toHaveLength(3);
-      expect(html).toContain('>Проекты</a>');
-      expect(html).not.toContain('href="/plan');
-      expect(html).not.toContain('href="/notes');
+      expect(html.match(/<a /g)).toHaveLength(1);
+      expect(html).toContain(
+        'href="/projects" aria-current="page">Проекты</a>'
+      );
     }
   });
 

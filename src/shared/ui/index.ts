@@ -16,6 +16,8 @@ export { DateField } from './date-field';
 
 export { DoneCheck } from './done-check';
 
+export { DoneMark } from './done-mark';
+
 export { Due } from './due';
 
 export { EmptyState } from './empty-state';
