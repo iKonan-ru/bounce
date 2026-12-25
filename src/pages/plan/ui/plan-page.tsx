@@ -100,7 +100,9 @@ export function PlanPage(): ReactNode {
                 renderEntry={renderEntry}
               />
             ))}
+            {/* key: на другой вкладке список сразу в своём виде, а не сворачивается на глазах */}
             <CollapsedSection
+              key={scope}
               title="Без срока"
               entries={state.undated}
               isOpen={state.isUndatedOpen}
