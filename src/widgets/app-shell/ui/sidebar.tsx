@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { GroupDialog } from '@/features/project-layout';
-import { Logo, Avatar, Collapse } from '@/shared/ui';
+import { Logo, Avatar } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 import { Link } from '@tanstack/react-router';
 import { CREATE_PROJECT_SEARCH } from '../constants/app-shell';
@@ -51,6 +51,7 @@ export function Sidebar({
     newProjectClassName,
     createClassName,
     canAddGroup,
+    newGroupTitle,
     newGroupTarget,
     onGroupAddClick,
     onGroupSubmit,
@@ -127,34 +128,30 @@ export function Sidebar({
             />
           )}
           {(canAddGroup || canCreateProjects) && (
-            <Collapse isOpen={isWide}>
-              <div className={createClassName}>
-                {canAddGroup && (
-                  <button
-                    type="button"
-                    onClick={onGroupAddClick}
-                    className={cn(newProjectClassName, 'w-full')}
-                  >
-                    <FolderPlus
-                      className="size-4 shrink-0"
-                      strokeWidth={1.75}
-                    />
-                    <NavLabel text="Новая группа" isWide={isWide} />
-                  </button>
-                )}
-                {canCreateProjects && (
-                  <Link
-                    to="/projects"
-                    search={CREATE_PROJECT_SEARCH}
-                    title={newProjectTitle}
-                    className={newProjectClassName}
-                  >
-                    <Plus className="size-4 shrink-0" />
-                    <NavLabel text="Новый проект" isWide={isWide} />
-                  </Link>
-                )}
-              </div>
-            </Collapse>
+            <div className={createClassName}>
+              {canAddGroup && (
+                <button
+                  type="button"
+                  title={newGroupTitle}
+                  onClick={onGroupAddClick}
+                  className={cn(newProjectClassName, 'w-full')}
+                >
+                  <FolderPlus className="size-4 shrink-0" strokeWidth={1.75} />
+                  <NavLabel text="Новая группа" isWide={isWide} />
+                </button>
+              )}
+              {canCreateProjects && (
+                <Link
+                  to="/projects"
+                  search={CREATE_PROJECT_SEARCH}
+                  title={newProjectTitle}
+                  className={newProjectClassName}
+                >
+                  <Plus className="size-4 shrink-0" />
+                  <NavLabel text="Новый проект" isWide={isWide} />
+                </Link>
+              )}
+            </div>
           )}
         </nav>
 

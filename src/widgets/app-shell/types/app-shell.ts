@@ -146,6 +146,7 @@ export interface UseSidebarResult {
   logoTitle: string | undefined;
   projectsLinkClassName: string;
   newProjectTitle: string | undefined;
+  newGroupTitle: string | undefined;
   newProjectClassName: string;
   /** Блок "Новая группа" и "Новый проект" под списком */
   createClassName: string;

@@ -159,6 +159,7 @@ export function useSidebar({
     newProjectClassName: getNavLinkClassName(itemClassName, false),
     createClassName,
     canAddGroup: canArrange && hasProjects,
+    newGroupTitle: getNavTip('Новая группа', isWide),
     newGroupTarget,
     onGroupAddClick: () => setNewGroupTarget({ name: '' }),
     onGroupSubmit,
