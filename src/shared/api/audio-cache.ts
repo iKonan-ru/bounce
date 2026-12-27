@@ -1,18 +1,19 @@
-// Аудио на устройстве: запись, которую запустили, скачивается целиком в кэш service worker
-// (маршрут bounce-audio в vite.config.ts) и дальше играет оттуда - без сети и без повторной
-// загрузки. Сам плеер просит файл кусками, а куски в кэш не попадают, поэтому файл скачивается
-// отдельным запросом, когда запись уже играет. Скачивается одна запись за раз: другая запись,
-// остановка плеера или выход отменяют загрузку.
+// Аудио на устройстве: запись, которую запустили, скачивается целиком в кэш bounce-audio и при
+// следующем запуске играет оттуда - без сети и без повторной загрузки. Сам плеер просит файл
+// кусками, а куски в кэш не попадают, поэтому файл скачивается отдельным запросом, когда запись
+// уже играет. Канал при этом уступается плееру: пока у него нет запаса звука, загрузка стоит, иначе
+// на мобильной сети звук прерывался. Скачивается одна запись за раз: другая запись, остановка
+// плеера или выход отменяют загрузку.
 import {
   AUDIO_CACHE,
-  CACHE_CHECKS,
-  CACHE_CHECK_MS,
+  DOWNLOAD_CHECK_MS,
   DOWNLOADING_FRACTION_MAX,
   PROGRESS_STEP,
   FULL_FRACTION,
   AUDIO_CACHE_MAX,
+  STREAM_PARAM,
 } from '../constants/audio-cache';
-import type { AudioDownload, ProgressHandler } from '../types/audio-cache';
+import type { AudioDownload, KeepAudioOptions } from '../types/audio-cache';
 import { delay } from '../utils/timers';
 import { checkCanReadNoteFile } from './note-files';
 
@@ -23,25 +24,44 @@ let currentDownload: AudioDownload | null = null;
 export function getAudioCacheKey(url: string): string {
   const cacheUrl = new URL(url, location.href);
   cacheUrl.searchParams.delete('token');
+  cacheUrl.searchParams.delete(STREAM_PARAM);
 
   return cacheUrl.href;
 }
 
-/** Запись уже лежит в кэше устройства */
-export async function checkIsAudioCached(url: string): Promise<boolean> {
+/** Запись из кэша устройства; нет её или доступ к заметке закрыт - undefined */
+async function findCached(url: string): Promise<Response | undefined> {
   if (typeof caches === 'undefined' || !(await checkCanReadNoteFile(url))) {
-    return false;
+    return undefined;
   }
 
   try {
-    const cached = await caches.match(getAudioCacheKey(url), {
+    return await caches.match(getAudioCacheKey(url), {
       cacheName: AUDIO_CACHE,
     });
-
-    return Boolean(cached);
   } catch {
-    return false;
+    return undefined;
   }
+}
+
+/** Адрес файла, который браузер читает прямо из сети, мимо service worker */
+function getStreamUrl(url: string): string {
+  const streamUrl = new URL(url, location.href);
+  streamUrl.searchParams.set(STREAM_PARAM, '1');
+
+  return streamUrl.href;
+}
+
+/** Файл записи с устройства; не сохранена - null */
+export async function readCachedAudio(url: string): Promise<Blob | null> {
+  const cached = await findCached(url);
+
+  return (await cached?.blob().catch(() => null)) ?? null;
+}
+
+/** Адрес для чтения кусками: сохранённая запись - через service worker, остальные - прямо из сети */
+export async function getAudioUrl(url: string): Promise<string> {
+  return (await findCached(url)) ? url : getStreamUrl(url);
 }
 
 /** Остановить загрузку записи на устройство */
@@ -53,59 +73,85 @@ export function stopKeepingAudio(): void {
   currentDownload = null;
 }
 
-/** Ждать, пока service worker положит файл в кэш; true - лежит */
-async function waitUntilCached(url: string): Promise<boolean> {
-  for (let attempt = 0; attempt < CACHE_CHECKS; attempt++) {
-    if (await checkIsAudioCached(url)) {
-      return true;
-    }
-
-    await delay(CACHE_CHECK_MS);
-  }
-
-  return checkIsAudioCached(url);
-}
-
 /**
- * Дочитать ответ до конца, сообщая долю шагами по проценту
+ * Тело ответа для кэша: отдаётся кусками, пока у плеера есть запас звука, и сообщает скачанную долю
  *
- * Тело сразу отбрасывается: в память файл не собирается, а запрос живёт, пока service worker не
- * допишет файл в кэш
+ * В память файл не собирается: следующий кусок читается, когда предыдущий записан
  */
-async function readThrough(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
+function createGatedBody(
+  reader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>>,
   total: number,
-  reportProgress: ProgressHandler
-): Promise<void> {
+  signal: AbortSignal,
+  { onProgress, checkCanDownload }: KeepAudioOptions
+): ReadableStream<Uint8Array<ArrayBuffer>> {
   let loadedBytes = 0;
   let reportedFraction = 0;
-  for (let part = await reader.read(); !part.done; part = await reader.read()) {
-    loadedBytes += part.value.byteLength;
 
-    if (total <= 0) {
-      continue;
-    }
+  return new ReadableStream(
+    {
+      async pull(controller) {
+        await waitForTurn(signal, checkCanDownload);
+        const part = await reader.read();
 
-    const fraction = Math.min(loadedBytes / total, DOWNLOADING_FRACTION_MAX);
+        if (part.done) {
+          controller.close();
 
-    if (fraction - reportedFraction >= PROGRESS_STEP) {
-      reportedFraction = fraction;
-      reportProgress(fraction);
-    }
+          return;
+        }
+
+        controller.enqueue(part.value);
+        loadedBytes += part.value.byteLength;
+        const fraction =
+          total > 0
+            ? Math.min(loadedBytes / total, DOWNLOADING_FRACTION_MAX)
+            : 0;
+
+        if (fraction - reportedFraction >= PROGRESS_STEP) {
+          reportedFraction = fraction;
+          onProgress(fraction);
+        }
+      },
+      cancel: (reason) => reader.cancel(reason),
+    },
+    { highWaterMark: 0 }
+  );
+}
+
+/** Ждать запаса звука у плеера; загрузку отменили - ошибка */
+async function waitForTurn(
+  signal: AbortSignal,
+  checkCanDownload: () => boolean
+): Promise<void> {
+  while (!signal.aborted && !checkCanDownload()) {
+    await delay(DOWNLOAD_CHECK_MS);
   }
+
+  signal.throwIfAborted();
+}
+
+/** Положить ответ в кэш; доступ к заметке закрыли, пока файл качался, - убрать */
+async function saveToCache(url: string, response: Response): Promise<void> {
+  const key = getAudioCacheKey(url);
+  const cache = await caches.open(AUDIO_CACHE);
+  await cache.put(key, response);
+
+  if (!(await checkCanReadNoteFile(url))) {
+    await cache.delete(key);
+
+    return;
+  }
+
+  // чтение через service worker ставит файл на учёт: срок и число файлов в кэше считает workbox
+  const counted = await fetch(key);
+  await counted.body?.cancel();
 }
 
 /** Скачать запись на устройство; onProgress - доля скачанного (0..1) для полосы плеера, 1 - запись уже на устройстве */
 export async function keepAudio(
   url: string,
-  onProgress?: ProgressHandler
+  options: KeepAudioOptions
 ): Promise<void> {
-  const reportProgress: ProgressHandler = (fraction) => {
-    if (onProgress) {
-      onProgress(fraction);
-    }
-  };
-  // без service worker сохранять некому: ответ ушёл бы в никуда
+  // без service worker приложение без сети не откроется - сохранять незачем
   const hasServiceWorker = Boolean(navigator.serviceWorker?.controller);
 
   if (typeof caches === 'undefined' || !hasServiceWorker) {
@@ -121,41 +167,38 @@ export async function keepAudio(
   stopKeepingAudio();
   const download: AudioDownload = { key, abort: new AbortController() };
   currentDownload = download;
+  const { signal } = download.abort;
   try {
-    if (await checkIsAudioCached(url)) {
-      reportProgress(FULL_FRACTION);
-
-      return;
-    }
-
-    if (download.abort.signal.aborted) {
-      return;
-    }
-
-    const response = await fetch(url, { signal: download.abort.signal });
+    await waitForTurn(signal, options.checkCanDownload);
+    // no-store: вторая копия закрытого файла в HTTP-кэше браузера не нужна
+    const response = await fetch(getStreamUrl(url), {
+      signal,
+      cache: 'no-store',
+    });
     const total = Number(response.headers.get('content-length') ?? 0);
 
-    // большой файл service worker не сохранит - не качаем его зря
-    if (total > AUDIO_CACHE_MAX) {
+    // большой файл телефону не сохранить - не качаем его зря
+    if (!response.ok || !response.body || total > AUDIO_CACHE_MAX) {
       download.abort.abort();
 
       return;
     }
 
-    const reader = response.body?.getReader();
-
-    if (!reader) {
-      return;
-    }
-
-    await readThrough(reader, total, reportProgress);
-    // файл дочитан, но в кэш мог и не попасть (нет места): полоса - по тому, что в кэше
-    const isCached = await waitUntilCached(url);
-    const savedFraction = isCached ? FULL_FRACTION : 0;
-    reportProgress(savedFraction);
+    const body = createGatedBody(
+      response.body.getReader(),
+      total,
+      signal,
+      options
+    );
+    await saveToCache(url, new Response(body, { headers: response.headers }));
+    options.onProgress((await findCached(url)) ? FULL_FRACTION : 0);
   } catch (error) {
-    // нет сети, отменили или не хватило места - запись просто будет грузиться из сети
-    console.error(error);
+    // отменили: включили другую запись или остановили эту
+    if (!signal.aborted) {
+      // нет сети или не хватило места - запись просто будет грузиться из сети
+      console.error(error);
+      options.onProgress(0);
+    }
   } finally {
     if (currentDownload === download) {
       currentDownload = null;

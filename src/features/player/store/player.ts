@@ -2,7 +2,8 @@
 // видна полоса с ней. Плееры в заметках и в релизе - только пульты этого плеера.
 import {
   pb,
-  checkIsAudioCached,
+  getAudioUrl,
+  readCachedAudio,
   stopKeepingAudio,
   keepAudio,
 } from '@/shared/api';
@@ -21,6 +22,7 @@ import {
   PROBE_VOLUME,
   ARTWORK_SIZE,
   SEEK_STEP_SECONDS,
+  BUFFER_RESERVE_SECONDS,
   SECONDS_IN_MINUTE,
 } from '../constants/player';
 import type {
@@ -68,6 +70,9 @@ let audioElement: HTMLAudioElement | null = null;
 /** Обложка из тегов - временная ссылка, её освобождаем при смене записи */
 let artworkUrl: string | null = null;
 
+/** Ссылка на запись с устройства: освобождаем при смене записи */
+let deviceUrl: string | null = null;
+
 /** Токен файла живёт несколько минут: при ошибке чтения берём новый и продолжаем с того же места */
 let wasRetried = false;
 
@@ -98,35 +103,75 @@ function releaseArtwork(): void {
   artworkUrl = null;
 }
 
+/** Освободить ссылку на запись с устройства */
+function releaseDeviceUrl(): void {
+  if (deviceUrl) {
+    URL.revokeObjectURL(deviceUrl);
+  }
+
+  deviceUrl = null;
+}
+
+/**
+ * У плеера есть запас звука - или он не играет
+ *
+ * Пока запаса нет, фоновая загрузка записи на устройство не занимает канал
+ */
+function checkHasReserve(): boolean {
+  const element = audioElement;
+
+  if (!element || element.paused || element.ended) {
+    return true;
+  }
+
+  const { buffered, currentTime, duration } = element;
+  for (let index = 0; index < buffered.length; index++) {
+    const end = buffered.end(index);
+
+    if (buffered.start(index) <= currentTime && end >= currentTime) {
+      return end >= Math.min(duration, currentTime + BUFFER_RESERVE_SECONDS);
+    }
+  }
+
+  return false;
+}
+
 /** Запись этого ключа сейчас в плеере */
 function checkIsCurrentTrack(track: Track): boolean {
   return state.track?.key === track.key;
 }
 
 /**
- * Ссылка на файл записи с токеном
+ * Что играть: файл с устройства или адрес с токеном
  *
- * Без сети токен не получить: сохранённая на устройстве запись играет и по ссылке без токена
- * (ключ кэша - адрес без токена)
+ * Сохранённая запись играет и без сети, токен ей не нужен
  */
-async function getFileSrc({ file }: Track): Promise<string> {
+async function getSource({ file }: Track): Promise<string | Blob> {
   if ('url' in file) {
     return file.url;
   }
 
-  try {
-    const token = await pb.files.getToken();
+  const cached = await readCachedAudio(pb.files.getURL(file.record, file.name));
 
-    return pb.files.getURL(file.record, file.name, { token });
-  } catch (error) {
-    const bareUrl = pb.files.getURL(file.record, file.name);
-
-    if (await checkIsAudioCached(bareUrl)) {
-      return bareUrl;
-    }
-
-    throw error;
+  if (cached) {
+    return cached;
   }
+
+  const token = await pb.files.getToken();
+  const url = pb.files.getURL(file.record, file.name, { token });
+
+  return getAudioUrl(url);
+}
+
+/** Отдать запись элементу audio */
+function setSource(element: HTMLAudioElement, source: string | Blob): void {
+  releaseDeviceUrl();
+
+  if (source instanceof Blob) {
+    deviceUrl = URL.createObjectURL(source);
+  }
+
+  element.src = deviceUrl ?? String(source);
 }
 
 /** Элемент audio плеера; при первом обращении создаётся и подписывается на события */
@@ -188,7 +233,13 @@ async function recoverPlayback(): Promise<void> {
   wasRetried = true;
   const resumeAt = state.current;
   try {
-    element.src = await getFileSrc(track);
+    const source = await getSource(track);
+
+    if (!checkIsCurrentTrack(track)) {
+      return;
+    }
+
+    setSource(element, source);
     element.currentTime = resumeAt;
     await element.play();
   } catch {
@@ -247,30 +298,34 @@ export async function playTrack(track: Track): Promise<void> {
     saved: isLocal ? 1 : 0,
   });
   try {
-    const src = await getFileSrc(track);
+    const source = await getSource(track);
 
     // пока брали токен, могли включить другую запись
     if (!checkIsCurrentTrack(track)) {
       return;
     }
 
-    element.src = src;
+    setSource(element, source);
     announceTrack(track, track.meta);
     await element.play();
 
-    // неотправленный файл и так на устройстве
-    if (!isLocal) {
-      void keepAudio(src, (saved) => {
-        if (checkIsCurrentTrack(track)) {
-          setState({ saved });
-        }
+    if (isLocal || source instanceof Blob) {
+      setState({ saved: 1 });
+    } else {
+      void keepAudio(source, {
+        checkCanDownload: checkHasReserve,
+        onProgress: (saved) => {
+          if (checkIsCurrentTrack(track)) {
+            setState({ saved });
+          }
+        },
       });
     }
 
     const shouldReadTags = track.shouldReadTags && MP3_RE.test(track.name);
 
     if (shouldReadTags) {
-      void readTags(track, src);
+      void readTags(track, element.src);
     }
   } catch {
     markStopped();
@@ -370,6 +425,7 @@ export function stopPlayer(): void {
   }
 
   releaseArtwork();
+  releaseDeviceUrl();
   setState(IDLE_STATE);
 
   if ('mediaSession' in navigator) {

@@ -67,7 +67,7 @@ function validateDocuments(note) {
 }
 
 /**
- * Файл заметки скачивается под исходным именем: на сервере оно без кириллицы
+ * Файл заметки скачивается под исходным именем: на сервере оно без кириллицы. Браузер его не хранит
  *
  * Документ отдаётся только на скачивание, аудио - если об этом просит ссылка
  */
@@ -78,6 +78,11 @@ function nameDownload(event) {
   const isDocument = field === 'files';
   const isAudioDownload =
     field === 'audio' && Boolean(request.url.query().get('download'));
+
+  // плеер читает аудио мимо service worker: закрытый файл не должен остаться в кэше браузера
+  if (field !== 'images') {
+    response.header().set('Cache-Control', 'no-store');
+  }
 
   if (!isDocument && !isAudioDownload) {
     return;

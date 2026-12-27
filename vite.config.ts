@@ -79,12 +79,18 @@ interface ResponseParams {
 // Функции правил кэша ниже workbox переносит в service worker текстом (через toString), поэтому
 // внутри них только литералы: константы и импорты этого файла в service worker не попадут.
 
-/** Ключ кэша - адрес без файлового токена: токен живёт час, файл - пока его не заменят */
-function getCacheKey({ request }: RequestParams): Promise<string> {
+/**
+ * Ключ кэша - адрес без файлового токена: токен живёт час, файл - пока его не заменят
+ *
+ * Заголовки остаются: по Range из них workbox отдаёт из кэша только нужный кусок, без него - весь файл
+ */
+function getCacheKey({ request }: RequestParams): Promise<Request> {
   const cacheUrl = new URL(request.url);
   cacheUrl.searchParams.delete('token');
 
-  return Promise.resolve(cacheUrl.href);
+  return Promise.resolve(
+    new Request(cacheUrl.href, { headers: request.headers })
+  );
 }
 
 /** Картинка из файлов PocketBase */
@@ -94,14 +100,22 @@ function checkIsImageFile({ url }: UrlParams): boolean {
   return isFile && /\.(png|jpe?g|webp|gif|heic|heif)$/i.test(url.pathname);
 }
 
-/** Аудио из файлов PocketBase; ссылка на скачивание (?download) идёт в сеть: у неё свой заголовок с именем файла */
+/**
+ * Аудио из файлов PocketBase
+ *
+ * Мимо service worker идут ссылка на скачивание (?download) - у неё свой заголовок с именем файла - и
+ * поток плеера (?stream, shared/api/audio-cache.ts): через service worker он прерывался
+ */
 function checkIsAudioFile({ url }: UrlParams): boolean {
   const isFile = url.pathname.startsWith('/api/files/');
   const isAudio = /\.(mp3|wav|flac|m4a|mp4|aac|ogg|oga|opus|webm)$/i.test(
     url.pathname
   );
 
-  return [isFile, isAudio, !url.searchParams.has('download')].every(Boolean);
+  const isDirect =
+    url.searchParams.has('download') || url.searchParams.has('stream');
+
+  return [isFile, isAudio, !isDirect].every(Boolean);
 }
 
 /** Большой файл в кэш не кладётся: предел 60 МБ - тот же, что AUDIO_CACHE_MAX в shared/api/audio-cache.ts */
@@ -143,12 +157,18 @@ async function filterNoteFile({
   return ids.includes(parts[4] ?? '') ? result : null;
 }
 
-/** Закрытый файл перепроверяется сервером, а не берется из HTTP-кэша браузера */
+/**
+ * Закрытый файл перепроверяется сервером, а не берется из HTTP-кэша браузера
+ *
+ * Запрос собирается заново по адресу: из копии запроса плеера браузер убирает Range
+ */
 function fetchNoteFresh({ request }: RequestParams): Promise<Request> {
   const parts = new URL(request.url).pathname.split('/');
 
   if (parts[3] === 'pbc_3395098727' || parts[3] === 'notes') {
-    return Promise.resolve(new Request(request, { cache: 'no-store' }));
+    return Promise.resolve(
+      new Request(request.url, { headers: request.headers, cache: 'no-store' })
+    );
   }
 
   return Promise.resolve(request);
@@ -242,11 +262,10 @@ export default defineConfig({
               ],
             },
           },
-          // Аудио, которое уже слушали, играет с устройства, в том числе без сети. Плеер просит
-          // файл кусками (Range); куски в кэш не попадают, а целиком файл скачивает
-          // shared/api/audio-cache.ts после запуска записи. Из кэша куски нарезает rangeRequests - он
-          // читает файл целиком на каждый кусок, поэтому большие файлы (длинные WAV) не
-          // кэшируются: телефону это стоило бы памяти.
+          // Аудио, которое уже слушали, играет с устройства, в том числе без сети. Кладёт его в кэш и
+          // читает оттуда для плеера shared/api/audio-cache.ts; здесь - длительность записей в
+          // ленте (Range) и срок хранения. rangeRequests читает файл целиком на каждый кусок,
+          // поэтому большие файлы (длинные WAV) не кэшируются: телефону это стоило бы памяти.
           {
             urlPattern: checkIsAudioFile,
             handler: 'CacheFirst',

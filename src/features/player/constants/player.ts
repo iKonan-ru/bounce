@@ -32,3 +32,6 @@ export const IDLE_STATE: Omit<PlayerState, keyof VolumeState> = {
   meta: undefined,
   saved: 0,
 };
+
+/** Запас звука впереди, с которым фоновая загрузка может занимать канал */
+export const BUFFER_RESERVE_SECONDS = 8;

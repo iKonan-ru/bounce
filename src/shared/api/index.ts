@@ -1,4 +1,9 @@
-export { checkIsAudioCached, keepAudio, stopKeepingAudio } from './audio-cache';
+export {
+  getAudioUrl,
+  keepAudio,
+  readCachedAudio,
+  stopKeepingAudio,
+} from './audio-cache';
 
 export {
   checkIsNetworkError,

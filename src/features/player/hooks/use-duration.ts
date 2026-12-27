@@ -1,28 +1,49 @@
 import { useState, useEffect } from 'react';
-import type { UseDurationResult } from '../types/audio-player';
+import { getAudioUrl } from '@/shared/api';
+import type { KnownDuration, UseDurationResult } from '../types/audio-player';
 
-/** Длительность записи до запуска: читаются только её заголовки */
-export function useDuration(src: string | undefined): UseDurationResult {
-  const [duration, setDuration] = useState(0);
+/**
+ * Длительность записи до запуска: читаются только её заголовки
+ *
+ * trackKey не меняется вместе с токеном в src: уже известная длительность заново не читается
+ */
+export function useDuration(
+  src: string | undefined,
+  trackKey: string
+): UseDurationResult {
+  const [known, setKnown] = useState<KnownDuration | null>(null);
+  const duration = known?.key === trackKey ? known.duration : 0;
+  const isKnown = duration > 0;
   useEffect(() => {
-    if (!src) {
+    if (!src || isKnown) {
       return;
     }
 
+    let isActive = true;
     const audio = new Audio();
     audio.preload = 'metadata';
     const onMetadataLoad = (): void => {
-      setDuration(audio.duration);
+      setKnown({ key: trackKey, duration: audio.duration });
     };
     audio.addEventListener('loadedmetadata', onMetadataLoad);
-    audio.src = src;
+    void getReadableUrl(src).then((url) => {
+      if (isActive) {
+        audio.src = url;
+      }
+    });
 
     return () => {
+      isActive = false;
       audio.removeEventListener('loadedmetadata', onMetadataLoad);
       audio.removeAttribute('src');
       audio.load();
     };
-  }, [src]);
+  }, [src, trackKey, isKnown]);
 
   return { duration };
+}
+
+/** Файл с устройства (blob:) читается как есть, файл с сервера - мимо service worker, если не сохранён */
+async function getReadableUrl(src: string): Promise<string> {
+  return src.startsWith('blob:') ? src : getAudioUrl(src);
 }

@@ -207,9 +207,16 @@
 
 /* Ещё не скачанная на устройство часть записи в нижнем плеере: косые полосы бегут справа
    налево, пока запись докачивается в кэш. Плитка 12x12 с полосами под 45 градусов стыкуется
-   сама с собой, поэтому сдвиг на её ширину незаметен. */
+   сама с собой, поэтому сдвиг на её ширину незаметен. Двигается слой целиком (transform), а не
+   фон: фон телефон перерисовывал бы на каждом кадре всё время, пока играет запись. */
 .cache-stripes {
   --stripe: color-mix(in oklch, var(--ink) 15%, transparent);
+  overflow: hidden;
+}
+.cache-stripes::before {
+  content: '';
+  position: absolute;
+  inset: 0 -12px 0 0;
   background-image: linear-gradient(
     45deg,
     var(--stripe) 25%,
@@ -224,15 +231,12 @@
   --stripe: rgb(255 255 255 / 0.2);
 }
 @keyframes cache-stripes {
-  from {
-    background-position-x: 12px;
-  }
   to {
-    background-position-x: 0;
+    transform: translateX(-12px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cache-stripes {
+  .cache-stripes::before {
     animation: none;
   }
 }

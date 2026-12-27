@@ -88,7 +88,7 @@ export function useAudioPlayer({
   const rootRef = useRef<HTMLDivElement>(null);
   const { isNearScreen } = useNearScreen(rootRef);
   const durationSrc = isNearScreen ? src : undefined;
-  const { duration: ownDuration } = useDuration(durationSrc);
+  const { duration: ownDuration } = useDuration(durationSrc, key);
   const hasPlayerDuration = isCurrent && Boolean(player.duration);
   const duration = hasPlayerDuration ? player.duration : ownDuration;
   const isFailed = isCurrent && player.isFailed;

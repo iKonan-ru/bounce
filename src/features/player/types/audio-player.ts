@@ -7,6 +7,12 @@ export interface UseNearScreenResult {
   isNearScreen: boolean;
 }
 
+/** Известная длительность записи */
+export interface KnownDuration {
+  key: string;
+  duration: number;
+}
+
 /** Результат хука длительности записи */
 export interface UseDurationResult {
   /** Длительность в секундах; 0 - ещё неизвестна */
