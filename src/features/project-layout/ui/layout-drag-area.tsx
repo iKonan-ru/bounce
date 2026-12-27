@@ -8,7 +8,6 @@ import { DRAG_ROOT_ID } from '../constants/layout';
 import { SHIFT_CLASS_NAME } from '../constants/motion';
 import { useLayoutDrag } from '../hooks/use-layout-drag';
 import type { DragRootProps, LayoutDragAreaProps } from '../types/layout';
-import { DragAxis } from '../types/layout';
 import { DragContext } from './drag-context';
 import { LayoutMotion } from './layout-motion';
 
@@ -77,12 +76,7 @@ export function LayoutDragArea({
           zIndex={DRAG_OVERLAY_Z_INDEX}
         >
           {activeItem && (
-            <div
-              className={cn('relative cursor-grabbing', {
-                // копия уже списка: справа от неё видно, куда она встанет
-                'w-4/5': params.axis === DragAxis.Column,
-              })}
-            >
+            <div className="relative cursor-grabbing">
               <div className="animate-lift overflow-hidden rounded-xl bg-panel shadow-xl ring-1 ring-border/80 dark:ring-border/60">
                 {renderCopy(activeItem)}
               </div>
