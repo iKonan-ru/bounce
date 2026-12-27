@@ -50,8 +50,11 @@ export function useNoteEditForm({
   const isTextEmpty = draft.trim() === '';
   const hasImages = (note.images ?? []).length > 0;
   const hasAudio = (note.audio ?? []).length > 0;
+  const hasDocuments = (note.files ?? []).length > 0;
   // пустой текст - только если в заметке есть файлы: иначе от неё ничего не останется
-  const isEmpty = [isTextEmpty, !hasImages, !hasAudio].every(Boolean);
+  const isEmpty = [isTextEmpty, !hasImages, !hasAudio, !hasDocuments].every(
+    Boolean
+  );
   const isSaveDisabled = isBusy || isEmpty;
   const textareaId = `edit-${note.id}`;
 

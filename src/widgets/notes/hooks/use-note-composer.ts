@@ -30,8 +30,11 @@ import {
   MAX_AUDIO_BYTES,
   MAX_NOTE_BYTES,
   GROUP,
-  IMAGE_ACCEPT,
-  AUDIO_ACCEPT,
+  MAX_DOCUMENT_FILES,
+  MAX_DOCUMENT_BYTES,
+  NOTE_IMAGE_ACCEPT,
+  NOTE_AUDIO_ACCEPT,
+  DOCUMENT_ACCEPT,
 } from '@/shared/constants';
 import { useMe } from '@/shared/hooks';
 import type { NoteScope } from '@/shared/types';
@@ -135,8 +138,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
   const client = useQueryClient();
   const fieldId = useId();
   const textRef = useRef<HTMLTextAreaElement>(null);
-  const audioInputRef = useRef<HTMLInputElement>(null);
-  const imageInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const authorId = me?.id ?? '';
   const draftKey = getDraftKey(scope, authorId);
   const sharingKey = `${draftKey}.sharing`;
@@ -177,6 +179,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
   };
   const [audio, setAudio] = useState<File[]>([]);
   const [images, setImages] = useState<File[]>([]);
+  const [documents, setDocuments] = useState<File[]>([]);
   // записанное голосом переписать нельзя - оно, как и текст, хранится на устройстве
   const updateAudio = (files: File[]): void => {
     setAudio(files);
@@ -191,7 +194,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
 
   useEffect(() => {
     noteIdRef.current = null;
-  }, [text, audio, images, sharing]);
+  }, [text, audio, images, documents, sharing]);
 
   useEffect(() => {
     let isActive = true;
@@ -215,7 +218,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
     }
   });
   const hasText = text.trim() !== '';
-  const hasFiles = audio.length > 0 || images.length > 0;
+  const hasFiles = [audio, images, documents].some((files) => files.length > 0);
   const hasContent = hasText || hasFiles;
 
   const send = useMutation({
@@ -240,7 +243,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
 
       // фото с телефона уменьшаются до отправки: быстрее грузятся и меньше места в очереди
       const smallImages = await shrinkImages(images);
-      const totalBytes = [...audio, ...smallImages].reduce(
+      const totalBytes = [...audio, ...smallImages, ...documents].reduce(
         (total, file) => total + file.size,
         0
       );
@@ -262,6 +265,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
           text: text.trim(),
           images: smallImages,
           audio,
+          documents,
         }).then(() => NoteSendResult.Queued);
 
       if (!navigator.onLine) {
@@ -276,7 +280,14 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
           pb,
           scope,
           me.id,
-          { id: recordId, text, audio, images: smallImages, ...sharing },
+          {
+            id: recordId,
+            text,
+            audio,
+            images: smallImages,
+            documents,
+            ...sharing,
+          },
           onUploadProgress
         );
 
@@ -305,6 +316,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
       writeDraft(sharingKey, '');
       updateAudio([]);
       setImages([]);
+      setDocuments([]);
 
       if (result === NoteSendResult.Queued) {
         toast(
@@ -383,7 +395,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
   };
   const onFormFocus = (event: FocusEvent<HTMLFormElement>): void => {
     clearTimeout(blurTimerRef.current);
-    // панель появляется только от курсора в поле: нажатие на "Картинку" или "Аудио" не
+    // панель появляется только от курсора в поле: нажатие на "Файл" не
     // должно сдвигать кнопки
     const isTextFocused =
       event.target instanceof HTMLTextAreaElement &&
@@ -417,52 +429,57 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
       handleSubmit(event);
     }
   };
-  const onFilesDrop = (files: File[]): void => {
+  const onFilesAdd = (files: File[]): void => {
     if (!canAttachFiles) {
       return;
     }
 
-    const droppedImages = files.filter((file) =>
-      checkIsFileAccepted(file, IMAGE_ACCEPT)
-    );
-    const droppedAudio = files.filter((file) =>
-      checkIsFileAccepted(file, AUDIO_ACCEPT)
-    );
-    setImages(
-      pickFiles(
-        droppedImages,
-        images,
-        MAX_IMAGE_FILES,
-        MAX_IMAGE_BYTES,
-        'Картинки'
-      )
-    );
-    updateAudio(
-      pickFiles(droppedAudio, audio, MAX_AUDIO_FILES, MAX_AUDIO_BYTES, 'Аудио')
-    );
+    const findAccepted = (accept: string): File[] =>
+      files.filter((file) => checkIsFileAccepted(file, accept));
+    const newImages = findAccepted(NOTE_IMAGE_ACCEPT);
+    const newAudio = findAccepted(NOTE_AUDIO_ACCEPT);
+    const newDocuments = findAccepted(DOCUMENT_ACCEPT);
+    const known = new Set([...newImages, ...newAudio, ...newDocuments]);
+    const unknown = files.filter((file) => !known.has(file));
+
+    if (unknown.length > 0) {
+      toast.error(
+        `Такие файлы не поддерживаются: ${unknown.map((file) => file.name).join(', ')}`
+      );
+    }
+
+    if (newImages.length > 0) {
+      setImages(
+        pickFiles(
+          newImages,
+          images,
+          MAX_IMAGE_FILES,
+          MAX_IMAGE_BYTES,
+          'Картинки'
+        )
+      );
+    }
+
+    if (newAudio.length > 0) {
+      updateAudio(
+        pickFiles(newAudio, audio, MAX_AUDIO_FILES, MAX_AUDIO_BYTES, 'Аудио')
+      );
+    }
+
+    if (newDocuments.length > 0) {
+      setDocuments(
+        pickFiles(
+          newDocuments,
+          documents,
+          MAX_DOCUMENT_FILES,
+          MAX_DOCUMENT_BYTES,
+          'Документы'
+        )
+      );
+    }
   };
-  const onImagesInputChange = (event: ChangeEvent<HTMLInputElement>): void => {
-    setImages(
-      pickFiles(
-        event.target.files ?? [],
-        images,
-        MAX_IMAGE_FILES,
-        MAX_IMAGE_BYTES,
-        'Картинки'
-      )
-    );
-    event.target.value = '';
-  };
-  const onAudioInputChange = (event: ChangeEvent<HTMLInputElement>): void => {
-    updateAudio(
-      pickFiles(
-        event.target.files ?? [],
-        audio,
-        MAX_AUDIO_FILES,
-        MAX_AUDIO_BYTES,
-        'Аудио'
-      )
-    );
+  const onFileInputChange = (event: ChangeEvent<HTMLInputElement>): void => {
+    onFilesAdd(Array.from(event.target.files ?? []));
     event.target.value = '';
   };
   const onVoiceClick = (): void => {
@@ -474,19 +491,8 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
 
     voice.onStart();
   };
-  const onImageClick = (): void => {
-    const input = imageInputRef.current;
-
-    if (input) {
-      input.click();
-    }
-  };
-  const onAudioClick = (): void => {
-    const input = audioInputRef.current;
-
-    if (input) {
-      input.click();
-    }
+  const onFileClick = (): void => {
+    fileInputRef.current?.click();
   };
 
   const isUploading = progress !== null;
@@ -507,14 +513,15 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
     canRecord: canAttachFiles && checkCanRecord(),
     voice,
     textRef,
-    imageInputRef,
-    audioInputRef,
+    fileInputRef,
     textareaId,
     text,
     images,
     audio,
+    documents,
     setImages,
     setAudio: updateAudio,
+    setDocuments,
     isBusy,
     hasContent,
     isUploading,
@@ -531,11 +538,9 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
     onTextChange,
     onTextPaste,
     onTextKeyDown,
-    onFilesDrop,
-    onImagesInputChange,
-    onAudioInputChange,
-    onImageClick,
-    onAudioClick,
+    onFilesAdd,
+    onFileInputChange,
+    onFileClick,
     onVoiceClick,
   };
 }

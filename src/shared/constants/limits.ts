@@ -25,8 +25,40 @@ export const MAX_COVERS = 30;
 /** Картинки в диалоге выбора файла (атрибут accept); проверяет всё равно сервер */
 export const IMAGE_ACCEPT = 'image/*';
 
-/** Аудио в диалоге выбора файла */
-export const AUDIO_ACCEPT = 'audio/*';
+/** Документ в заметке: не больше 100 МБ */
+export const MAX_DOCUMENT_BYTES = 100 * BYTES_IN_MEGABYTE;
+
+/** Документов в одной заметке */
+export const MAX_DOCUMENT_FILES = 10;
+
+/** Картинки заметки; расширения - для систем, где тип файла неизвестен */
+export const NOTE_IMAGE_ACCEPT = `${IMAGE_ACCEPT},.heic,.heif`;
+
+/** Аудио заметки */
+export const NOTE_AUDIO_ACCEPT = 'audio/*,.wav,.mp3,.flac,.m4a,.aac,.ogg,.opus';
+
+/** Документы заметки: только по расширению, то же проверяет сервер (pb_hooks/lib/notes.js) */
+export const DOCUMENT_ACCEPT =
+  '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.rtf,.txt,.md,.csv,.pages,.numbers,.key';
+
+/** Типы документов: пока файл переносят, имя скрыто и виден только тип */
+export const DOCUMENT_TYPES = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.ms-excel',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.oasis.opendocument.text',
+  'application/vnd.oasis.opendocument.spreadsheet',
+  'application/vnd.oasis.opendocument.presentation',
+  'application/rtf',
+  'text/rtf',
+  'text/plain',
+  'text/markdown',
+  'text/csv',
+].join(',');
 
 /** Обложка для релиза - только JPEG (схема PocketBase, 1762100000_release.js) */
 export const RELEASE_COVER_ACCEPT = 'image/jpeg';

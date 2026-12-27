@@ -76,6 +76,7 @@ export function NoteItem({
     becameSong,
     images,
     audio,
+    documents,
     imageView,
     imageGallery,
     onMakeSongSelect,
@@ -188,6 +189,7 @@ export function NoteItem({
         images={images}
         audio={audio}
         audioView={AudioView.Players}
+        documents={documents}
         className="pl-[2.375rem]"
       />
 

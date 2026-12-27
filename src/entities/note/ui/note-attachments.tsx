@@ -30,7 +30,7 @@ function PictureCell({ picture }: PictureCellProps): ReactNode {
 }
 
 /**
- * Вложения заметки под текстом: сетка картинок и список аудио - одинаково у отправленной заметки
+ * Вложения заметки под текстом: сетка картинок, список аудио и документы - одинаково у отправленной заметки
  * и у ждущей отправки
  *
  * Аудио отправленной - плееры столбиком, ждущей - имена файлов в строку
@@ -39,6 +39,7 @@ export function NoteAttachments({
   images,
   audio,
   audioView,
+  documents,
   className,
 }: NoteAttachmentsProps): ReactNode {
   const {
@@ -47,6 +48,7 @@ export function NoteAttachments({
     imagesClassName,
     audioClassName,
     audioItemClassName,
+    documentsClassName,
   } = useNoteAttachments({ images, audio, audioView, className });
 
   return (
@@ -64,6 +66,13 @@ export function NoteAttachments({
             <li key={attachment.key} className={audioItemClassName}>
               {attachment.content}
             </li>
+          ))}
+        </ul>
+      )}
+      {documents.length > 0 && (
+        <ul className={documentsClassName}>
+          {documents.map((attachment) => (
+            <li key={attachment.key}>{attachment.content}</li>
           ))}
         </ul>
       )}

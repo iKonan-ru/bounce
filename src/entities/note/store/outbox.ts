@@ -194,6 +194,7 @@ async function sendPending(note: PendingNote): Promise<PendingResult> {
       recipients: note.recipients ?? [],
       images: note.images,
       audio: note.audio,
+      documents: note.documents ?? [],
     });
 
     return { verdict: SendVerdict.Sent };

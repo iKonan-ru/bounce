@@ -17,6 +17,7 @@ export interface UsePendingItemResult {
   isRejected: boolean;
   images: Picture[];
   audio: Attachment[];
+  documents: Attachment[];
   onResendClick: () => void;
   onDeleteClick: () => void;
   onDeleteConfirm: () => void;

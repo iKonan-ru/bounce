@@ -77,6 +77,7 @@ export interface UseNoteItemResult {
   becameSong: Song | undefined;
   images: Picture[];
   audio: Attachment[];
+  documents: Attachment[];
   imageView: ImageView;
   imageGallery: ImageViewerGallery;
   onMakeSongSelect: () => void;

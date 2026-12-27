@@ -33,14 +33,15 @@ export interface UseNoteComposerResult {
   visibilityLabel: string;
   onVisibilitySave: (value: NoteSharing) => void;
   textRef: RefObject<HTMLTextAreaElement | null>;
-  imageInputRef: RefObject<HTMLInputElement | null>;
-  audioInputRef: RefObject<HTMLInputElement | null>;
+  fileInputRef: RefObject<HTMLInputElement | null>;
   textareaId: string;
   text: string;
   images: File[];
   audio: File[];
+  documents: File[];
   setImages: (files: File[]) => void;
   setAudio: (files: File[]) => void;
+  setDocuments: (files: File[]) => void;
   canAttachFiles: boolean;
   /** Можно записать голосовую заметку: есть право на файлы и браузер умеет */
   canRecord: boolean;
@@ -63,10 +64,8 @@ export interface UseNoteComposerResult {
   onTextChange: (event: ChangeEvent<HTMLTextAreaElement>) => void;
   onTextPaste: (event: ClipboardEvent<HTMLTextAreaElement>) => void;
   onTextKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
-  onFilesDrop: (files: File[]) => void;
-  onImagesInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
-  onAudioInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
-  onImageClick: () => void;
-  onAudioClick: () => void;
+  onFilesAdd: (files: File[]) => void;
+  onFileInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onFileClick: () => void;
   onVoiceClick: () => void;
 }

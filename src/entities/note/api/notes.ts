@@ -78,6 +78,18 @@ export async function createNote(
   for (const file of input.images ?? []) {
     form.append('images', file);
   }
+  const documents = input.documents ?? [];
+  for (const file of documents) {
+    form.append('files', file);
+  }
+
+  if (documents.length > 0) {
+    form.set(
+      'file_info',
+      JSON.stringify(documents.map(({ name, size }) => ({ name, size })))
+    );
+  }
+
   const canTrackProgress = onProgress && typeof XMLHttpRequest !== 'undefined';
 
   const note = canTrackProgress

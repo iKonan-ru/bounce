@@ -148,12 +148,14 @@ export const NotesVisibilityOptions = {
 	"selected": "selected",
 } as const
 export type NotesVisibilityOptions = typeof NotesVisibilityOptions[keyof typeof NotesVisibilityOptions]
-export type NotesRecord<Taudio_names = unknown> = {
+export type NotesRecord<Taudio_names = unknown, Tfile_info = unknown> = {
 	audio?: FileNameString[]
 	audio_names?: null | Taudio_names
 	author: RecordIdString
 	became_song?: RecordIdString
 	created: IsoAutoDateString
+	file_info?: null | Tfile_info
+	files?: FileNameString[]
 	id: string
 	images?: FileNameString[]
 	other?: boolean
@@ -547,7 +549,7 @@ export type MfasResponse<Texpand = unknown> = Required<MfasRecord> & BaseSystemF
 export type OtpsResponse<Texpand = unknown> = Required<OtpsRecord> & BaseSystemFields<Texpand>
 export type SuperusersResponse<Texpand = unknown> = Required<SuperusersRecord> & AuthSystemFields<Texpand>
 export type AccessLinksResponse<Texpand = unknown> = Required<AccessLinksRecord> & BaseSystemFields<Texpand>
-export type NotesResponse<Taudio_names = unknown, Texpand = unknown> = Required<NotesRecord<Taudio_names>> & BaseSystemFields<Texpand>
+export type NotesResponse<Taudio_names = unknown, Tfile_info = unknown, Texpand = unknown> = Required<NotesRecord<Taudio_names, Tfile_info>> & BaseSystemFields<Texpand>
 export type OtherStagesResponse<Tsubsteps = unknown, Texpand = unknown> = Required<OtherStagesRecord<Tsubsteps>> & BaseSystemFields<Texpand>
 export type PostsResponse<Tplatforms = unknown, Texpand = unknown> = Required<PostsRecord<Tplatforms>> & BaseSystemFields<Texpand>
 export type ProjectLayoutsResponse<Tlayout = unknown, Texpand = unknown> = Required<ProjectLayoutsRecord<Tlayout>> & BaseSystemFields<Texpand>

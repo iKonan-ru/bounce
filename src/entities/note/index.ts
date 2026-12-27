@@ -35,6 +35,8 @@ export type { NotesFilter } from './types/notes';
 
 export type { PendingNote } from './types/outbox';
 
+export { DocumentRow } from './ui/document-row';
+
 export { LocalImage } from './ui/local-image';
 
 export { NoteAttachments } from './ui/note-attachments';

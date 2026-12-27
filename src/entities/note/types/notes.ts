@@ -8,6 +8,7 @@ export interface NewNote extends Partial<NoteSharing> {
   text: string;
   audio?: readonly (File | Blob)[];
   images?: readonly (File | Blob)[];
+  documents?: readonly File[];
 }
 
 /** Уровень заметок в разделе "Все заметки" */

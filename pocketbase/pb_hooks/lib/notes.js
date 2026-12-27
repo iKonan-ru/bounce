@@ -48,10 +48,60 @@ function checkIsChanged(note, field) {
 /** Все файлы, добавленные одним запросом, - не больше 300 МБ (то же в shared/constants/limits.ts) */
 const UPLOAD_MAX_BYTES = 300 * 1024 * 1024;
 
+/** Поля заметки с файлами */
+const FILE_FIELDS = ['images', 'audio', 'files'];
+
+/** Документы, которые можно приложить (то же в shared/constants/limits.ts) */
+const DOCUMENT_EXTENSIONS =
+  /\.(pdf|docx?|xlsx?|pptx?|odt|ods|odp|rtf|txt|md|csv|pages|numbers|key)$/i;
+
+/** Документ - только из списка: по содержимому тексты и старые файлы Office не различить */
+function validateDocuments(note) {
+  for (const file of note.getUploadedFiles('files')) {
+    if (!DOCUMENT_EXTENSIONS.test(file.originalName)) {
+      throw new BadRequestError(
+        `Файл "${file.originalName}" приложить нельзя: такие документы не поддерживаются.`
+      );
+    }
+  }
+}
+
+/**
+ * Файл заметки скачивается под исходным именем: на сервере оно без кириллицы
+ *
+ * Документ отдаётся только на скачивание, аудио - если об этом просит ссылка
+ */
+function nameDownload(event) {
+  // у события скачивания запрос и ответ лежат глубже, чем у остальных
+  const { request, response } = event.requestEvent;
+  const field = event.fileField.name;
+  const isDocument = field === 'files';
+  const isAudioDownload =
+    field === 'audio' && Boolean(request.url.query().get('download'));
+
+  if (!isDocument && !isAudioDownload) {
+    return;
+  }
+
+  const names = Array.from(event.record.getStringSlice(field));
+  const index = names.indexOf(event.servedName);
+  const saved = JSON.parse(
+    event.record.getString(isDocument ? 'file_info' : 'audio_names') || 'null'
+  );
+  const item = Array.isArray(saved) ? saved[index] : undefined;
+  const name = (isDocument && item ? item.name : item) || event.servedName;
+  response
+    .header()
+    .set(
+      'Content-Disposition',
+      `attachment; filename="${event.servedName}"; filename*=UTF-8''${encodeURIComponent(String(name)).replace(/'/g, '%27')}`
+    );
+}
+
 /** Файлы одной заметки вместе не больше предела */
 function validateUploadSize(note) {
   let total = 0;
-  for (const field of ['images', 'audio']) {
+  for (const field of FILE_FIELDS) {
     for (const file of note.getUploadedFiles(field)) {
       total += file.size;
     }
@@ -74,6 +124,7 @@ function validateFiles(event) {
 
   const note = event.record;
   validateUploadSize(note);
+  validateDocuments(note);
 
   if (!note.getString('project')) {
     return;
@@ -98,11 +149,11 @@ function validateFiles(event) {
     return;
   }
 
-  const hasUpload = ['images', 'audio'].some(
+  const hasUpload = FILE_FIELDS.some(
     (field) => note.getUploadedFiles(field).length > 0
   );
-  const hasChangedFiles = ['images', 'audio', 'audio_names'].some((field) =>
-    checkIsChanged(note, field)
+  const hasChangedFiles = [...FILE_FIELDS, 'audio_names', 'file_info'].some(
+    (field) => checkIsChanged(note, field)
   );
 
   if (hasUpload || hasChangedFiles) {
@@ -115,7 +166,7 @@ function validateFiles(event) {
     note.isNew() ||
     note.getString('text') !== note.original().getString('text');
   // заметка с файлами, добавленными раньше, может остаться без текста
-  const hasFiles = ['images', 'audio'].some(
+  const hasFiles = FILE_FIELDS.some(
     (field) => note.getStringSlice(field).length > 0
   );
 
@@ -124,4 +175,4 @@ function validateFiles(event) {
   }
 }
 
-module.exports = { validateBecameSong, validateFiles };
+module.exports = { validateBecameSong, validateFiles, nameDownload };

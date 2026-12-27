@@ -11,7 +11,7 @@ export function useNoteAttachments({
   audio,
   audioView,
   className,
-}: NoteAttachmentsProps): UseNoteAttachmentsResult {
+}: Omit<NoteAttachmentsProps, 'documents'>): UseNoteAttachmentsResult {
   const arePlayers = audioView === AudioView.Players;
   const areNames = audioView === AudioView.Names;
   const imagesClassName = cn(
@@ -30,6 +30,7 @@ export function useNoteAttachments({
   return {
     hasImages: images.length > 0,
     hasAudio: audio.length > 0,
+    documentsClassName: cn('mt-2 flex flex-col gap-2', className),
     imagesClassName,
     audioClassName,
     audioItemClassName,

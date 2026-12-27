@@ -1,9 +1,14 @@
-import { AudioLines, ImagePlus, Mic, Eye, EyeOff } from 'lucide-react';
+import { Paperclip, Mic, Eye, EyeOff } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NoteVisibility } from '@/entities/note';
 import { MarkupToolbar } from '@/features/markup';
 import { NoteVisibilityMenu } from '@/features/note-visibility';
-import { IMAGE_ACCEPT, AUDIO_ACCEPT } from '@/shared/constants';
+import {
+  DOCUMENT_ACCEPT,
+  DOCUMENT_TYPES,
+  NOTE_AUDIO_ACCEPT,
+  NOTE_IMAGE_ACCEPT,
+} from '@/shared/constants';
 import {
   Textarea,
   Progress,
@@ -22,7 +27,7 @@ import { ChosenFiles } from './chosen-files';
 import { VoiceRecorderBar } from './voice-recorder-bar';
 
 /**
- * Новая заметка: текст с оформлением и упоминаниями, картинки и аудио
+ * Новая заметка: текст с оформлением и упоминаниями, картинки, аудио и документы
  *
  * Без сети - в очередь на устройстве (entities/note/store/outbox.ts); недописанный текст - черновик в localStorage
  */
@@ -36,14 +41,15 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
     canRecord,
     voice,
     textRef,
-    imageInputRef,
-    audioInputRef,
+    fileInputRef,
     textareaId,
     text,
     images,
     audio,
+    documents,
     setImages,
     setAudio,
+    setDocuments,
     isBusy,
     hasContent,
     isUploading,
@@ -60,11 +66,9 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
     onTextChange,
     onTextPaste,
     onTextKeyDown,
-    onFilesDrop,
-    onImagesInputChange,
-    onAudioInputChange,
-    onImageClick,
-    onAudioClick,
+    onFilesAdd,
+    onFileInputChange,
+    onFileClick,
     onVoiceClick,
   } = useNoteComposer(scope);
 
@@ -72,12 +76,17 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
     sharing.visibility === NoteVisibility.private ? EyeOff : Eye;
   const isFileDropDisabled = isBusy || !canAttachFiles || voice.isRecording;
   const visibilityAriaLabel = `Кто видит заметку: ${visibilityLabel}`;
-  const fileAccept = `${IMAGE_ACCEPT},${AUDIO_ACCEPT}`;
+  const fileAccept = [
+    NOTE_IMAGE_ACCEPT,
+    NOTE_AUDIO_ACCEPT,
+    DOCUMENT_ACCEPT,
+    DOCUMENT_TYPES,
+  ].join(',');
 
   return (
     <FileDropZone
       accept={fileAccept}
-      onFiles={onFilesDrop}
+      onFiles={onFilesAdd}
       isDisabled={isFileDropDisabled}
     >
       <form
@@ -107,9 +116,11 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
         <ChosenFiles
           images={images}
           audio={audio}
+          documents={documents}
           disabled={isBusy}
           onImagesChange={setImages}
           onAudioChange={setAudio}
+          onDocumentsChange={setDocuments}
         />
         {isUploading && (
           <Progress
@@ -139,43 +150,24 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
         >
           {canAttachFiles && (
             <>
+              {/* без accept: телефоны не дают выбрать файлы, тип которых им неизвестен (.md) */}
               <input
-                ref={imageInputRef}
+                ref={fileInputRef}
                 type="file"
-                accept={IMAGE_ACCEPT}
                 multiple
                 hidden
-                onChange={onImagesInputChange}
-              />
-              <input
-                ref={audioInputRef}
-                type="file"
-                accept={AUDIO_ACCEPT}
-                multiple
-                hidden
-                onChange={onAudioInputChange}
+                onChange={onFileInputChange}
               />
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 disabled={isBusy}
-                onClick={onImageClick}
+                onClick={onFileClick}
                 className="h-9 text-dim"
               >
-                <ImagePlus data-icon="inline-start" />
-                Картинка
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={isBusy}
-                onClick={onAudioClick}
-                className="h-9 text-dim"
-              >
-                <AudioLines data-icon="inline-start" />
-                Аудио
+                <Paperclip data-icon="inline-start" />
+                Файл
               </Button>
               {canRecord && (
                 <Button
@@ -187,8 +179,7 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
                   className="h-9 text-dim"
                 >
                   <Mic data-icon="inline-start" />
-                  {/* на самом узком экране подпись не помещается в строку */}
-                  <span className="max-[345px]:sr-only">Голос</span>
+                  Голос
                 </Button>
               )}
             </>

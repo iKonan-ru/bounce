@@ -13,9 +13,11 @@ export interface ChosenFileProps {
 export interface ChosenFilesProps {
   images: File[];
   audio: File[];
+  documents: File[];
   disabled: boolean;
   onImagesChange: (files: File[]) => void;
   onAudioChange: (files: File[]) => void;
+  onDocumentsChange: (files: File[]) => void;
 }
 
 /** Пропсы кнопки "убрать" поверх превью */

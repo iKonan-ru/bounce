@@ -17,6 +17,7 @@ export function PendingItem({ note }: PendingItemProps): ReactNode {
     isRejected,
     images,
     audio,
+    documents,
     onResendClick,
     onDeleteClick,
     onDeleteConfirm,
@@ -54,6 +55,7 @@ export function PendingItem({ note }: PendingItemProps): ReactNode {
         images={images}
         audio={audio}
         audioView={AudioView.Names}
+        documents={documents}
       />
       {isRejected && (
         <Button variant="secondary" className="mt-2" onClick={onResendClick}>

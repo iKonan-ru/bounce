@@ -10,6 +10,8 @@ export interface PendingNote extends Partial<NoteSharing> {
   text: string;
   images: File[];
   audio: File[];
+  /** В заметках, вставших в очередь до появления документов, поля нет */
+  documents?: File[];
   created: string;
   /** Сервер отказал (не сеть): заметка ждёт, пока её не удалят. Имя поля хранится на устройствах */
   rejected?: boolean;

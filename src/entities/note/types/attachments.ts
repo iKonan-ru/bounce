@@ -14,6 +14,16 @@ export interface PictureOpen {
   onClick: () => void;
 }
 
+/** Пропсы документа */
+export interface DocumentRowProps {
+  name: string;
+  /** Неизвестен - не показывается */
+  size?: number | undefined;
+  /** Ссылка на скачивание; у файла на устройстве её нет */
+  downloadUrl?: string | undefined;
+  onRemove?: (() => void) | undefined;
+}
+
 /** Картинка во вложениях */
 export interface Picture extends Attachment {
   /** Картинка с сервера открывается на весь экран; файл на устройстве - только превью */
@@ -35,6 +45,7 @@ export interface NoteAttachmentsProps {
   images: readonly Picture[];
   audio: readonly Attachment[];
   audioView: AudioView;
+  documents: readonly Attachment[];
   /** Отступ слева: у отправленной заметки блоки стоят под текстом, правее аватара */
   className?: string | undefined;
 }
@@ -43,6 +54,7 @@ export interface NoteAttachmentsProps {
 export interface UseNoteAttachmentsResult {
   hasImages: boolean;
   hasAudio: boolean;
+  documentsClassName: string;
   imagesClassName: string;
   audioClassName: string;
   /** Классы аудио в списке: у имён файлов - плашка, у плееров - нет */

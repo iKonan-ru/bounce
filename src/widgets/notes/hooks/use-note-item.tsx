@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { Note, NoteSharing } from '@/entities/note';
-import { NoteVisibility } from '@/entities/note';
+import { DocumentRow, NoteVisibility } from '@/entities/note';
 import type { Song } from '@/entities/song';
 import { songsQuery } from '@/entities/song';
 import {
@@ -164,6 +164,20 @@ export function useNoteItem({
     key: fileName,
     content: <NoteAudioPlayer note={note} fileName={fileName} index={index} />,
   }));
+  const documents = (note.files ?? []).map((fileName, index) => {
+    const info = note.file_info?.[index];
+
+    return {
+      key: fileName,
+      content: (
+        <DocumentRow
+          name={info?.name || getDisplayFileName(fileName)}
+          size={info?.size}
+          downloadUrl={getFileUrl(note, fileName, undefined, true)}
+        />
+      ),
+    };
+  });
   const imageNames = note.images ?? [];
   const imageIndex = viewedImage ? imageNames.indexOf(viewedImage) : -1;
   const imageView = getImageView(note, imageNames[imageIndex], getFileUrl);
@@ -229,6 +243,7 @@ export function useNoteItem({
     becameSong,
     images,
     audio,
+    documents,
     imageView,
     imageGallery,
     onMakeSongSelect,

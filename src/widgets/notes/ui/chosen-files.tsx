@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { LocalImage } from '@/entities/note';
+import { DocumentRow, LocalImage } from '@/entities/note';
 import { AudioPlayer } from '@/features/player';
 import { getFileKey } from '@/shared/utils';
 import type {
@@ -62,17 +62,43 @@ function ChosenAudio({
   );
 }
 
-/** Выбранные для новой заметки файлы: превью картинок и записи, каждый можно убрать */
+/** Выбранный документ: имя, размер и кнопка "убрать" */
+function ChosenDocument({
+  file,
+  index,
+  files,
+  disabled,
+  onFilesChange,
+}: ChosenFileProps): ReactNode {
+  const onRemove = (): void => {
+    onFilesChange(getFilesWithout(files, index));
+  };
+
+  return (
+    <li>
+      <DocumentRow
+        name={file.name}
+        size={file.size}
+        onRemove={disabled ? undefined : onRemove}
+      />
+    </li>
+  );
+}
+
+/** Выбранные для новой заметки файлы: картинки, записи и документы, каждый можно убрать */
 export function ChosenFiles({
   images,
   audio,
+  documents,
   disabled,
   onImagesChange,
   onAudioChange,
+  onDocumentsChange,
 }: ChosenFilesProps): ReactNode {
   const hasImages = images.length > 0;
   const hasAudio = audio.length > 0;
-  const hasFiles = hasImages || hasAudio;
+  const hasDocuments = documents.length > 0;
+  const hasFiles = hasImages || hasAudio || hasDocuments;
 
   if (!hasFiles) {
     return null;
@@ -114,6 +140,20 @@ export function ChosenFiles({
               />
             );
           })}
+        </ul>
+      )}
+      {hasDocuments && (
+        <ul className="flex flex-col gap-2">
+          {documents.map((file, index) => (
+            <ChosenDocument
+              key={getFileKey(file)}
+              file={file}
+              index={index}
+              files={documents}
+              disabled={disabled}
+              onFilesChange={onDocumentsChange}
+            />
+          ))}
         </ul>
       )}
     </div>

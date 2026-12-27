@@ -4,8 +4,15 @@ import type { User } from '@/entities/user';
 import type { Video, VideoStage } from '@/entities/video';
 import type { NotesResponse } from '@/shared/api';
 
+/** Документ заметки, как он назывался у человека */
+export interface DocumentInfo {
+  name: string;
+  size: number;
+}
+
 export type Note = NotesResponse<
   string[],
+  DocumentInfo[],
   {
     author?: User;
     song?: Song;

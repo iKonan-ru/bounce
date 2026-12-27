@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import type { PendingNote } from '@/entities/note';
-import { LocalImage, dropPending, resendPending } from '@/entities/note';
+import {
+  DocumentRow,
+  LocalImage,
+  dropPending,
+  resendPending,
+} from '@/entities/note';
 import { cn, getFileKey } from '@/shared/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import type { UsePendingItemResult } from '../types/pending-item';
@@ -30,6 +35,10 @@ export function usePendingItem(note: PendingNote): UsePendingItemResult {
     key: getFileKey(file),
     content: <PendingAudioName file={file} />,
   }));
+  const documents = (note.documents ?? []).map((file) => ({
+    key: getFileKey(file),
+    content: <DocumentRow name={file.name} size={file.size} />,
+  }));
   const onResendClick = (): void => {
     void resendPending(client, note);
   };
@@ -50,6 +59,7 @@ export function usePendingItem(note: PendingNote): UsePendingItemResult {
     isRejected,
     images,
     audio,
+    documents,
     onResendClick,
     onDeleteClick,
     onDeleteConfirm,
