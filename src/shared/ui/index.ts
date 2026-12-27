@@ -98,7 +98,9 @@ export { PageActionsContext } from './page-actions-context';
 
 export { PageActions } from './page-actions';
 
-export { FilterBar } from './filter-bar';
+export { FilterTabs } from './filter-tabs';
+
+export { OrderToggle } from './order-toggle';
 
 export { SwipeRow } from './swipe-row';
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ChangeEvent, FormEvent } from 'react';
+import type { ChangeEvent } from 'react';
 import { normalizeUrl } from '@/entities/service';
 import { songsQuery } from '@/entities/song';
 import type { VideoMaterial, VideoPatch } from '@/entities/video';
@@ -7,8 +7,31 @@ import { useDraft } from '@/shared/hooks';
 import { useQuery } from '@tanstack/react-query';
 import type { VideoEditorProps } from '../types/video';
 
-/** Свойства сохраняются сразу, список материалов - целиком после проверки адресов */
-export function useVideoEditor({ video, onSave, isSaving }: VideoEditorProps) {
+/** В строке материала что-то набрано */
+function checkIsFilled(item: VideoMaterial): boolean {
+  return item.name.trim() !== '' || item.url.trim() !== '';
+}
+
+/** Сайт ссылки: название материала, если своё не придумали */
+function getUrlHost(url: string): string {
+  const normalized = normalizeUrl(url);
+
+  return normalized ? new URL(normalized).hostname.replace(/^www\./, '') : '';
+}
+
+/** Материал для сохранения; без названия или с неверным адресом - null */
+function getReadyMaterial(item: VideoMaterial): VideoMaterial | null {
+  const name = item.name.trim();
+  const url = normalizeUrl(item.url);
+
+  return name && url ? { name, url } : null;
+}
+
+/** Все поля сохраняются сами; список материалов уходит целиком, когда из строки вышли */
+export function useVideoEditor({
+  video,
+  onSave,
+}: Pick<VideoEditorProps, 'video' | 'onSave'>) {
   const description = useDraft(video.description);
   const script = useDraft(video.script);
   const aspect = video.aspect || '';
@@ -16,6 +39,9 @@ export function useVideoEditor({ video, onSave, isSaving }: VideoEditorProps) {
   const [materialDraft, setMaterialDraft] = useState<VideoMaterial[] | null>(
     null
   );
+  /** Строка, которую сейчас заполняют: её не помечаем ошибкой раньше времени */
+  const [editedMaterial, setEditedMaterial] = useState<number | null>(null);
+  const [removedMaterial, setRemovedMaterial] = useState<number | null>(null);
   const materials = materialDraft ?? video.materials ?? [];
   const songs = useQuery(songsQuery(video.project));
   const songOptions = [
@@ -25,14 +51,6 @@ export function useVideoEditor({ video, onSave, isSaving }: VideoEditorProps) {
       label: item.title,
     })),
   ];
-  const hasMaterialChanges =
-    JSON.stringify(materials) !== JSON.stringify(video.materials ?? []);
-  const canSave =
-    hasMaterialChanges &&
-    !isSaving &&
-    materials.every(
-      (item) => item.name.trim() !== '' && normalizeUrl(item.url) !== null
-    );
   const saveField = (patch: VideoPatch): void => {
     void onSave(patch).catch(() => undefined);
   };
@@ -53,6 +71,24 @@ export function useVideoEditor({ video, onSave, isSaving }: VideoEditorProps) {
       saveField({ script: script.draft });
     }
   };
+  // пустые строки не в счёт; пока хоть одна заполнена не до конца, список ждёт её
+  const saveMaterials = (next: VideoMaterial[]): void => {
+    setMaterialDraft(next);
+    const ready = next.filter(checkIsFilled).map(getReadyMaterial);
+    const isReady = ready.every((item) => item !== null);
+    const isChanged =
+      JSON.stringify(ready) !== JSON.stringify(video.materials ?? []);
+
+    if (!isReady || !isChanged) {
+      return;
+    }
+
+    void onSave({ materials: ready })
+      .then(() =>
+        setMaterialDraft((current) => (current === next ? null : current))
+      )
+      .catch(() => undefined);
+  };
   const onMaterialChange = (
     index: number,
     field: 'name' | 'url',
@@ -63,45 +99,58 @@ export function useVideoEditor({ video, onSave, isSaving }: VideoEditorProps) {
         i === index ? { ...item, [field]: value } : item
       )
     );
-  const onMaterialRemove = (index: number): void =>
-    setMaterialDraft((current) =>
-      (current ?? materials).filter((_, i) => i !== index)
+  const onMaterialLeave = (): void => {
+    setEditedMaterial(null);
+    saveMaterials(
+      materials.map((item) => ({
+        ...item,
+        name: item.name.trim() || getUrlHost(item.url),
+      }))
     );
+  };
+  const removeMaterial = (index: number): void =>
+    saveMaterials(materials.filter((_, i) => i !== index));
+  // у пустой строки терять нечего; ссылку убираем после вопроса
+  const onMaterialRemove = (index: number): void => {
+    const item = materials[index];
+
+    if (item && checkIsFilled(item)) {
+      setRemovedMaterial(index);
+
+      return;
+    }
+
+    removeMaterial(index);
+  };
+  const onMaterialRemoveConfirm = (): void => {
+    if (removedMaterial !== null) {
+      removeMaterial(removedMaterial);
+    }
+
+    setRemovedMaterial(null);
+  };
+  const onMaterialRemoveCancel = (): void => setRemovedMaterial(null);
   const onMaterialAdd = (): void =>
     setMaterialDraft((current) => [
       ...(current ?? materials),
       { name: '', url: '' },
     ]);
-  const onSubmit = async (event: FormEvent): Promise<void> => {
-    event.preventDefault();
-
-    if (!canSave) {
-      return;
-    }
-
-    try {
-      await onSave({
-        materials: materials.map((item) => ({
-          name: item.name.trim(),
-          url: normalizeUrl(item.url) ?? '',
-        })),
-      });
-      setMaterialDraft((current) =>
-        current === materialDraft ? null : current
-      );
-    } catch {
-      // Сообщение об отказе показывает общий обработчик карточки.
-    }
-  };
 
   return {
     description: description.draft,
     script: script.draft,
     aspect,
     song,
-    materials,
+    materials: materials.map((item, index) => ({
+      ...item,
+      isInvalid:
+        index !== editedMaterial &&
+        checkIsFilled(item) &&
+        normalizeUrl(item.url) === null,
+    })),
+    removedMaterialName:
+      removedMaterial === null ? undefined : materials[removedMaterial]?.name,
     songOptions,
-    canSave,
     onDescriptionChange,
     onDescriptionFocus: description.start,
     onDescriptionBlur,
@@ -112,7 +161,10 @@ export function useVideoEditor({ video, onSave, isSaving }: VideoEditorProps) {
     onSongChange,
     onMaterialChange,
     onMaterialRemove,
+    onMaterialRemoveConfirm,
+    onMaterialRemoveCancel,
+    onMaterialFocus: setEditedMaterial,
+    onMaterialLeave,
     onMaterialAdd,
-    onSubmit,
   };
 }

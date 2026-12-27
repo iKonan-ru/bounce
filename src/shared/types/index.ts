@@ -41,3 +41,5 @@ export { FormMethod } from './upload';
 export { ContentDirection } from './content-direction';
 
 export type { FilterChip } from './list-filters';
+
+export type { FilterTab } from './filter-tabs';

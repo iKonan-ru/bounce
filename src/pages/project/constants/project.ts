@@ -1,5 +1,5 @@
 import { SongStatus, SONG_STATUSES, SONG_STATUS_LABEL } from '@/entities/song';
-import type { SongFilter, ScrollEdges } from '../types/project';
+import type { SongFilter } from '../types/project';
 import { FilterOption } from '../types/project';
 
 /** Id маршрута страницы проекта */
@@ -36,16 +36,3 @@ export const ORDER_PRESS_DELAY_MS = 150;
 
 /** Клавиша, которая применяет порядок */
 export const ESCAPE_KEY = 'Escape';
-
-/** Запас в пикселях, с которым край полосы считается достигнутым */
-export const EDGE_TOLERANCE_PX = 1;
-
-/** Градиент над краем полосы, за которым есть ещё */
-export const FADE_CLASS_NAME =
-  'pointer-events-none absolute inset-y-0 w-10 from-console to-transparent transition-opacity';
-
-/** Ничего не скрыто ни с одного края */
-export const NO_SCROLL_EDGES: ScrollEdges = {
-  hasMoreLeft: false,
-  hasMoreRight: false,
-};

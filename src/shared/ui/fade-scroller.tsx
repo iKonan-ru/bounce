@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import { FilterBar } from '@/shared/ui';
-import { cn } from '@/shared/utils';
-import { FADE_CLASS_NAME } from '../constants/project';
+import { FADE_CLASS_NAME } from '../constants/fade-scroller';
 import { useFadeScroller } from '../hooks/use-fade-scroller';
-import type { FadeScrollerProps } from '../types/project';
+import type { FadeScrollerProps } from '../types/fade-scroller';
+import { cn } from '../utils/cn';
 
 /**
  * Полоса, которая прокручивается вбок
@@ -31,9 +30,9 @@ export function FadeScroller({
       <div
         ref={scrollerRef}
         onScroll={handleEdgesMeasure}
-        className="flex gap-1 overflow-x-auto pl-4 md:pl-0 [scrollbar-width:none]"
+        className="flex overflow-x-auto pl-4 md:pl-0 [scrollbar-width:none]"
       >
-        <FilterBar>{children}</FilterBar>
+        {children}
       </div>
       <div aria-hidden="true" className={leftFadeClassName} />
       <div aria-hidden="true" className={rightFadeClassName} />

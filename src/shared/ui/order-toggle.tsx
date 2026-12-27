@@ -1,8 +1,8 @@
 import { Check, ArrowUpDown } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Button } from '@/shared/ui';
-import { cn } from '@/shared/utils';
-import type { OrderToggleProps } from '../types/project';
+import type { OrderToggleProps } from '../types/order-toggle';
+import { cn } from '../utils/cn';
+import { Button } from './kit/button';
 
 /** Кнопка режима порядка: "Порядок" включает его, "Готово" - применяет */
 export function OrderToggle({

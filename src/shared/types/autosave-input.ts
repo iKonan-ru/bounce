@@ -3,6 +3,8 @@ import type { ChangeEvent, KeyboardEvent } from 'react';
 /** Пропсы поля с автосохранением */
 export interface AutosaveInputProps {
   id?: string;
+  /** Подпись для экранного диктора, если рядом нет label */
+  label?: string;
   /** Значение с сервера */
   value: string;
   /** Новое значение после normalize */

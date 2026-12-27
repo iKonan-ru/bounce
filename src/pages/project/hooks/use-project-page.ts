@@ -14,6 +14,7 @@ import {
   savePositions,
   pb,
 } from '@/shared/api';
+import type { FilterTab } from '@/shared/types';
 import { QueryRoot } from '@/shared/types';
 import { moveItemById } from '@/shared/utils';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,13 +23,10 @@ import {
   OUT_STATUSES,
   PROJECT_ROUTE_ID,
   ESCAPE_KEY,
+  SONG_FILTER_LABEL,
   SONG_FILTERS,
 } from '../constants/project';
-import type {
-  SongFilter,
-  FilterCount,
-  UseProjectPageResult,
-} from '../types/project';
+import type { SongFilter, UseProjectPageResult } from '../types/project';
 import { FilterOption } from '../types/project';
 
 /** Песня уже ушла из работы: отправлена на лейбл или выпущена */
@@ -82,12 +80,12 @@ function countSongs(songs: readonly Song[], songFilter: SongFilter): number {
 }
 
 /** Фильтр виден: "Все" - всегда, статус - если есть такие песни */
-function checkIsFilterShown(filterCount: FilterCount): boolean {
-  if (filterCount.songFilter === FilterOption.All) {
+function checkIsFilterShown(option: FilterTab<SongFilter>): boolean {
+  if (option.value === FilterOption.All) {
     return true;
   }
 
-  return filterCount.count > 0;
+  return option.count > 0;
 }
 
 /** Песни проекта, фильтр по статусу и режим ручного порядка */
@@ -208,7 +206,8 @@ export function useProjectPage(): UseProjectPageResult {
     .filter(checkIsSentOrReleased)
     .sort(compareByRelease);
   const filterCounts = SONG_FILTERS.map((songFilter) => ({
-    songFilter,
+    value: songFilter,
+    label: SONG_FILTER_LABEL[songFilter],
     count: countSongs(allSongs, songFilter),
   })).filter(checkIsFilterShown);
   const canOrder = access.canEdit && workingSongs.length > 1;

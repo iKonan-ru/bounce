@@ -1,11 +1,12 @@
-import { Plus, Check, ArrowUpDown } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ProjectTask } from '@/entities/project-task';
 import { NewProjectTaskDialog } from '@/features/create-project-task';
 import { GROUP_ROWS } from '@/shared/constants';
 import {
   PageActions,
-  FilterBar,
+  FilterTabs,
+  OrderToggle,
   Button,
   Loading,
   SortableList,
@@ -56,11 +57,7 @@ export function ProjectTasksPage(): ReactNode {
     return <Loading className="h-40 rounded-xl" />;
   }
 
-  if (isError) {
-    return <p className="text-led-red">Задачи не загрузились.</p>;
-  }
-
-  if (!isEnabled) {
+  if (!isEnabled && !isError) {
     return <p className="text-dim">Раздел "Задачи" не включен.</p>;
   }
 
@@ -78,52 +75,23 @@ export function ProjectTasksPage(): ReactNode {
           </Button>
         )}
       </PageActions>
+      {isError && <p className="text-led-red">Задачи не загрузились.</p>}
       {tasks.length > 0 && (
         <>
-          <div className="mb-3 flex items-center gap-2">
-            <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
-              <FilterBar>
-                {filterCounts.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    disabled={isOrdering}
-                    aria-pressed={filter === option.value}
-                    data-selected={filter === option.value}
-                    onClick={() => onFilterSelect(option.value)}
-                    className={cn(
-                      'flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors disabled:opacity-40',
-                      filter === option.value
-                        ? 'bg-groove font-medium text-ink'
-                        : 'text-dim hover:bg-groove/50 hover:text-ink'
-                    )}
-                  >
-                    {option.label}
-                    <span className="text-xs text-dim tabular-nums">
-                      {option.count}
-                    </span>
-                  </button>
-                ))}
-              </FilterBar>
-            </div>
+          <FilterTabs
+            options={filterCounts}
+            value={filter}
+            onChange={onFilterSelect}
+            isDisabled={isOrdering}
+          >
             {canOrder && (
-              <Button
-                ref={orderToggleRef}
-                size="sm"
-                variant={isOrdering ? 'default' : 'ghost'}
-                aria-pressed={isOrdering}
-                aria-label={isOrdering ? 'Готово' : 'Порядок'}
-                title={isOrdering ? 'Готово' : 'Порядок'}
+              <OrderToggle
+                isOrdering={isOrdering}
+                toggleRef={orderToggleRef}
                 onClick={onOrderToggle}
-                className="h-8 shrink-0 gap-1.5 max-sm:w-8 max-sm:px-0 sm:px-2.5"
-              >
-                {isOrdering ? <Check /> : <ArrowUpDown />}
-                <span className="max-sm:hidden">
-                  {isOrdering ? 'Готово' : 'Порядок'}
-                </span>
-              </Button>
+              />
             )}
-          </div>
+          </FilterTabs>
           {visibleTasks.length === 0 && (
             <EmptyState>Таких задач нет</EmptyState>
           )}

@@ -6,6 +6,7 @@ import {
   Calendar,
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   Input,
@@ -52,7 +53,7 @@ export function NewTaskDialog(props: NewTaskDialogProps): ReactNode {
 
   return (
     <Dialog open onOpenChange={state.onOpenChange}>
-      <DialogContent>
+      <DialogContent showCloseButton={!state.isPending}>
         <form onSubmit={state.onSubmit} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>Новое дело</DialogTitle>
@@ -141,13 +142,19 @@ export function NewTaskDialog(props: NewTaskDialogProps): ReactNode {
               </PropRow>
             )}
           </div>
-          <Button
-            type="submit"
-            className="h-11 w-full"
-            disabled={state.isSubmitDisabled}
-          >
-            Добавить
-          </Button>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={state.isPending}
+              onClick={props.onClose}
+            >
+              Отмена
+            </Button>
+            <Button type="submit" disabled={state.isSubmitDisabled}>
+              Создать
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

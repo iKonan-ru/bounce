@@ -6,7 +6,7 @@ import type { SongWithStages } from '@/entities/song';
 import type { Task } from '@/entities/task';
 import type { Video } from '@/entities/video';
 import type { VideoPost } from '@/entities/video-post';
-import type { PlanGroup } from '@/shared/types';
+import type { FilterTab, PlanGroup } from '@/shared/types';
 import type { PlanItem } from '@/widgets/plan';
 
 /** Чьи дела показаны */
@@ -86,20 +86,13 @@ export interface CollapsedSectionProps extends PlanListProps {
   onToggle: () => void;
 }
 
-/** Вкладка "Мои" или "Все" */
-export interface ScopeOption {
-  value: PlanScope;
-  label: string;
-  /** Сколько ещё не сделано */
-  count: number;
-}
-
 /** Состояние и действия раздела */
 export interface UsePlanResult {
   projectId: string;
   canWork: boolean;
   scope: PlanScope;
-  scopeOptions: ScopeOption[];
+  /** Вкладки со счётчиком несделанного */
+  scopeOptions: FilterTab<PlanScope>[];
   onScopeSelect: (scope: PlanScope) => void;
   /** Дела со сроком по группам */
   groups: PlanGroup<PlanEntry>[];

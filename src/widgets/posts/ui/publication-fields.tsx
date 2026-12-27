@@ -1,40 +1,32 @@
 import type { ReactNode } from 'react';
-import { getServiceById, MUSIC_SERVICES } from '@/entities/service';
+import { PeoplePicker } from '@/entities/project';
 import { getTimezoneLabel } from '@/entities/video-post';
-import { Input, Label, MenuSelect, DateField, PropRow } from '@/shared/ui';
+import { GROUP_ROWS } from '@/shared/constants';
+import { DateField, Input, MenuSelect, PropRow } from '@/shared/ui';
+import { usePublicationFields } from '../hooks/use-publication-fields';
 import type { PublicationFieldsProps } from '../types/publishing';
 
-/** Основные поля; зона определяется устройством, без лишнего выбора */
+/** Свойства публикации видео: где, когда и кто; зона определяется устройством, без лишнего выбора */
 export function PublicationFieldsEditor(
   props: PublicationFieldsProps
 ): ReactNode {
-  const { fields, disabled } = props;
-  const accountOptions = [
-    { value: '', label: 'Выбрать аккаунт' },
-    ...props.accounts.map((link) => ({
-      value: link.id,
-      label: `${link.name} / ${getServiceById(MUSIC_SERVICES, link.service)?.name ?? link.service}`,
-    })),
-  ];
+  const { projectId, account, schedule, assignee, disabled, children } = props;
+  const {
+    accountOptions,
+    time,
+    onTimeInput,
+    onTimeFocus,
+    onTimeBlur,
+    onPeopleChange,
+  } = usePublicationFields(props);
 
   return (
-    <>
-      <div className="grid gap-2">
-        <Label htmlFor="publication-title">Название</Label>
-        <Input
-          id="publication-title"
-          name="title"
-          maxLength={300}
-          value={fields.title}
-          disabled={disabled}
-          onChange={props.onTextChange}
-        />
-      </div>
+    <div className={GROUP_ROWS}>
       <PropRow label="Аккаунт">
         <MenuSelect
-          className="max-w-full"
           label="Аккаунт публикации"
-          value={fields.account}
+          value={account}
+          isDim={account === ''}
           options={accountOptions}
           onChange={props.onAccountChange}
           disabled={disabled}
@@ -42,28 +34,37 @@ export function PublicationFieldsEditor(
       </PropRow>
       <PropRow label="Дата">
         <DateField
-          value={fields.date}
-          onChange={props.onDateChange}
-          disabled={disabled}
           isQuiet
+          disabled={disabled}
+          value={schedule.date}
+          placeholder="Без даты"
+          onChange={props.onDateChange}
         />
       </PropRow>
       <PropRow label="Время">
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-          <Input
-            aria-label="Время публикации"
-            type="time"
-            name="time"
-            className="w-36 max-w-full"
-            value={fields.time}
-            onChange={props.onTextChange}
-            disabled={disabled}
-          />
-          <span className="text-xs text-dim" title={fields.timezone}>
-            {getTimezoneLabel(fields.timezone, fields.date)}
-          </span>
-        </div>
+        <span className="text-xs text-dim" title={schedule.timezone}>
+          {getTimezoneLabel(schedule.timezone, schedule.date)}
+        </span>
+        <Input
+          type="time"
+          aria-label="Время публикации"
+          value={time}
+          onChange={onTimeInput}
+          onFocus={onTimeFocus}
+          onBlur={onTimeBlur}
+          disabled={disabled}
+          className="-mr-2 h-9 w-28 border-0 bg-transparent px-2 shadow-none hover:bg-groove/40 focus-visible:bg-groove/40 focus-visible:ring-0 dark:bg-transparent"
+        />
       </PropRow>
-    </>
+      <PropRow label="Кто делает">
+        <PeoplePicker
+          projectId={projectId}
+          value={assignee ? [assignee] : []}
+          disabled={disabled}
+          onChange={onPeopleChange}
+        />
+      </PropRow>
+      {children}
+    </div>
   );
 }

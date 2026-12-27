@@ -8,4 +8,5 @@ export type EditRoot =
   | QueryRoot.TaskStages
   | QueryRoot.StageTemplates
   | QueryRoot.Tasks
-  | QueryRoot.Posts;
+  | QueryRoot.Posts
+  | QueryRoot.VideoPosts;

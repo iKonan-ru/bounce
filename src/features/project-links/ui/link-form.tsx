@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ProjectDirection } from '@/entities/project';
 import { OTHER_SERVICE, ServiceIcon, OTHER_NAME_MAX } from '@/entities/service';
@@ -175,10 +175,11 @@ export function LinkForm(props: LinkFormProps): ReactNode {
           <Button
             type="button"
             variant="ghost"
-            className="text-led-red hover:text-led-red"
+            className="text-led-red hover:bg-led-red/10 hover:text-led-red"
             onClick={onDeleteClick}
             disabled={isSaving}
           >
+            <Trash2 data-icon="inline-start" />
             Удалить
           </Button>
         ) : (

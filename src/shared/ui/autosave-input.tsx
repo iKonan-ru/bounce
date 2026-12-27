@@ -21,6 +21,7 @@ function acceptAnyValue(): boolean {
  */
 export function AutosaveInput({
   id,
+  label,
   value,
   onSave,
   placeholder,
@@ -56,6 +57,7 @@ export function AutosaveInput({
   return (
     <Input
       id={id}
+      aria-label={label}
       value={draft}
       placeholder={placeholder}
       maxLength={maxLength}

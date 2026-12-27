@@ -7,6 +7,7 @@ import { GROUP_ROWS } from '@/shared/constants';
 import { Section, BucketedSections, Loading } from '@/shared/ui';
 import { useVideoPublications } from '../hooks/use-video-publications';
 import type { VideoPublicationsProps } from '../types/publishing';
+import { NewPublicationDialog } from './new-publication-dialog';
 import { PublicationDialog } from './publication-dialog';
 import { VideoPostRow } from './video-post-row';
 
@@ -18,6 +19,7 @@ export function VideoPublications(props: VideoPublicationsProps): ReactNode {
     <VideoPostRow
       post={post}
       accountName={state.accountName(post)}
+      serviceId={state.serviceId(post)}
       videoTitle={video ? undefined : state.videoTitle(post)}
       onOpen={state.onOpen}
     />
@@ -79,10 +81,16 @@ export function VideoPublications(props: VideoPublicationsProps): ReactNode {
             <p className="text-sm text-dim">Публикаций пока нет</p>
           )}
       </div>
-      {(state.openId === 'new' || state.openedPost) && (
-        <PublicationDialog
+      {state.openId === 'new' && (
+        <NewPublicationDialog
           projectId={projectId}
           videoId={video?.id}
+          onClose={state.onClose}
+        />
+      )}
+      {state.openedPost && (
+        <PublicationDialog
+          projectId={projectId}
           post={state.openedPost}
           canWork={state.canWork}
           onClose={state.onClose}

@@ -1,7 +1,6 @@
-import type { ChangeEvent } from 'react';
-import type { ProjectLink } from '@/entities/project';
+import type { ReactNode } from 'react';
 import type { Video } from '@/entities/video';
-import type { VideoPost, PublicationFields } from '@/entities/video-post';
+import type { PublicationFields, VideoPost } from '@/entities/video-post';
 
 export interface VideoPublicationsProps {
   projectId: string;
@@ -11,26 +10,41 @@ export interface VideoPublicationsProps {
 
 export interface PublicationDialogProps {
   projectId: string;
-  videoId?: string | undefined;
-  post?: VideoPost | undefined;
+  post: VideoPost;
   canWork: boolean;
   onClose: () => void;
 }
 
+export interface NewPublicationDialogProps {
+  projectId: string;
+  videoId?: string | undefined;
+  onClose: () => void;
+}
+
+export type PublicationSchedule = Pick<
+  PublicationFields,
+  'date' | 'time' | 'timezone'
+>;
+
 export interface PublicationFieldsProps {
-  fields: PublicationFields;
-  accounts: ProjectLink[];
+  projectId: string;
+  account: string;
+  schedule: PublicationSchedule;
+  assignee: string;
   disabled: boolean;
-  onTextChange: (
-    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => void;
-  onAccountChange: (value: string) => void;
-  onDateChange: (value: string) => void;
+  onAccountChange: (account: string) => void;
+  onDateChange: (date: string) => void;
+  onTimeChange: (time: string) => void;
+  onAssigneeChange: (assignee: string) => void;
+  /** Строки, которых нет у новой публикации */
+  children?: ReactNode;
 }
 
 export interface VideoPostRowProps {
   post: VideoPost;
   accountName: string;
+  /** Сервис аккаунта: его значок */
+  serviceId: string;
   videoTitle?: string | undefined;
   onOpen: (id: string) => void;
 }

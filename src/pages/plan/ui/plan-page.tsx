@@ -4,11 +4,10 @@ import { PushOffer } from '@/features/push';
 import {
   Button,
   EmptyState,
-  FilterBar,
+  FilterTabs,
   Loading,
   PageActions,
 } from '@/shared/ui';
-import { cn } from '@/shared/utils';
 import { NewTaskDialog } from '@/widgets/plan';
 import { usePlan } from '../hooks/use-plan';
 import type { PlanEntry } from '../types/plan';
@@ -52,30 +51,11 @@ export function PlanPage(): ReactNode {
       ) : (
         <>
           {state.hasMine && <PushOffer />}
-          <div className="mb-4 flex">
-            <FilterBar>
-              {state.scopeOptions.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={scope === option.value}
-                  data-selected={scope === option.value}
-                  onClick={() => state.onScopeSelect(option.value)}
-                  className={cn(
-                    'flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm transition-colors',
-                    scope === option.value
-                      ? 'bg-groove font-medium text-ink'
-                      : 'text-dim hover:bg-groove/50 hover:text-ink'
-                  )}
-                >
-                  {option.label}
-                  <span className="text-xs text-dim tabular-nums">
-                    {option.count}
-                  </span>
-                </button>
-              ))}
-            </FilterBar>
-          </div>
+          <FilterTabs
+            options={state.scopeOptions}
+            value={scope}
+            onChange={state.onScopeSelect}
+          />
           {!state.isOnline && (
             <p role="status" className="mb-4 text-sm text-dim">
               Сохраненные данные. Без сети список может быть неполным.

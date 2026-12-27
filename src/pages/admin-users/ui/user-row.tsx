@@ -86,7 +86,7 @@ export function UserRow({
   const isAccountOpen = isRemoval || dialog === UserDialog.Block;
 
   return (
-    <li className="flex items-center gap-3 border-b py-3 last:border-b-0">
+    <li className="flex items-center gap-3 px-4 py-3">
       <Avatar user={user} className={avatarClassName} />
       <div className={infoClassName}>
         <p className="truncate">

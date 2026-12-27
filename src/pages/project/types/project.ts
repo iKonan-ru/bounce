@@ -1,6 +1,7 @@
-import type { RefObject, ReactNode } from 'react';
+import type { RefObject } from 'react';
 import type { Project } from '@/entities/project';
 import type { SongWithStages, SongStage, SongStatus } from '@/entities/song';
+import type { FilterTab } from '@/shared/types';
 import type { UseQueryResult } from '@tanstack/react-query';
 
 /** Фильтр списка песен без отбора по статусу */
@@ -11,18 +12,6 @@ export enum FilterOption {
 
 /** Фильтр списка песен: все или один статус */
 export type SongFilter = SongStatus | FilterOption;
-
-/** Фильтр со счётчиком песен */
-export interface FilterCount {
-  songFilter: SongFilter;
-  count: number;
-}
-
-/** Края полосы, за которыми есть ещё */
-export interface ScrollEdges {
-  hasMoreLeft: boolean;
-  hasMoreRight: boolean;
-}
 
 /** Пропсы строки песни */
 export interface SongRowProps {
@@ -58,7 +47,7 @@ export interface UseProjectPageResult {
   hasNoSongs: boolean;
   hasLoadError: boolean;
   filter: SongFilter;
-  filterCounts: FilterCount[];
+  filterCounts: FilterTab<SongFilter>[];
   isCreating: boolean;
   setIsCreating: (isCreating: boolean) => void;
   isOrdering: boolean;
@@ -78,36 +67,8 @@ export interface UseProjectPageResult {
   handleFilterSelect: (songFilter: SongFilter) => void;
 }
 
-/** Пропсы кнопки фильтра */
-export interface FilterChipProps {
-  songFilter: SongFilter;
-  count: number;
-  isActive: boolean;
-  onSelect: (songFilter: SongFilter) => void;
-}
-
-/** Пропсы кнопки режима порядка */
-export interface OrderToggleProps {
-  isOrdering: boolean;
-  toggleRef: RefObject<HTMLButtonElement | null>;
-  onClick: () => void;
-}
-
 /** Пропсы раздела ссылок проекта */
 export interface LinksSectionProps {
   project: Project | undefined;
   isOrdering: boolean;
-}
-
-/** Пропсы полосы с прокруткой вбок */
-export interface FadeScrollerProps {
-  className?: string;
-  children: ReactNode;
-}
-
-/** Результат хука полосы с прокруткой вбок */
-export interface UseFadeScrollerResult {
-  scrollerRef: RefObject<HTMLDivElement | null>;
-  edges: ScrollEdges;
-  handleEdgesMeasure: () => void;
 }

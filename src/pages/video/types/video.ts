@@ -31,6 +31,10 @@ export interface MaterialRowProps {
   index: number;
   name: string;
   url: string;
+  /** Адрес не похож на ссылку: строка не сохранена */
+  isInvalid: boolean;
+  onFocus: (index: number) => void;
+  onLeave: () => void;
   onChange: (index: number, field: 'name' | 'url', value: string) => void;
   onRemove: (index: number) => void;
 }

@@ -9,6 +9,8 @@ import {
   Button,
   Loading,
   EmptyState,
+  FilterTabs,
+  OrderToggle,
   SortableList,
   Section,
 } from '@/shared/ui';
@@ -20,10 +22,7 @@ import {
   ORDER_PRESS_DELAY_MS,
 } from '../constants/project';
 import { useProjectPage } from '../hooks/use-project-page';
-import { FadeScroller } from './fade-scroller';
-import { FilterChip } from './filter-chip';
 import { LinksSection } from './links-section';
-import { OrderToggle } from './order-toggle';
 import { SongRow } from './song-row';
 
 /** Страница проекта: песни в работе, отправленные и выпущенные, ссылки проекта */
@@ -66,9 +65,6 @@ export function ProjectPage(): ReactNode {
       Новая песня
     </Button>
   );
-  const filtersClassName = cn('transition-opacity', {
-    'pointer-events-none opacity-40': isOrdering,
-  });
   const tableColumns = isReleaseEnabled ? TABLE_COLUMNS : BASIC_TABLE_COLUMNS;
   const tableHeadClassName = cn(
     'hidden px-4 py-2 text-xs text-dim',
@@ -110,22 +106,12 @@ export function ProjectPage(): ReactNode {
 
       {hasSongs && (
         <>
-          <div className="mb-3 flex items-center gap-2">
-            <FadeScroller className={filtersClassName}>
-              {filterCounts.map((filterCount) => {
-                const isActive = filter === filterCount.songFilter;
-
-                return (
-                  <FilterChip
-                    key={filterCount.songFilter}
-                    songFilter={filterCount.songFilter}
-                    count={filterCount.count}
-                    isActive={isActive}
-                    onSelect={handleFilterSelect}
-                  />
-                );
-              })}
-            </FadeScroller>
+          <FilterTabs
+            options={filterCounts}
+            value={filter}
+            onChange={handleFilterSelect}
+            isDisabled={isOrdering}
+          >
             {canOrder && (
               <OrderToggle
                 isOrdering={isOrdering}
@@ -133,7 +119,7 @@ export function ProjectPage(): ReactNode {
                 onClick={onOrderToggleClick}
               />
             )}
-          </div>
+          </FilterTabs>
 
           {isFilteredEmpty && <EmptyState>Таких песен нет</EmptyState>}
           <div aria-hidden="true" className={tableHeadClassName}>

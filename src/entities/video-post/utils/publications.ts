@@ -18,19 +18,15 @@ export function getPublicationFields(record?: VideoPost): PublicationFields {
   };
 }
 
-/** Дата в поясе публикации, включая переход летнего времени */
-export function formatPublicationDate(post: VideoPost): string {
-  if (!post.scheduled_at) {
-    return 'Без даты';
+/** Время выхода по часам устройства, как и день в getPublicationDay; без времени - пусто */
+export function getPublicationTimeLabel(post: VideoPost): string {
+  if (!post.scheduled_at || !post.time) {
+    return '';
   }
 
   return new Intl.DateTimeFormat('ru-RU', {
-    timeZone: post.timezone,
-    day: 'numeric',
-    month: 'short',
-    ...(post.time
-      ? ({ hour: '2-digit', minute: '2-digit', timeZoneName: 'short' } as const)
-      : {}),
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(new Date(post.scheduled_at));
 }
 

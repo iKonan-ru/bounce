@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { usersQuery } from '@/entities/user';
+import { GROUP_ROWS } from '@/shared/constants';
 import { useMe } from '@/shared/hooks';
 import { Button, PageHeader, Loading } from '@/shared/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -57,21 +58,23 @@ export function AdminUsersPage(): ReactNode {
       {hasLoadError && (
         <p className="text-led-red">Список пользователей не загрузился.</p>
       )}
-      <ul className="flex flex-col">
-        {listed.map((user) => {
-          const isSelf = user.id === me?.id;
+      {listed.length > 0 && (
+        <ul className={GROUP_ROWS}>
+          {listed.map((user) => {
+            const isSelf = user.id === me?.id;
 
-          return (
-            <UserRow
-              key={user.id}
-              user={user}
-              isSelf={isSelf}
-              isAdmin={isAdmin}
-              usage={storage.data?.users[user.id]}
-            />
-          );
-        })}
-      </ul>
+            return (
+              <UserRow
+                key={user.id}
+                user={user}
+                isSelf={isSelf}
+                isAdmin={isAdmin}
+                usage={storage.data?.users[user.id]}
+              />
+            );
+          })}
+        </ul>
+      )}
       <NewUserDialog open={isCreating} onOpenChange={setIsCreating} />
     </section>
   );

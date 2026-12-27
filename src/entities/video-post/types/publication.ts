@@ -13,3 +13,21 @@ export interface PublicationFields {
   timezone: string;
   offset: number;
 }
+
+/** Правка публикации */
+export type VideoPostPatch = Partial<
+  Pick<
+    VideoPost,
+    | 'title'
+    | 'text'
+    | 'status'
+    | 'account'
+    | 'anchor'
+    | 'date'
+    | 'time'
+    | 'timezone'
+    | 'offset'
+    | 'assignees'
+    | 'url'
+  >
+>;

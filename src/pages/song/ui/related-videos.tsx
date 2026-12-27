@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { videosQuery } from '@/entities/video';
 import { GROUP_ROWS } from '@/shared/constants';
@@ -29,9 +30,10 @@ export function RelatedVideos({
               key={video.id}
               to="/p/$projectId/videos/$videoId"
               params={params}
-              className="block px-4 py-3 hover:bg-groove/30"
+              className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-groove/30"
             >
-              {video.title}
+              <span className="min-w-0 flex-1">{video.title}</span>
+              <ChevronRight className="size-4 shrink-0 text-dim/60" />
             </Link>
           );
         })}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { projectQuery, useAccess, ProjectDirection } from '@/entities/project';
+import type { ProjectLink } from '@/entities/project';
 import { videosQuery } from '@/entities/video';
 import { videoPostsQuery, getPublicationDay } from '@/entities/video-post';
 import type { VideoPost } from '@/entities/video-post';
@@ -42,9 +43,12 @@ export function useVideoPublications({
     (project.data?.links ?? []).some((link) =>
       link.directions.includes(ProjectDirection.video)
     );
+  const getAccount = (post: VideoPost): ProjectLink | undefined =>
+    project.data?.links?.find((link) => link.id === post.account);
   const accountName = (post: VideoPost): string =>
-    project.data?.links?.find((link) => link.id === post.account)?.name ??
-    'Аккаунт';
+    getAccount(post)?.name ?? 'Аккаунт';
+  const serviceId = (post: VideoPost): string =>
+    getAccount(post)?.service ?? '';
   const videoTitle = (post: VideoPost): string =>
     videos.data?.find((item) => item.id === post.video)?.title ?? 'Видео';
   const published = list.filter((post) => post.status === 'published');
@@ -65,6 +69,7 @@ export function useVideoPublications({
     onCreate,
     onClose,
     accountName,
+    serviceId,
     videoTitle,
     canWork: access.canWork,
     isReleaseEnabled: access.isReleaseEnabled,

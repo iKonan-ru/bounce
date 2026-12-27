@@ -1,6 +1,9 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
-import { NO_SCROLL_EDGES, EDGE_TOLERANCE_PX } from '../constants/project';
-import type { UseFadeScrollerResult, ScrollEdges } from '../types/project';
+import { NO_SCROLL_EDGES, EDGE_TOLERANCE_PX } from '../constants/fade-scroller';
+import type {
+  UseFadeScrollerResult,
+  ScrollEdges,
+} from '../types/fade-scroller';
 
 /** Края полосы с прокруткой вбок: какие из них уходят под градиент */
 export function useFadeScroller(): UseFadeScrollerResult {

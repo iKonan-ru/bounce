@@ -1,10 +1,11 @@
 import { Plus, Trash2 } from 'lucide-react';
-import type { ChangeEvent, ReactNode } from 'react';
+import type { ChangeEvent, FocusEvent, ReactNode } from 'react';
 import { VIDEO_ASPECT_OPTIONS } from '@/entities/video';
 import { GROUP_ROWS } from '@/shared/constants';
 import {
   Section,
   Button,
+  ConfirmDialog,
   Input,
   Textarea,
   MenuSelect,
@@ -18,7 +19,7 @@ export function VideoEditor(props: VideoEditorProps): ReactNode {
   const state = useVideoEditor(props);
 
   return (
-    <form onSubmit={state.onSubmit} className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <Section title="Видео">
         <div className={GROUP_ROWS}>
           <PropRow label="Кадр">
@@ -77,6 +78,9 @@ export function VideoEditor(props: VideoEditorProps): ReactNode {
               index={index}
               name={item.name}
               url={item.url}
+              isInvalid={item.isInvalid}
+              onFocus={state.onMaterialFocus}
+              onLeave={state.onMaterialLeave}
               onChange={state.onMaterialChange}
               onRemove={state.onMaterialRemove}
             />
@@ -92,13 +96,17 @@ export function VideoEditor(props: VideoEditorProps): ReactNode {
             Добавить ссылку
           </button>
         </div>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button type="submit" disabled={!state.canSave}>
-            Сохранить
-          </Button>
-        </div>
+        {state.removedMaterialName !== undefined && (
+          <ConfirmDialog
+            open
+            onOpenChange={state.onMaterialRemoveCancel}
+            title={`Удалить "${state.removedMaterialName}"?`}
+            confirmLabel="Удалить"
+            onConfirm={state.onMaterialRemoveConfirm}
+          />
+        )}
       </Section>
-    </form>
+    </div>
   );
 }
 
@@ -107,6 +115,9 @@ function MaterialRow({
   index,
   name,
   url,
+  isInvalid,
+  onFocus,
+  onLeave,
   onChange,
   onRemove,
 }: MaterialRowProps): ReactNode {
@@ -115,10 +126,21 @@ function MaterialRow({
   const onUrl = (event: ChangeEvent<HTMLInputElement>): void =>
     onChange(index, 'url', event.target.value);
   const onDelete = (): void => onRemove(index);
+  const onFieldsFocus = (): void => onFocus(index);
+  // переход от названия к адресу - ещё не конец правки
+  const onFieldsBlur = (event: FocusEvent<HTMLDivElement>): void => {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      onLeave();
+    }
+  };
 
   return (
     <div className="flex items-center gap-2">
-      <div className="grid min-w-0 flex-1 gap-2">
+      <div
+        className="grid min-w-0 flex-1 gap-2"
+        onFocus={onFieldsFocus}
+        onBlur={onFieldsBlur}
+      >
         <Input
           aria-label="Название материала"
           placeholder="Название"
@@ -130,6 +152,7 @@ function MaterialRow({
           aria-label="Ссылка на материал"
           placeholder="https://..."
           value={url}
+          aria-invalid={isInvalid}
           onChange={onUrl}
         />
       </div>
