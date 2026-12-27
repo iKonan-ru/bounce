@@ -1,4 +1,10 @@
-import type { ChangeEvent, FormEvent, ReactNode } from 'react';
+import type {
+  ChangeEvent,
+  CSSProperties,
+  FormEvent,
+  ReactNode,
+  RefObject,
+} from 'react';
 import type {
   ArrangedProjects,
   LayoutItem,
@@ -10,9 +16,11 @@ import type {
   DragMoveEvent,
   DragStartEvent,
   DraggableSyntheticListeners,
+  DropAnimationFunction,
   SensorDescriptor,
   SensorOptions,
 } from '@dnd-kit/core';
+import type { LAYOUT_ID_ATTRIBUTE } from '../constants/motion';
 
 /** Открытое окно группы: новая (для проекта или пустая) или переименование */
 export interface GroupDialogTarget {
@@ -70,6 +78,18 @@ export interface Drop extends DropPlace {
   ids: string[];
   /** Схваченный переходит из одной группы в другую или в общий список */
   isMoved: boolean;
+  /** Насколько сдвинуть элементы того же списка, чтобы освободить место */
+  shifts: ReadonlyMap<string, Point>;
+}
+
+/** Отпущенный летит на место; пока раскладка прежняя, соседи стоят раздвинутыми */
+export interface Landing {
+  id: string;
+  /** Группа, где он окажется; null - общий список */
+  groupId: string | null;
+  /** Раскладка, из которой переносили */
+  layoutKey: string;
+  shifts: ReadonlyMap<string, Point>;
 }
 
 /** Точка на экране */
@@ -108,6 +128,9 @@ export interface DragState {
   axis: DragAxis;
   isDisabled: boolean;
   drop: Drop | null;
+  shifts: ReadonlyMap<string, Point>;
+  /** Отпущенный: сам скрыт, пока летит его копия */
+  landingId: string | undefined;
 }
 
 /** Что нужно переносу от раскладки */
@@ -129,6 +152,11 @@ export interface LayoutDragAreaProps extends LayoutDragParams {
 /** Перенос проектов и групп */
 export interface UseLayoutDragResult {
   dragState: DragState;
+  rootRef: RefObject<HTMLDivElement | null>;
+  /** Меняется вместе с местами проектов и групп */
+  motionKey: string;
+  isShifting: boolean;
+  dropAnimation: DropAnimationFunction;
   sensors: SensorDescriptor<SensorOptions>[];
   announcements: Announcements;
   /** Схваченный проект или группа */
@@ -142,8 +170,23 @@ export interface UseLayoutDragResult {
   onDragCancel: () => void;
 }
 
+/** Пропсы блока, в котором проекты и группы переезжают плавно */
+export interface LayoutMotionProps {
+  motionKey: string;
+  rootRef: RefObject<HTMLDivElement | null>;
+  children: ReactNode;
+}
+
+/** На элемент, который двигается целиком */
+export interface MotionProps {
+  [LAYOUT_ID_ATTRIBUTE]: string;
+  style: CSSProperties | undefined;
+}
+
 /** Пропсы корня области переноса */
 export interface DragRootProps {
+  rootRef: RefObject<HTMLDivElement | null>;
+  isShifting: boolean;
   children: ReactNode;
 }
 
@@ -152,6 +195,7 @@ export interface UseLayoutItemResult {
   setNodeRef: (element: HTMLElement | null) => void;
   /** На то, за что хватают: ссылку или кнопку */
   listeners: DraggableSyntheticListeners;
+  motionProps: MotionProps;
   /** Бледность на прежнем месте, линия места и подсветка группы */
   dragClassName: string;
 }
@@ -159,5 +203,6 @@ export interface UseLayoutItemResult {
 /** Раскрытое содержимое группы */
 export interface UseGroupContentResult {
   setNodeRef: (element: HTMLElement | null) => void;
+  motionProps: MotionProps;
   dragClassName: string;
 }

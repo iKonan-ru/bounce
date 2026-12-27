@@ -7,4 +7,6 @@ export const DragContext = createContext<DragState>({
   axis: DragAxis.Column,
   isDisabled: true,
   drop: null,
+  shifts: new Map(),
+  landingId: undefined,
 });

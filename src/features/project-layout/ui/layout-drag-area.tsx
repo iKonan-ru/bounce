@@ -3,23 +3,34 @@ import { createPortal } from 'react-dom';
 import { DRAG_OVERLAY_Z_INDEX } from '@/shared/constants';
 import { cn } from '@/shared/utils';
 import { DndContext, DragOverlay, useDroppable } from '@dnd-kit/core';
+import { useCombinedRefs } from '@dnd-kit/utilities';
 import { DRAG_ROOT_ID } from '../constants/layout';
+import { SHIFT_CLASS_NAME } from '../constants/motion';
 import { useLayoutDrag } from '../hooks/use-layout-drag';
 import type { DragRootProps, LayoutDragAreaProps } from '../types/layout';
 import { DragAxis } from '../types/layout';
 import { DragContext } from './drag-context';
+import { LayoutMotion } from './layout-motion';
 
 /** Корень: за его пределами места нет */
-function DragRoot({ children }: DragRootProps): ReactNode {
+function DragRoot({ rootRef, isShifting, children }: DragRootProps): ReactNode {
   const { setNodeRef } = useDroppable({ id: DRAG_ROOT_ID });
+  const setRefs = useCombinedRefs<HTMLDivElement>(setNodeRef, (element) => {
+    rootRef.current = element;
+  });
 
-  return <div ref={setNodeRef}>{children}</div>;
+  return (
+    <div ref={setRefs} className={cn({ [SHIFT_CLASS_NAME]: isShifting })}>
+      {children}
+    </div>
+  );
 }
 
 /**
  * Область, внутри которой проекты и группы переносят на новое место
  *
- * Схваченный рисуется поверх страницы, место показывает линия, а группу - подсветка и подпись
+ * Схваченный рисуется поверх страницы. В своём списке соседи расступаются, в другом место
+ * показывает линия, а группу - подсветка и подпись
  */
 export function LayoutDragArea({
   renderCopy,
@@ -28,6 +39,10 @@ export function LayoutDragArea({
 }: LayoutDragAreaProps): ReactNode {
   const {
     dragState,
+    rootRef,
+    motionKey,
+    isShifting,
+    dropAnimation,
     sensors,
     announcements,
     activeItem,
@@ -50,10 +65,17 @@ export function LayoutDragArea({
       onDragCancel={onDragCancel}
     >
       <DragContext value={dragState}>
-        <DragRoot>{children}</DragRoot>
+        <LayoutMotion motionKey={motionKey} rootRef={rootRef}>
+          <DragRoot rootRef={rootRef} isShifting={isShifting}>
+            {children}
+          </DragRoot>
+        </LayoutMotion>
       </DragContext>
       {createPortal(
-        <DragOverlay dropAnimation={null} zIndex={DRAG_OVERLAY_Z_INDEX}>
+        <DragOverlay
+          dropAnimation={dropAnimation}
+          zIndex={DRAG_OVERLAY_Z_INDEX}
+        >
           {activeItem && (
             <div
               className={cn('relative cursor-grabbing', {

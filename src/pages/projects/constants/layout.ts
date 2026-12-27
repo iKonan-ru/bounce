@@ -14,14 +14,22 @@ export const PROJECT_COUNT_RULES = new Intl.PluralRules('ru');
 export const PROJECT_COUNT_WORDS: Partial<Record<Intl.LDMLPluralRule, string>> =
   { one: 'проект', few: 'проекта', many: 'проектов' };
 
-/** Сетка карточек проектов */
+/**
+ * Сетка карточек проектов
+ *
+ * Расстояние между рядами - отступ самих карточек (CARD_PLACE_CLASS_NAME), а не gap: ряд со
+ * свёрнутой группой должен занимать ровно ноль
+ */
 export const PROJECT_GRID_CLASS_NAME =
-  'grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 xl:grid-cols-3';
+  '-mb-3 grid grid-cols-[minmax(0,1fr)] gap-x-3 sm:grid-cols-2 xl:grid-cols-3';
+
+/** Место карточки в сетке */
+export const CARD_PLACE_CLASS_NAME = 'pb-3';
 
 /**
  * Общая сетка с группами
  *
- * Содержимое раскрытой группы занимает ряд целиком сразу под её рядом: dense дополняет сам ряд
+ * Содержимое группы занимает ряд целиком сразу под её рядом: dense дополняет сам ряд
  * следующими карточками, и пустых мест не остаётся
  */
 export const LAYOUT_GRID_CLASS_NAME = 'grid-flow-row-dense [--gap:0.75rem]';

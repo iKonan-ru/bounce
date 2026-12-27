@@ -73,7 +73,9 @@ export function SidebarProjectItem({
   itemClassName,
 }: SidebarProjectItemProps): ReactNode {
   const isCurrent = project.id === currentProjectId;
-  const { setNodeRef, listeners, dragClassName } = useLayoutItem(project.id);
+  const { setNodeRef, listeners, motionProps, dragClassName } = useLayoutItem(
+    project.id
+  );
   const me = useMe();
   const access = getAbilities(getProjectRole(project, me?.id));
   const { pathname } = useLocation();
@@ -108,7 +110,11 @@ export function SidebarProjectItem({
   );
 
   return (
-    <div ref={setNodeRef} className={cn('flex flex-col', dragClassName)}>
+    <div
+      ref={setNodeRef}
+      {...motionProps}
+      className={cn('flex flex-col', dragClassName)}
+    >
       <DropdownMenu
         open={!isWide && isMenuOpen}
         onOpenChange={onMenuOpenChange}

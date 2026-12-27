@@ -191,6 +191,61 @@ function getAllowedPlace(
     : { id: lastPinned ?? place.id, side: DropSide.After };
 }
 
+/** Ключ раскладки: порядок и группы, как они на экране */
+export function getLayoutKey(arranged: ArrangedProjects): string {
+  return JSON.stringify(getLists(arranged));
+}
+
+/** Сдвиги, с которыми элементы списка стоят в новом порядке ids */
+function getShifts(
+  currentIds: readonly string[],
+  ids: readonly string[],
+  { boundsById, axis }: DropSearch
+): Map<string, Point> {
+  const blocks = new Map<string, Bounds>();
+  for (const id of currentIds) {
+    const bounds = boundsById.get(id);
+
+    if (!bounds) {
+      return new Map();
+    }
+
+    // раскрытая группа в списке двигается вместе с содержимым
+    const content = boundsById.get(GROUP_CONTENT_PREFIX + id);
+    const { top, left, right, bottom } = bounds;
+    blocks.set(id, { top, left, right, bottom: content?.bottom ?? bottom });
+  }
+
+  const slots = [...blocks.values()];
+  const [first, second] = slots;
+
+  if (!first || !second) {
+    return new Map();
+  }
+
+  const shifts = new Map<string, Point>();
+  let nextTop = first.top;
+  for (const [index, id] of ids.entries()) {
+    const own = blocks.get(id);
+    const slot = slots[index];
+
+    if (!own || !slot) {
+      continue;
+    }
+
+    // карточки в ряд одного размера и меняются местами, строки разной высоты встают друг за другом
+    shifts.set(
+      id,
+      axis === DragAxis.Row
+        ? { x: slot.left - own.left, y: slot.top - own.top }
+        : { x: 0, y: nextTop - own.top }
+    );
+    nextTop += own.bottom - own.top + (second.top - first.bottom);
+  }
+
+  return shifts;
+}
+
 /** Куда встанет схваченный, если отпустить сейчас; останется на месте - null */
 export function findDrop(search: DropSearch): Drop | null {
   const { arranged, activeId } = search;
@@ -222,7 +277,13 @@ export function findDrop(search: DropSearch): Drop | null {
 
   if (isInto) {
     return isMoved
-      ? { ...place, groupId: target.groupId, ids: [...ids, activeId], isMoved }
+      ? {
+          ...place,
+          groupId: target.groupId,
+          ids: [...ids, activeId],
+          isMoved,
+          shifts: new Map(),
+        }
       : null;
   }
 
@@ -234,10 +295,21 @@ export function findDrop(search: DropSearch): Drop | null {
   const index =
     ids.indexOf(allowed.id) + (allowed.side === DropSide.After ? 1 : 0);
   ids.splice(index, 0, activeId);
+  const currentIds = getIds(target);
   const isSame =
-    !isMoved && getIds(target).every((id, position) => id === ids[position]);
+    !isMoved && currentIds.every((id, position) => id === ids[position]);
 
-  return isSame ? null : { ...allowed, groupId: target.groupId, ids, isMoved };
+  if (isSame) {
+    return null;
+  }
+
+  return {
+    ...allowed,
+    groupId: target.groupId,
+    ids,
+    isMoved,
+    shifts: isMoved ? new Map() : getShifts(currentIds, ids, search),
+  };
 }
 
 /** Правка раскладки: перенести и поставить на место */

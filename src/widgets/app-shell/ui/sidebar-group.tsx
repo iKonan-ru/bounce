@@ -46,7 +46,7 @@ export function SidebarGroup({
   );
 
   return (
-    <div className="flex flex-col">
+    <div {...row.motionProps} className="flex flex-col">
       <div ref={row.setNodeRef} className={row.dragClassName}>
         <button
           type="button"
