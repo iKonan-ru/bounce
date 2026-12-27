@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Trash2 } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ProjectDirection } from '@/entities/project';
 import { OTHER_SERVICE, ServiceIcon, OTHER_NAME_MAX } from '@/entities/service';
@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
   Label,
+  SelectButton,
   DropdownMenu,
   DropdownMenuTrigger,
   Button,
@@ -96,20 +97,17 @@ export function LinkForm(props: LinkFormProps): ReactNode {
         <div className="flex items-start gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
+              <SelectButton
                 aria-label={serviceLabel}
                 title={pickedService?.name}
-                className="h-10 shrink-0 gap-1.5 px-2.5 font-normal"
+                className="mr-0 -ml-2 h-10 shrink-0"
               >
                 {pickedService ? (
                   <ServiceIcon service={pickedService} className="size-4" />
                 ) : (
                   <span className="text-dim">Сервис</span>
                 )}
-                <ChevronDown className="size-4 shrink-0 text-dim" />
-              </Button>
+              </SelectButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="start"

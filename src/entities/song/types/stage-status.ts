@@ -14,14 +14,6 @@ export interface StageStatusPickerProps {
   readOnly?: boolean;
 }
 
-/** Пропсы пункта списка статусов */
-export interface StageStatusItemProps {
-  status: StageStatus;
-  /** Статус, который сейчас у этапа */
-  currentStatus: StageStatus;
-  onSelect: (status: StageStatus) => void;
-}
-
 /** Пропсы сведений под названием этапа */
 export interface StageRowDetailsProps {
   status: StageStatus;

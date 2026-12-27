@@ -1,4 +1,3 @@
-import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
   Popover,
@@ -6,6 +5,7 @@ import {
   Button,
   PopoverContent,
   Segmented,
+  SelectButton,
 } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 import { KEY_MODE_OPTIONS } from '../constants/key-picker';
@@ -39,19 +39,13 @@ export function KeyPicker({
   return (
     <Popover open={isOpen} onOpenChange={onPopoverOpenChange}>
       <PopoverTrigger asChild>
-        <Button
-          id="song-key"
-          variant="ghost"
-          disabled={disabled}
-          className="-mr-2 h-9 gap-1.5 px-2 font-normal"
-        >
+        <SelectButton id="song-key" disabled={disabled} isDim={!currentKey}>
           {currentKey ? (
             <KeyLabel songKey={currentKey} />
           ) : (
-            <span className="text-dim">не указана</span>
+            <span>не указана</span>
           )}
-          <ChevronDown className="size-4 text-dim" />
-        </Button>
+        </SelectButton>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 space-y-3">
         <Segmented

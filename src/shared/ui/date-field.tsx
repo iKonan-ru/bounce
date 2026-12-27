@@ -6,6 +6,7 @@ import { cn } from '../utils/cn';
 import { Button } from './kit/button';
 import { Calendar } from './kit/calendar';
 import { Popover, PopoverTrigger, PopoverContent } from './kit/popover';
+import { SelectButton } from './select-button';
 
 /** Дата без времени (срок этапа, релиз): кнопка с датой, по нажатию - календарь */
 export function DateField({
@@ -15,7 +16,6 @@ export function DateField({
   placeholder = 'Выбрать дату',
   disabled,
   isOverdue,
-  isQuiet,
   isClearable = true,
 }: DateFieldProps): ReactNode {
   const {
@@ -29,32 +29,23 @@ export function DateField({
     onDateSelect,
     onClearClick,
   } = useDateField({ value, onChange, placeholder, disabled, isClearable });
-  const triggerVariant = isQuiet ? 'ghost' : 'outline';
-  const clearButtonSize = isQuiet ? 'icon-sm' : 'icon';
-  const triggerClassName = cn(
-    {
-      '-mr-2 h-9 gap-2 px-2 font-normal': isQuiet,
-      'h-11 justify-start gap-2 px-3 font-normal': !isQuiet,
-      'text-dim': !value,
-      'text-led-red': isOverdue,
-    },
-    'disabled:opacity-100'
-  );
 
   return (
     <div className="flex items-center gap-1">
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
-          <Button
+          <SelectButton
             id={id}
-            type="button"
-            variant={triggerVariant}
             disabled={disabled}
-            className={triggerClassName}
+            isDim={!value}
+            hasChevron={!disabled}
+            className={cn('disabled:opacity-100', {
+              'text-led-red': isOverdue,
+            })}
           >
             <CalendarDays className="size-4" />
             {triggerLabel}
-          </Button>
+          </SelectButton>
         </PopoverTrigger>
         <PopoverContent align="end">
           <Calendar
@@ -70,7 +61,7 @@ export function DateField({
         <Button
           type="button"
           variant="ghost"
-          size={clearButtonSize}
+          size="icon-sm"
           aria-label="Убрать дату"
           className="text-dim"
           onClick={onClearClick}

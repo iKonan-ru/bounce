@@ -8,8 +8,6 @@ export interface DateFieldProps {
   disabled?: boolean;
   /** Дата просрочена: красным */
   isOverdue?: boolean;
-  /** В строке свойств - тихая кнопка без рамки */
-  isQuiet?: boolean;
   /** False - выбранную дату можно сменить, но не убрать (дата релиза отправленной песни) */
   isClearable?: boolean;
 }

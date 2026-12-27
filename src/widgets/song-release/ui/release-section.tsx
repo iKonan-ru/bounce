@@ -110,7 +110,6 @@ export function ReleaseSection({
         <PropRow label="Дата релиза">
           {isEditable ? (
             <DateField
-              isQuiet
               id="song-release"
               value={targetRelease}
               placeholder="Не выбрана"

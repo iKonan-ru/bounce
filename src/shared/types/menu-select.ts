@@ -21,6 +21,8 @@ export interface MenuSelectProps<Value extends string> {
   /** Значение-пустышка ("Без песни", "Нет доступа") - приглушённым цветом */
   isDim?: boolean;
   disabled?: boolean;
+  /** Менять нельзя: значение обычным текстом, без выбора */
+  isReadOnly?: boolean | undefined;
   className?: string;
   align?: 'start' | 'end';
 }

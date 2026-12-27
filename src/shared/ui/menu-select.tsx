@@ -1,11 +1,10 @@
-import { ChevronDown, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type {
   MenuSelectProps,
   MenuSelectItemProps,
 } from '../types/menu-select';
 import { cn } from '../utils/cn';
-import { Button } from './kit/button';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -13,11 +12,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuItem,
 } from './kit/dropdown-menu';
+import { SelectButton } from './select-button';
 
 /**
  * Выбор одного варианта, как у статусов: тихая кнопка со стрелкой, меню с галочкой у текущего
  *
- * Единый вид для всех выпадающих списков в строках свойств
+ * Единый вид для всех выпадающих списков
  */
 export function MenuSelect<Value extends string>({
   value,
@@ -26,32 +26,39 @@ export function MenuSelect<Value extends string>({
   label,
   isDim,
   disabled,
+  isReadOnly,
   className,
   align = 'end',
 }: MenuSelectProps<Value>): ReactNode {
   const currentOption = options.find((option) => option.value === value);
   const currentLabel = currentOption?.label ?? '';
   const triggerLabel = `${label}: ${currentLabel}`;
-  const triggerClassName = cn(
-    '-mr-2 h-9 max-w-56 gap-1.5 px-2 font-normal',
-    { 'text-dim': isDim },
-    className
-  );
+
+  if (isReadOnly) {
+    return (
+      <span
+        className={cn('flex min-w-0 items-center gap-2 text-sm', {
+          'text-dim': isDim,
+        })}
+      >
+        {currentOption?.icon}
+        <span className="truncate">{currentLabel}</span>
+      </span>
+    );
+  }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
+        <SelectButton
+          isDim={isDim}
           disabled={disabled}
           aria-label={triggerLabel}
-          className={triggerClassName}
+          className={cn('max-w-56', className)}
         >
           {currentOption?.icon}
-          <span className="truncate">{currentOption?.label}</span>
-          <ChevronDown className="size-4 shrink-0 text-dim" />
-        </Button>
+          <span className="truncate">{currentLabel}</span>
+        </SelectButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align={align}

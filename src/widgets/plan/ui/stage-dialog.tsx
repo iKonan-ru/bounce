@@ -77,7 +77,6 @@ export function StageDialog(props: StageDialogProps): ReactNode {
           </PropRow>
           <PropRow label="Срок">
             <DateField
-              isQuiet
               disabled={!canWork}
               value={deadline}
               isOverdue={isOverdue}

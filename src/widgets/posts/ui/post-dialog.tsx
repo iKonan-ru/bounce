@@ -110,7 +110,7 @@ export function PostDialog({
               label="Песня"
               value={songValue}
               isDim={!song}
-              disabled={!canWork}
+              isReadOnly={!canWork}
               onChange={onSongChange}
               options={songOptions}
             />
@@ -156,7 +156,6 @@ export function PostDialog({
           ) : (
             <PropRow label="Дата">
               <DateField
-                isQuiet
                 disabled={!canWork}
                 value={postDate}
                 placeholder="Без даты"

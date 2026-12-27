@@ -29,12 +29,11 @@ export function PublicationFieldsEditor(
           isDim={account === ''}
           options={accountOptions}
           onChange={props.onAccountChange}
-          disabled={disabled}
+          isReadOnly={disabled}
         />
       </PropRow>
       <PropRow label="Дата">
         <DateField
-          isQuiet
           disabled={disabled}
           value={schedule.date}
           placeholder="Без даты"

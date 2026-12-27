@@ -67,7 +67,6 @@ export function TaskDialog({
         <div className={GROUP_ROWS}>
           <PropRow label="Срок">
             <DateField
-              isQuiet
               id="task-due"
               disabled={!canWork}
               value={due}
@@ -93,7 +92,7 @@ export function TaskDialog({
                     className="max-w-full"
                     value={mediaValue}
                     isDim={!task.song && !task.video}
-                    disabled={!canWork}
+                    isReadOnly={!canWork}
                     onChange={onMediaChange}
                     options={mediaOptions}
                   />

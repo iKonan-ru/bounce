@@ -41,7 +41,6 @@ export function StageFields({
       </PropRow>
       <PropRow label="Срок">
         <DateField
-          isQuiet
           disabled={!canWork}
           value={deadline}
           isOverdue={isLate}

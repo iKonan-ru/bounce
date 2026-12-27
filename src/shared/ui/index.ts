@@ -40,6 +40,8 @@ export { HeaderStatus } from './header-status';
 
 export { MenuSelect } from './menu-select';
 
+export { SelectButton } from './select-button';
+
 export { NotFoundScreen } from './not-found-screen';
 
 export { PageHeader } from './page-header';
