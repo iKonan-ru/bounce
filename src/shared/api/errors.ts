@@ -38,6 +38,14 @@ export function checkIsNetworkError(error: unknown): boolean {
   return error instanceof Error && NETWORK_ERROR_RE.test(error.message);
 }
 
+/** Ответа приложения нет: обрыв сети, сбой сервера или прокси */
+export function checkIsServerUnavailable(error: unknown): boolean {
+  const isServerError =
+    error instanceof ClientResponseError && error.status >= SERVER_ERROR_STATUS;
+
+  return isServerError || checkIsNetworkError(error);
+}
+
 /** Код ошибки поля из ответа PocketBase (data.<поле>.code) */
 export function getFieldCode(
   error: ClientResponseError,

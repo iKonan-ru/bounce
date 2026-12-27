@@ -10,7 +10,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Navigate, Outlet } from '@tanstack/react-router';
 import { MAIN_CLASS_NAME } from '../constants/app-shell';
 import { useAppLayout } from '../hooks/use-app-layout';
+import { useConnection } from '../hooks/use-connection';
 import type { SignInProps } from '../types/app-shell';
+import { ConnectionLost } from './connection-lost';
 import { MobileProfile } from './mobile-profile';
 import { Sidebar } from './sidebar';
 import { TabBar } from './tab-bar';
@@ -73,6 +75,13 @@ function AppLayout(): ReactNode {
     tabProjectId,
     tabSection,
   } = useAppLayout();
+  const { isLost, isChecking, onRetryClick } = useConnection();
+
+  if (isLost) {
+    return (
+      <ConnectionLost isChecking={isChecking} onRetryClick={onRetryClick} />
+    );
+  }
 
   return (
     <div className="min-h-dvh md:flex">

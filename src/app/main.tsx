@@ -15,12 +15,12 @@ import {
   persister,
   pb,
   clearOfflineData,
-  getKeyRoot,
+  checkIsPersisted,
   refreshNoteAccess,
   syncPush,
 } from '@/shared/api';
-import { CACHE_MAX_AGE, CACHE_BUSTER, SECRET_ROOTS } from '@/shared/constants';
-import type { Query, QueryCacheNotifyEvent } from '@tanstack/react-query';
+import { CACHE_MAX_AGE, CACHE_BUSTER } from '@/shared/constants';
+import type { QueryCacheNotifyEvent } from '@tanstack/react-query';
 import { QueryClient } from '@tanstack/react-query';
 import type { PersistQueryClientProviderProps } from '@tanstack/react-query-persist-client';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
@@ -69,13 +69,6 @@ function checkShouldRetry(failureCount: number, error: Error): boolean {
   }
 
   return failureCount < MAX_QUERY_RETRIES;
-}
-
-/** В кэш устройства - только загруженное и без секретов: ключа 2FA и одноразовых ссылок */
-function checkIsPersisted(query: Query): boolean {
-  const isSecret = SECRET_ROOTS.has(getKeyRoot(query.queryKey));
-
-  return query.state.status === 'success' && !isSecret;
 }
 
 /** Id вошедшего пользователя; без действующей сессии - пустая строка */

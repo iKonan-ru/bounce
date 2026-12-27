@@ -15,6 +15,7 @@ import {
 } from '../constants/auth';
 import type { AuthErrorCode, TotpSetup } from '../types/auth';
 import { LoginResult } from '../types/auth';
+import { forgetDroppedUser, rememberDroppedUser } from './account-state';
 
 /** Когда сессия продлена в последний раз, мс; 0 - ещё не продлевалась */
 let lastRefreshedAt = 0;
@@ -43,6 +44,7 @@ export async function login(
     await pb
       .collection(Collections.Users)
       .authWithPassword(identity, password, options);
+    forgetDroppedUser();
 
     return LoginResult.Ok;
   } catch (error) {
@@ -67,6 +69,7 @@ export async function login(
 /** Явный выход (кнопка): кроме сессии стираются черновики заметок и отключаются уведомления */
 export function logout(): void {
   forgetReturn();
+  forgetDroppedUser();
   clearTextDrafts();
   void clearOutbox();
   void clearVoiceDrafts().catch(console.error);
@@ -80,6 +83,12 @@ export function logout(): void {
  * Черновики остаются и уйдут, когда он войдёт снова (entities/note/store/outbox.ts)
  */
 export function dropSession(): void {
+  const userId = pb.authStore.record?.id;
+
+  if (userId) {
+    rememberDroppedUser(userId);
+  }
+
   pb.authStore.clear();
 }
 

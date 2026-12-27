@@ -32,4 +32,6 @@ export enum QueryRoot {
   TotpSetup = 'totp-setup',
   /** Одноразовая ссылка: приглашение или новый пароль */
   AccessLink = 'access-link',
+  /** Закрыт ли вход в учётную запись */
+  AccountState = 'account-state',
 }

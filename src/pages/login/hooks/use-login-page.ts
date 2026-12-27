@@ -7,6 +7,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { NON_DIGIT_RE } from '../constants/login';
 import type { UseLoginPageResult } from '../types/login';
 import { LoginStep } from '../types/login';
+import { useClosedAccount } from './use-closed-account';
 
 /** Вход по шагам: логин и пароль, затем код 2FA */
 export function useLoginPage(): UseLoginPageResult {
@@ -18,6 +19,7 @@ export function useLoginPage(): UseLoginPageResult {
   const [step, setStep] = useState<LoginStep>(LoginStep.Password);
   const [error, setError] = useState('');
   const [isBusy, setIsBusy] = useState(false);
+  const account = useClosedAccount();
   const isCodeStep = step === LoginStep.Code;
 
   const handleLoginResult = async (result: LoginResult): Promise<void> => {
@@ -43,9 +45,8 @@ export function useLoginPage(): UseLoginPageResult {
     if (result === LoginResult.UserDisabled) {
       setStep(LoginStep.Password);
       setCode('');
-      setError(
-        'Учётная запись заблокирована. Чтобы снова входить, обратитесь к администратору.'
-      );
+      setPassword('');
+      account.onBlocked();
 
       return;
     }
@@ -89,6 +90,7 @@ export function useLoginPage(): UseLoginPageResult {
 
   return {
     isLoggedIn: me !== null,
+    account,
     username,
     password,
     code,

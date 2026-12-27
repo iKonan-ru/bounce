@@ -12,6 +12,16 @@ export enum LoginResult {
   BadCredentials = 'bad_credentials',
 }
 
+/** Что с учётной записью, сессия которой закрылась */
+export enum AccountState {
+  /** Действует: можно войти снова */
+  Active = 'active',
+  /** Заблокирована администратором */
+  Blocked = 'blocked',
+  /** Удалена */
+  Deleted = 'deleted',
+}
+
 /** Код отказа входа */
 export type AuthErrorCode =
   LoginResult.TotpRequired | LoginResult.TotpInvalid | LoginResult.UserDisabled;

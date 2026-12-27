@@ -3,6 +3,7 @@ import { Label, Input, PasswordInput, Logo, Button } from '@/shared/ui';
 import { Navigate } from '@tanstack/react-router';
 import { useLoginPage } from '../hooks/use-login-page';
 import type { PasswordFieldsProps, CodeFieldProps } from '../types/login';
+import { AccessClosed } from './access-closed';
 
 /** Поля логина и пароля */
 function PasswordFields({
@@ -64,6 +65,7 @@ function CodeField({ code, onCodeChange }: CodeFieldProps): ReactNode {
 export function LoginPage(): ReactNode {
   const {
     isLoggedIn,
+    account,
     username,
     password,
     code,
@@ -79,6 +81,20 @@ export function LoginPage(): ReactNode {
 
   if (isLoggedIn) {
     return <Navigate to="/" replace />;
+  }
+
+  // форма не должна мелькнуть перед экраном закрытого доступа
+  if (account.isPending) {
+    return null;
+  }
+
+  if (account.closedState) {
+    return (
+      <AccessClosed
+        state={account.closedState}
+        onOtherLoginClick={account.onOtherLoginClick}
+      />
+    );
   }
 
   const passwordFields = (

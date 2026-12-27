@@ -8,11 +8,11 @@ export function StorageStatus({ storage }: StorageStatusProps): ReactNode {
 
   if (storage.is_full) {
     return (
-      <p className="text-sm text-led-red">
+      <p className="mb-4 text-sm text-led-red">
         {freeLabel}. Новые файлы не принимаются: удалите ненужные.
       </p>
     );
   }
 
-  return <p className="text-sm text-dim">{freeLabel}</p>;
+  return <p className="mb-4 text-sm text-dim">{freeLabel}</p>;
 }

@@ -40,3 +40,30 @@ onRecordAuthRequest((event) => {
 
   return event.next();
 }, 'users');
+
+// Почему закрылась сессия: прежний токен после блокировки не проверить, поэтому приложение
+// спрашивает по id. Случайный id знают сам человек и люди его проектов, а они и так видят, что он
+// заблокирован или удалён.
+//
+//   GET /api/bounce/users/{id}/state -> { state: 'active' | 'blocked' | 'deleted' }
+routerAdd('GET', '/api/bounce/users/{id}/state', (event) => {
+  let state = 'active';
+
+  try {
+    const user = event.app.findRecordById(
+      'users',
+      event.request.pathValue('id')
+    );
+
+    if (user.getBool('deleted')) {
+      state = 'deleted';
+    } else if (user.getBool('disabled')) {
+      state = 'blocked';
+    }
+  } catch {
+    // без общих записей учётная запись удаляется целиком
+    state = 'deleted';
+  }
+
+  return event.json(200, { state });
+});

@@ -7,12 +7,13 @@ export {
 
 export {
   checkIsNetworkError,
+  checkIsServerUnavailable,
   getErrorText,
   getFieldCode,
   getSendVerdict,
 } from './errors';
 
-export { clearOfflineData, persister } from './offline';
+export { checkIsPersisted, clearOfflineData, persister } from './offline';
 
 export { applyOptimisticEdit, checkIsEditInFlight } from './optimistic';
 

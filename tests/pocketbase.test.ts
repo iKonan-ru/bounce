@@ -1799,6 +1799,9 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
           other.client,
           Collections.Users
         ).getOne(guest.id);
+        expect(
+          await createClient().send(`/api/bounce/users/${erased.id}/state`, {})
+        ).toEqual({ state: 'deleted' });
         expect([erased.name, erased.deleted, erased.disabled]).toEqual([
           'Удалённый пользователь',
           true,
@@ -2354,7 +2357,13 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
         // своё имя главный по-прежнему меняет
         await usersCollection.update(konan.id, { name: 'Konan' });
 
+        const getState = (id: string): Promise<unknown> =>
+          createClient().send(`/api/bounce/users/${id}/state`, {});
+        expect(await getState(ninaId)).toEqual({ state: 'active' });
         await usersCollection.update(ninaId, { disabled: true });
+        // экран входа без сессии узнаёт, почему она закрылась
+        expect(await getState(ninaId)).toEqual({ state: 'blocked' });
+        expect(await getState('missing00000000')).toEqual({ state: 'deleted' });
         // прежняя сессия закрыта
         await expect(
           nina.collection(Collections.Users).authRefresh()
