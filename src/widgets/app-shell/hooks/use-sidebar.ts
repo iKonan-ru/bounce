@@ -133,6 +133,11 @@ export function useSidebar({
     'text-dim hover:bg-groove/60 hover:text-ink': !isOnProfile,
   });
 
+  // черта отделяет создание от списка; пустой список отделять не от чего
+  const createClassName = cn('flex flex-col gap-1', {
+    'mt-3 border-t border-border/70 pt-4 dark:border-border/50': hasProjects,
+  });
+
   return {
     projects: arranged,
     canArrange,
@@ -152,6 +157,7 @@ export function useSidebar({
     projectsLinkClassName: getNavLinkClassName(itemClassName, isOnProjects),
     newProjectTitle: getNavTip('Новый проект', isWide),
     newProjectClassName: getNavLinkClassName(itemClassName, false),
+    createClassName,
     canAddGroup: canArrange && hasProjects,
     newGroupTarget,
     onGroupAddClick: () => setNewGroupTarget({ name: '' }),

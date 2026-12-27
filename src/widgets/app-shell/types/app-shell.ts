@@ -147,6 +147,8 @@ export interface UseSidebarResult {
   projectsLinkClassName: string;
   newProjectTitle: string | undefined;
   newProjectClassName: string;
+  /** Блок "Новая группа" и "Новый проект" под списком */
+  createClassName: string;
   /** Группу можно создать: проекты есть и раскладка загружена */
   canAddGroup: boolean;
   newGroupTarget: GroupDialogTarget | null;

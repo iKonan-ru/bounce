@@ -49,6 +49,7 @@ export function Sidebar({
     projectsLinkClassName,
     newProjectTitle,
     newProjectClassName,
+    createClassName,
     canAddGroup,
     newGroupTarget,
     onGroupAddClick,
@@ -125,29 +126,34 @@ export function Sidebar({
               itemClassName={itemClassName}
             />
           )}
-          {canAddGroup && (
+          {(canAddGroup || canCreateProjects) && (
             <Collapse isOpen={isWide}>
-              <button
-                type="button"
-                onClick={onGroupAddClick}
-                className={cn(newProjectClassName, 'w-full')}
-              >
-                <FolderPlus className="size-4 shrink-0" strokeWidth={1.75} />
-                <NavLabel text="Новая группа" isWide={isWide} />
-              </button>
-            </Collapse>
-          )}
-          {canCreateProjects && (
-            <Collapse isOpen={isWide}>
-              <Link
-                to="/projects"
-                search={CREATE_PROJECT_SEARCH}
-                title={newProjectTitle}
-                className={newProjectClassName}
-              >
-                <Plus className="size-4 shrink-0" />
-                <NavLabel text="Новый проект" isWide={isWide} />
-              </Link>
+              <div className={createClassName}>
+                {canAddGroup && (
+                  <button
+                    type="button"
+                    onClick={onGroupAddClick}
+                    className={cn(newProjectClassName, 'w-full')}
+                  >
+                    <FolderPlus
+                      className="size-4 shrink-0"
+                      strokeWidth={1.75}
+                    />
+                    <NavLabel text="Новая группа" isWide={isWide} />
+                  </button>
+                )}
+                {canCreateProjects && (
+                  <Link
+                    to="/projects"
+                    search={CREATE_PROJECT_SEARCH}
+                    title={newProjectTitle}
+                    className={newProjectClassName}
+                  >
+                    <Plus className="size-4 shrink-0" />
+                    <NavLabel text="Новый проект" isWide={isWide} />
+                  </Link>
+                )}
+              </div>
             </Collapse>
           )}
         </nav>
