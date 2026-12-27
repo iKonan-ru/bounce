@@ -15,6 +15,7 @@ export const Collections = {
 	Notes: "notes",
 	OtherStages: "other_stages",
 	Posts: "posts",
+	ProjectLayouts: "project_layouts",
 	ProjectTasks: "project_tasks",
 	Projects: "projects",
 	PromoTemplates: "promo_templates",
@@ -30,6 +31,8 @@ export const Collections = {
 	VideoPosts: "video_posts",
 	VideoStages: "video_stages",
 	Videos: "videos",
+	ZzDocs: "zz_docs",
+	ZzMime: "zz_mime",
 } as const
 export type Collections = typeof Collections[keyof typeof Collections]
 
@@ -216,6 +219,14 @@ export type PostsRecord<Tplatforms = unknown> = {
 	text?: string
 	title: string
 	updated: IsoAutoDateString
+}
+
+export type ProjectLayoutsRecord<Tlayout = unknown> = {
+	created: IsoAutoDateString
+	id: string
+	layout?: null | Tlayout
+	updated: IsoAutoDateString
+	user: RecordIdString
 }
 
 export const ProjectTasksStatusOptions = {
@@ -519,6 +530,16 @@ export type VideosRecord<Tmaterials = unknown> = {
 	updated: IsoAutoDateString
 }
 
+export type ZzDocsRecord = {
+	f?: FileNameString
+	id: string
+}
+
+export type ZzMimeRecord = {
+	f?: FileNameString
+	id: string
+}
+
 // Response types include system fields and match responses from the PocketBase API
 export type AuthoriginsResponse<Texpand = unknown> = Required<AuthoriginsRecord> & BaseSystemFields<Texpand>
 export type ExternalauthsResponse<Texpand = unknown> = Required<ExternalauthsRecord> & BaseSystemFields<Texpand>
@@ -529,6 +550,7 @@ export type AccessLinksResponse<Texpand = unknown> = Required<AccessLinksRecord>
 export type NotesResponse<Taudio_names = unknown, Texpand = unknown> = Required<NotesRecord<Taudio_names>> & BaseSystemFields<Texpand>
 export type OtherStagesResponse<Tsubsteps = unknown, Texpand = unknown> = Required<OtherStagesRecord<Tsubsteps>> & BaseSystemFields<Texpand>
 export type PostsResponse<Tplatforms = unknown, Texpand = unknown> = Required<PostsRecord<Tplatforms>> & BaseSystemFields<Texpand>
+export type ProjectLayoutsResponse<Tlayout = unknown, Texpand = unknown> = Required<ProjectLayoutsRecord<Tlayout>> & BaseSystemFields<Texpand>
 export type ProjectTasksResponse<Texpand = unknown> = Required<ProjectTasksRecord> & BaseSystemFields<Texpand>
 export type ProjectsResponse<Tlinks = unknown, Texpand = unknown> = Required<ProjectsRecord<Tlinks>> & BaseSystemFields<Texpand>
 export type PromoTemplatesResponse<Tplatforms = unknown, Texpand = unknown> = Required<PromoTemplatesRecord<Tplatforms>> & BaseSystemFields<Texpand>
@@ -544,6 +566,8 @@ export type UsersResponse<Texpand = unknown> = Required<UsersRecord> & AuthSyste
 export type VideoPostsResponse<Texpand = unknown> = Required<VideoPostsRecord> & BaseSystemFields<Texpand>
 export type VideoStagesResponse<Tsubsteps = unknown, Texpand = unknown> = Required<VideoStagesRecord<Tsubsteps>> & BaseSystemFields<Texpand>
 export type VideosResponse<Tmaterials = unknown, Texpand = unknown> = Required<VideosRecord<Tmaterials>> & BaseSystemFields<Texpand>
+export type ZzDocsResponse<Texpand = unknown> = Required<ZzDocsRecord> & BaseSystemFields<Texpand>
+export type ZzMimeResponse<Texpand = unknown> = Required<ZzMimeRecord> & BaseSystemFields<Texpand>
 
 // Types containing all Records and Responses, useful for creating typing helper functions
 
@@ -557,6 +581,7 @@ export type CollectionRecords = {
 	notes: NotesRecord
 	other_stages: OtherStagesRecord
 	posts: PostsRecord
+	project_layouts: ProjectLayoutsRecord
 	project_tasks: ProjectTasksRecord
 	projects: ProjectsRecord
 	promo_templates: PromoTemplatesRecord
@@ -572,6 +597,8 @@ export type CollectionRecords = {
 	video_posts: VideoPostsRecord
 	video_stages: VideoStagesRecord
 	videos: VideosRecord
+	zz_docs: ZzDocsRecord
+	zz_mime: ZzMimeRecord
 }
 
 export type CollectionResponses = {
@@ -584,6 +611,7 @@ export type CollectionResponses = {
 	notes: NotesResponse
 	other_stages: OtherStagesResponse
 	posts: PostsResponse
+	project_layouts: ProjectLayoutsResponse
 	project_tasks: ProjectTasksResponse
 	projects: ProjectsResponse
 	promo_templates: PromoTemplatesResponse
@@ -599,6 +627,8 @@ export type CollectionResponses = {
 	video_posts: VideoPostsResponse
 	video_stages: VideoStagesResponse
 	videos: VideosResponse
+	zz_docs: ZzDocsResponse
+	zz_mime: ZzMimeResponse
 }
 
 // Utility types for create/update operations

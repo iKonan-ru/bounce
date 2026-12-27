@@ -19,6 +19,7 @@ export const queryKeys = {
     directions: (id: string) => [QueryRoot.Projects, id, 'directions'],
     invites: (id: string) => [QueryRoot.Projects, id, 'invites'],
   },
+  projectLayout: [QueryRoot.ProjectLayout],
   songs: {
     /** Корень: песни и их этапы */
     all: [QueryRoot.Songs],

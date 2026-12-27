@@ -17,6 +17,7 @@ describe('ключи запросов', () => {
   it('форма ключей', () => {
     expect(queryKeys.projects.all).toEqual(['projects']);
     expect(queryKeys.projects.one('p1')).toEqual(['projects', 'p1']);
+    expect(queryKeys.projectLayout).toEqual(['project_layouts']);
     expect(queryKeys.songs.all).toEqual(['songs']);
     expect(queryKeys.songs.lists).toEqual(['songs', 'project']);
     expect(queryKeys.songs.ofProject('p1')).toEqual(['songs', 'project', 'p1']);
@@ -88,6 +89,7 @@ describe('ключи запросов', () => {
       'tasks',
       'posts',
       'video_posts',
+      'project_layouts',
     ]);
   });
 });

@@ -11,6 +11,26 @@ export { ProjectDirections } from './ui/project-directions';
 
 export { projectQuery, projectsQuery } from './api/queries';
 
+export { useClosedGroups } from './hooks/use-closed-groups';
+
+export { useProjectLayout } from './hooks/use-project-layout';
+
+export type {
+  ArrangedProjects,
+  GroupedProjects,
+  LayoutItem,
+  UseProjectLayoutResult,
+} from './types/layout';
+
+export {
+  addGroup,
+  moveToGroup,
+  removeGroup,
+  renameGroup,
+  setOrder,
+  togglePin,
+} from './utils/layout';
+
 export {
   MEMBER_ROLES,
   MEMBER_ROLE_OPTIONS,

@@ -13,7 +13,7 @@ import { CREATE_PROJECT_SEARCH } from '../constants/app-shell';
 import { useSidebar } from '../hooks/use-sidebar';
 import type { SidebarProps } from '../types/app-shell';
 import { NavLabel } from './nav-label';
-import { SidebarProjectItem } from './sidebar-project-item';
+import { SidebarProjects } from './sidebar-projects';
 
 /**
  * Боковая панель (планшет и компьютер)
@@ -104,16 +104,15 @@ export function Sidebar({
           aria-label="Проекты"
           className="flex flex-col gap-1 border-t border-border/70 pt-4 dark:border-border/50"
         >
-          {projects?.map((project) => (
-            <SidebarProjectItem
-              key={project.id}
-              project={project}
+          {projects && (
+            <SidebarProjects
+              projects={projects}
               currentProjectId={projectId}
               section={section}
               isWide={isWide}
               itemClassName={itemClassName}
             />
-          ))}
+          )}
           {canCreateProjects && (
             <Collapse isOpen={isWide}>
               <Link

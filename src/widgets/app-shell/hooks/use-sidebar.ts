@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
-import { projectsQuery } from '@/entities/project';
+import { useProjectLayout } from '@/entities/project';
 import { useMe, useIsRoomyScreen, useStoredChoice } from '@/shared/hooks';
 import { cn } from '@/shared/utils';
-import { useQuery } from '@tanstack/react-query';
 import {
   SIDEBAR_KEY,
   SIDEBAR_WIDE_WIDTH,
@@ -44,7 +43,7 @@ export function useSidebar({
   pathname,
 }: Pick<SidebarProps, 'pathname'>): UseSidebarResult {
   const me = useMe();
-  const projects = useQuery(projectsQuery);
+  const { arranged } = useProjectLayout();
   const isRoomy = useIsRoomyScreen();
   const [isPinned, setIsPinned] = useStoredChoice(
     SIDEBAR_KEY,
@@ -124,7 +123,7 @@ export function useSidebar({
   });
 
   return {
-    projects: projects.data,
+    projects: arranged,
     avatarUser: me ?? undefined,
     canCreateProjects: Boolean(me?.canCreateProjects),
     isAdmin: Boolean(me?.isAdmin),

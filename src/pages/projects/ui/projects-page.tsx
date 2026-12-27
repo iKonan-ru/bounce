@@ -1,82 +1,122 @@
-import { Plus } from 'lucide-react';
+import { FolderPlus, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
-  getProjectPeople,
-  ProjectAvatar,
-  AvatarStack,
-} from '@/entities/project';
-import { Button, PageHeader, Loading, EmptyState } from '@/shared/ui';
-import { Link } from '@tanstack/react-router';
-import {
-  PROJECT_CARD_CLASS_NAME,
-  CARD_AVATARS_MAX,
-  NO_CRUMBS,
-} from '../constants/projects';
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Loading,
+  OrderToggle,
+  PageHeader,
+} from '@/shared/ui';
+import { NO_CRUMBS } from '../constants/projects';
+import { useProjectGroups } from '../hooks/use-project-groups';
 import { useProjectsPage } from '../hooks/use-projects-page';
-import type { ProjectCardProps } from '../types/projects';
+import { getLayoutChunks } from '../utils/layout';
+import { GroupDialog } from './group-dialog';
+import { GroupSection } from './group-section';
 import { NewProjectDialog } from './new-project-dialog';
+import { ProjectGrid } from './project-grid';
+import { ProjectsOrder } from './projects-order';
 
-/** Карточка проекта: аватар, название и участники */
-function ProjectCard({ project }: ProjectCardProps): ReactNode {
-  const people = getProjectPeople(project).map((person) => person.user);
-  const linkParams = { projectId: project.id };
-
-  return (
-    <li>
-      <Link
-        to="/p/$projectId"
-        params={linkParams}
-        className={PROJECT_CARD_CLASS_NAME}
-      >
-        <ProjectAvatar
-          project={project}
-          className="size-12 rounded-xl text-lg"
-        />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{project.name}</span>
-          <AvatarStack
-            users={people}
-            maxCount={CARD_AVATARS_MAX}
-            className="mt-1.5"
-          />
-        </span>
-      </Link>
-    </li>
-  );
-}
-
-/** Список проектов */
+/** Список проектов: свои группы, закреплённые и порядок */
 export function ProjectsPage(): ReactNode {
   const {
-    projects,
-    isPending,
-    isLoadFailed,
+    projectLayout,
     isEmpty,
     canCreate,
     isCreateOpen,
     onCreateClick,
     onCreateOpenChange,
   } = useProjectsPage();
+  const { arranged, isPending, isLoadFailed, canArrange } = projectLayout;
+  const groups = useProjectGroups(projectLayout);
+  const { actions, isOrdering, dialogTarget, deletingGroup } = groups;
 
-  const createButton = canCreate && (
-    <Button onClick={onCreateClick}>
-      <Plus data-icon="inline-start" />
-      Новый проект
-    </Button>
+  const headerActions = (
+    <>
+      {groups.canOrder && (
+        <OrderToggle
+          isOrdering={isOrdering}
+          toggleRef={groups.orderToggleRef}
+          onClick={groups.onOrderToggle}
+        />
+      )}
+      {canArrange && !isEmpty && (
+        <Button
+          variant="secondary"
+          title="Новая группа"
+          onClick={groups.onGroupAdd}
+          className="max-sm:px-2.5"
+        >
+          <FolderPlus />
+          <span className="max-sm:sr-only">Новая группа</span>
+        </Button>
+      )}
+      {canCreate && (
+        <Button onClick={onCreateClick}>
+          <Plus data-icon="inline-start" />
+          Новый проект
+        </Button>
+      )}
+    </>
   );
 
   return (
     <>
-      <PageHeader crumbs={NO_CRUMBS} title="Проекты" actions={createButton} />
+      <PageHeader crumbs={NO_CRUMBS} title="Проекты" actions={headerActions} />
       {isPending && <Loading className="h-20 rounded-xl" />}
       {isLoadFailed && <p className="text-led-red">Проекты не загрузились.</p>}
       {isEmpty && <EmptyState>Проектов пока нет</EmptyState>}
-      <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {projects?.map((project) => (
-          <ProjectCard key={project.id} project={project} />
-        ))}
-      </ul>
+      {arranged && isOrdering && (
+        <div ref={groups.orderRef}>
+          <ProjectsOrder
+            pinned={arranged.pinned}
+            items={arranged.items}
+            onOrderChange={groups.onOrderChange}
+          />
+        </div>
+      )}
+      {arranged && !isOrdering && (
+        <div className="flex flex-col gap-3">
+          {getLayoutChunks(arranged).map((chunk) =>
+            chunk.group ? (
+              <GroupSection
+                key={chunk.id}
+                group={chunk.group}
+                isOpen={groups.checkIsGroupOpen(chunk.id)}
+                onToggle={groups.onGroupToggle}
+                actions={actions}
+                onRename={groups.onGroupRename}
+                onDelete={groups.onGroupDelete}
+              />
+            ) : (
+              <ProjectGrid
+                key={chunk.id}
+                pinned={chunk.pinned}
+                projects={chunk.projects}
+                groupId={null}
+                actions={actions}
+              />
+            )
+          )}
+        </div>
+      )}
       <NewProjectDialog open={isCreateOpen} onOpenChange={onCreateOpenChange} />
+      {dialogTarget && (
+        <GroupDialog
+          target={dialogTarget}
+          onSubmit={groups.onDialogSubmit}
+          onClose={groups.onDialogClose}
+        />
+      )}
+      <ConfirmDialog
+        open={deletingGroup !== undefined}
+        onOpenChange={groups.onDeleteOpenChange}
+        title={`Удалить группу "${deletingGroup?.name ?? ''}"?`}
+        description="Проекты останутся в общем списке."
+        confirmLabel="Удалить"
+        onConfirm={groups.onDeleteConfirm}
+      />
     </>
   );
 }

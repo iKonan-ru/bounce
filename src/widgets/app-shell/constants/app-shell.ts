@@ -35,6 +35,9 @@ export const ADMIN_PATH_PREFIX = '/admin';
 /** Ключ состояния боковой панели в localStorage */
 export const SIDEBAR_KEY = 'bounce.sidebar';
 
+/** Свёрнутые группы проектов в панели на этом устройстве */
+export const SIDEBAR_GROUPS_KEY = 'bounce.sidebar.closed-groups';
+
 /** CSS-переменная ширины места панели */
 export const SIDEBAR_WIDTH_VAR = '--sidebar';
 

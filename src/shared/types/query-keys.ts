@@ -2,6 +2,8 @@
 export enum QueryRoot {
   /** Проекты */
   Projects = 'projects',
+  /** Своя раскладка проектов: группы, закреплённые и порядок */
+  ProjectLayout = 'project_layouts',
   /** Песни вместе с этапами */
   Songs = 'songs',
   /** Видео вместе с этапами */

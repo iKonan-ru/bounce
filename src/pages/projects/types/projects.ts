@@ -1,22 +1,14 @@
 import type { ChangeEvent, FormEvent } from 'react';
 import type {
   MemberRole,
-  Project,
+  UseProjectLayoutResult,
   Roles,
   ProjectDirection,
 } from '@/entities/project';
 
-/** Пропсы карточки проекта */
-export interface ProjectCardProps {
-  project: Project;
-}
-
 /** Состояние страницы проектов */
 export interface UseProjectsPageResult {
-  projects: Project[] | undefined;
-  isPending: boolean;
-  /** Проекты не загрузились и показать нечего */
-  isLoadFailed: boolean;
+  projectLayout: UseProjectLayoutResult;
   isEmpty: boolean;
   canCreate: boolean;
   /** Открыто окно нового проекта */

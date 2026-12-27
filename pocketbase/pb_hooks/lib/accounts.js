@@ -275,6 +275,7 @@ function remove(event) {
       'author = {:id} || user = {:id}',
       user.id
     );
+    deleteRecords(app, 'project_layouts', 'user = {:id}', user.id);
     clearRelations(app, user);
 
     // связи менялись отдельно от этой записи: дальше - её свежая копия

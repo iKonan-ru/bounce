@@ -1,6 +1,10 @@
 import type { LucideIcon } from 'lucide-react';
 import type { Ref } from 'react';
-import type { Project } from '@/entities/project';
+import type {
+  ArrangedProjects,
+  GroupedProjects,
+  Project,
+} from '@/entities/project';
 import type { AvatarUser } from '@/shared/types';
 
 /** Раздел проекта */
@@ -122,7 +126,7 @@ export interface SidebarProps {
 
 /** Состояние, классы и подписи боковой панели */
 export interface UseSidebarResult {
-  projects: Project[] | undefined;
+  projects: ArrangedProjects | undefined;
   avatarUser: AvatarUser | undefined;
   canCreateProjects: boolean;
   isAdmin: boolean;
@@ -155,13 +159,30 @@ export interface NavLabelProps {
   isWide: boolean;
 }
 
-/** Пропсы проекта в боковой панели */
-export interface SidebarProjectItemProps {
-  project: Project;
+/** Общие пропсы проектов в боковой панели */
+export interface SidebarProjectsBaseProps {
   currentProjectId: string | undefined;
   section: ProjectSection;
   isWide: boolean;
   itemClassName: string;
+}
+
+/** Пропсы проектов боковой панели */
+export interface SidebarProjectsProps extends SidebarProjectsBaseProps {
+  projects: ArrangedProjects;
+}
+
+/** Пропсы группы проектов в боковой панели */
+export interface SidebarGroupProps extends SidebarProjectsBaseProps {
+  group: GroupedProjects;
+  isOpen: boolean;
+  onToggle: (groupId: string) => void;
+}
+
+/** Пропсы проекта в боковой панели */
+export interface SidebarProjectItemProps extends SidebarProjectsBaseProps {
+  project: Project;
+  isPinned?: boolean;
 }
 
 /** Пропсы раздела проекта в боковой панели */

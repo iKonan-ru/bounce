@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Pin } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState, useEffect, useId } from 'react';
 import {
@@ -65,6 +65,7 @@ function SidebarSectionItem({
 /** Проект в боковой панели; у открытого - его разделы */
 export function SidebarProjectItem({
   project,
+  isPinned = false,
   currentProjectId,
   section,
   isWide,
@@ -123,6 +124,12 @@ export function SidebarProjectItem({
           >
             {avatar}
             <NavLabel text={project.name} isWide={isWide} />
+            {isPinned && isWide && (
+              <Pin
+                aria-hidden="true"
+                className="-ml-1 size-3 shrink-0 text-dim"
+              />
+            )}
             <ChevronDown
               aria-hidden="true"
               className={cn(

@@ -34,4 +34,5 @@ export const REALTIME_ROOTS = {
   [Collections.Tasks]: QueryRoot.Tasks,
   [Collections.Posts]: QueryRoot.Posts,
   [Collections.VideoPosts]: QueryRoot.VideoPosts,
+  [Collections.ProjectLayouts]: QueryRoot.ProjectLayout,
 } as const satisfies Partial<Record<keyof CollectionResponses, QueryRoot>>;

@@ -36,6 +36,7 @@ export type {
   IsoAutoDateString,
   NotesResponse,
   PostsResponse,
+  ProjectLayoutsResponse,
   ProjectsResponse,
   PromoTemplatesResponse,
   SongStagesResponse,

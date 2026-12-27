@@ -1,12 +1,11 @@
-import { projectsQuery } from '@/entities/project';
+import { useProjectLayout } from '@/entities/project';
 import { useMe } from '@/shared/hooks';
-import { useQuery } from '@tanstack/react-query';
 import { useSearch, useNavigate } from '@tanstack/react-router';
 import type { UseProjectsPageResult } from '../types/projects';
 
 /** Список проектов и окно нового проекта (открыто, пока в адресе ?create) */
 export function useProjectsPage(): UseProjectsPageResult {
-  const projects = useQuery(projectsQuery);
+  const projectLayout = useProjectLayout();
   const me = useMe();
   const canCreate = me?.canCreateProjects === true;
   const { create } = useSearch({ from: '/app/projects' });
@@ -32,13 +31,12 @@ export function useProjectsPage(): UseProjectsPageResult {
 
   const isCreateRequested = create === true;
   const isCreateOpen = isCreateRequested && canCreate;
-  const isLoadFailed = projects.isError && !projects.data;
+  const { arranged } = projectLayout;
+  const isEmpty = arranged?.pinned.length === 0 && arranged.items.length === 0;
 
   return {
-    projects: projects.data,
-    isPending: projects.isPending,
-    isLoadFailed,
-    isEmpty: projects.data?.length === 0,
+    projectLayout,
+    isEmpty,
     canCreate,
     isCreateOpen,
     onCreateClick,
