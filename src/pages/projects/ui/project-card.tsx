@@ -1,57 +1,31 @@
-import { Pin } from 'lucide-react';
 import type { ReactNode } from 'react';
-import {
-  AvatarStack,
-  getProjectPeople,
-  ProjectAvatar,
-} from '@/entities/project';
+import { useLayoutItem } from '@/features/project-layout';
 import { cn } from '@/shared/utils';
 import { Link } from '@tanstack/react-router';
-import {
-  CARD_AVATARS_MAX,
-  PROJECT_CARD_CLASS_NAME,
-} from '../constants/projects';
+import { PROJECT_CARD_CLASS_NAME } from '../constants/projects';
 import type { ProjectCardProps } from '../types/layout';
+import { ProjectFace } from './project-face';
 import { ProjectMenu } from './project-menu';
 
-/** Карточка проекта: аватар, название, участники и меню */
+/** Карточка проекта: переход в проект, перенос и меню */
 export function ProjectCard({
   project,
   isPinned,
   groupId,
   actions,
 }: ProjectCardProps): ReactNode {
-  const people = getProjectPeople(project).map((person) => person.user);
+  const { setNodeRef, listeners, dragClassName } = useLayoutItem(project.id);
   const linkParams = { projectId: project.id };
 
   return (
-    <li className="relative">
+    <li ref={setNodeRef} className={cn('relative', dragClassName)}>
       <Link
         to="/p/$projectId"
         params={linkParams}
         className={cn(PROJECT_CARD_CLASS_NAME, { 'pr-13': actions.canArrange })}
+        {...listeners}
       >
-        <ProjectAvatar
-          project={project}
-          className="size-12 rounded-xl text-lg"
-        />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5">
-            <span className="truncate font-medium">{project.name}</span>
-            {isPinned && (
-              <Pin
-                role="img"
-                aria-label="Закреплён"
-                className="size-3.5 shrink-0 text-dim"
-              />
-            )}
-          </span>
-          <AvatarStack
-            users={people}
-            maxCount={CARD_AVATARS_MAX}
-            className="mt-1.5"
-          />
-        </span>
+        <ProjectFace project={project} isPinned={isPinned} />
       </Link>
       {actions.canArrange && (
         <div className="absolute inset-y-0 right-2 flex items-center">

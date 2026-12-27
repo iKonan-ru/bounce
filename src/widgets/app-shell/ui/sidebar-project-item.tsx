@@ -6,6 +6,7 @@ import {
   getProjectRole,
   getAbilities,
 } from '@/entities/project';
+import { useLayoutItem } from '@/features/project-layout';
 import { useMe } from '@/shared/hooks';
 import {
   Collapse,
@@ -72,6 +73,7 @@ export function SidebarProjectItem({
   itemClassName,
 }: SidebarProjectItemProps): ReactNode {
   const isCurrent = project.id === currentProjectId;
+  const { setNodeRef, listeners, dragClassName } = useLayoutItem(project.id);
   const me = useMe();
   const access = getAbilities(getProjectRole(project, me?.id));
   const { pathname } = useLocation();
@@ -106,7 +108,7 @@ export function SidebarProjectItem({
   );
 
   return (
-    <div className="flex flex-col">
+    <div ref={setNodeRef} className={cn('flex flex-col', dragClassName)}>
       <DropdownMenu
         open={!isWide && isMenuOpen}
         onOpenChange={onMenuOpenChange}
@@ -121,6 +123,7 @@ export function SidebarProjectItem({
             aria-controls={isWide ? groupId : undefined}
             aria-haspopup={isWide ? undefined : 'menu'}
             className={buttonClassName}
+            {...listeners}
           >
             {avatar}
             <NavLabel text={project.name} isWide={isWide} />

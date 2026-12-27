@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import type {
   PointerActivationConstraint,
   DragStartEvent,
@@ -20,8 +20,6 @@ import {
   WHOLE_PRESS_TOLERANCE_PX,
   HANDLE_TOUCH_CONSTRAINT,
   MOUSE_DRAG_DISTANCE_PX,
-  CLICK_AFTER_DROP_MS,
-  PICK_VIBRATION_MS,
 } from '../constants/sortable';
 import type {
   Identified,
@@ -30,6 +28,7 @@ import type {
   LocalOrder,
 } from '../types/sortable';
 import { moveItemById } from '../utils/order';
+import { useDropClick } from './use-drop-click';
 
 /** Элементы в местном порядке, если он есть, иначе - как пришли снаружи */
 function getShownItems<T extends Identified>(
@@ -108,29 +107,7 @@ export function useSortableList<T extends Identified>({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  // После перетаскивания отпускание не должно сработать как нажатие на ссылку внутри. dnd-kit
-  // сам только останавливает всплытие этого нажатия, а переход по ссылке браузер всё равно
-  // делает - поэтому отмена здесь, на window до его обработчика.
-  const dragEndedAt = useRef(0);
-  const isDraggingRef = useRef(false);
-  useEffect(() => {
-    if (!isWhole) {
-      return;
-    }
-
-    const onWindowClick = (event: MouseEvent): void => {
-      const isJustDropped =
-        Date.now() - dragEndedAt.current < CLICK_AFTER_DROP_MS;
-      const shouldCancel = isDraggingRef.current || isJustDropped;
-
-      if (shouldCancel) {
-        event.preventDefault();
-      }
-    };
-    window.addEventListener('click', onWindowClick, true);
-
-    return () => window.removeEventListener('click', onWindowClick, true);
-  }, [isWhole]);
+  const { onPick, onDrop } = useDropClick(isWhole);
 
   // схваченный элемент рисуется поверх страницы (в портале), а на его месте - бледная копия:
   // блоки списков обрезают содержимое по скруглённым краям
@@ -139,18 +116,12 @@ export function useSortableList<T extends Identified>({
   const activeItem = activeIndex >= 0 ? shownItems[activeIndex] : undefined;
 
   const onDragStart = (event: DragStartEvent): void => {
-    isDraggingRef.current = true;
+    onPick();
     setActiveId(String(event.active.id));
-
-    // на iPhone вибрации нет
-    if (typeof navigator.vibrate === 'function') {
-      navigator.vibrate(PICK_VIBRATION_MS);
-    }
   };
   const onDragEnd = (event: DragEndEvent): void => {
     setActiveId(null);
-    isDraggingRef.current = false;
-    dragEndedAt.current = Date.now();
+    onDrop();
     const overId = event.over?.id;
 
     if (overId === undefined) {
@@ -169,8 +140,7 @@ export function useSortableList<T extends Identified>({
   };
   const onDragCancel = (): void => {
     setActiveId(null);
-    isDraggingRef.current = false;
-    dragEndedAt.current = Date.now();
+    onDrop();
   };
 
   return {

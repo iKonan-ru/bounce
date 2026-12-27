@@ -1,24 +1,6 @@
-import type { ArrangedProjects } from '@/entities/project';
-import type { LayoutChunk } from '../types/layout';
+import { PROJECT_COUNT_RULES, PROJECT_COUNT_WORDS } from '../constants/layout';
 
-/** Проекты частями: подряд между группами - одной сеткой, закреплённые - в начале первой */
-export function getLayoutChunks({
-  pinned,
-  items,
-}: ArrangedProjects): LayoutChunk[] {
-  const chunks: LayoutChunk[] =
-    pinned.length > 0 ? [{ id: 'pinned', pinned, projects: [] }] : [];
-  for (const item of items) {
-    const last = chunks.at(-1);
-
-    if (item.group) {
-      chunks.push({ id: item.id, group: item.group });
-    } else if (last?.projects) {
-      last.projects.push(item.project);
-    } else {
-      chunks.push({ id: item.id, projects: [item.project] });
-    }
-  }
-
-  return chunks;
+/** Число проектов словами: "4 проекта" */
+export function getProjectCountLabel(count: number): string {
+  return `${count} ${PROJECT_COUNT_WORDS[PROJECT_COUNT_RULES.select(count)] ?? ''}`;
 }

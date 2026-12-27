@@ -53,8 +53,8 @@ export interface UseProjectLayoutResult {
   onLayoutEdit: (edit: LayoutEdit) => void;
 }
 
-/** Свёрнутые группы */
-export interface UseClosedGroupsResult {
+/** Раскрытые группы */
+export interface UseOpenGroupsResult {
   checkIsGroupOpen: (groupId: string) => boolean;
   onGroupToggle: (groupId: string) => void;
 }

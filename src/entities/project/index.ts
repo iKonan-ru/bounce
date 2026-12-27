@@ -11,13 +11,14 @@ export { ProjectDirections } from './ui/project-directions';
 
 export { projectQuery, projectsQuery } from './api/queries';
 
-export { useClosedGroups } from './hooks/use-closed-groups';
+export { useOpenGroups } from './hooks/use-open-groups';
 
 export { useProjectLayout } from './hooks/use-project-layout';
 
 export type {
   ArrangedProjects,
   GroupedProjects,
+  LayoutEdit,
   LayoutItem,
   UseProjectLayoutResult,
 } from './types/layout';

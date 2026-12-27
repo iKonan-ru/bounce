@@ -7,5 +7,5 @@ export const EMPTY_LAYOUT: ProjectLayout = {
   groups: [],
 };
 
-/** Разделитель id свёрнутых групп в хранилище устройства */
+/** Разделитель id групп в хранилище устройства */
 export const ID_SEPARATOR = ',';

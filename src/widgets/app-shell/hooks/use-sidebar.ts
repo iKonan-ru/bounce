@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useProjectLayout } from '@/entities/project';
+import { addGroup, useProjectLayout } from '@/entities/project';
+import type { GroupDialogTarget } from '@/features/project-layout';
 import { useMe, useIsRoomyScreen, useStoredChoice } from '@/shared/hooks';
-import { cn } from '@/shared/utils';
+import { cn, getNewRecordId } from '@/shared/utils';
 import {
   SIDEBAR_KEY,
   SIDEBAR_WIDE_WIDTH,
@@ -43,7 +44,9 @@ export function useSidebar({
   pathname,
 }: Pick<SidebarProps, 'pathname'>): UseSidebarResult {
   const me = useMe();
-  const { arranged } = useProjectLayout();
+  const { arranged, canArrange, onLayoutEdit } = useProjectLayout();
+  const [newGroupTarget, setNewGroupTarget] =
+    useState<GroupDialogTarget | null>(null);
   const isRoomy = useIsRoomyScreen();
   const [isPinned, setIsPinned] = useStoredChoice(
     SIDEBAR_KEY,
@@ -96,6 +99,14 @@ export function useSidebar({
     setIsOverlayOpen(false);
   };
 
+  const hasProjects =
+    arranged !== undefined &&
+    arranged.pinned.length + arranged.items.length > 0;
+  const onGroupSubmit = (name: string): void => {
+    setNewGroupTarget(null);
+    onLayoutEdit(addGroup(getNewRecordId(), name));
+  };
+
   const itemClassName = getNavItemClassName(isWide);
   const placeClassName = cn(
     'sticky top-0 hidden h-dvh shrink-0 transition-[width] duration-200 ease-out-soft motion-reduce:transition-none md:block',
@@ -124,6 +135,8 @@ export function useSidebar({
 
   return {
     projects: arranged,
+    canArrange,
+    onLayoutEdit,
     avatarUser: me ?? undefined,
     canCreateProjects: Boolean(me?.canCreateProjects),
     isAdmin: Boolean(me?.isAdmin),
@@ -139,6 +152,11 @@ export function useSidebar({
     projectsLinkClassName: getNavLinkClassName(itemClassName, isOnProjects),
     newProjectTitle: getNavTip('Новый проект', isWide),
     newProjectClassName: getNavLinkClassName(itemClassName, false),
+    canAddGroup: canArrange && hasProjects,
+    newGroupTarget,
+    onGroupAddClick: () => setNewGroupTarget({ name: '' }),
+    onGroupSubmit,
+    onGroupDialogClose: () => setNewGroupTarget(null),
     usersTitle: getNavTip('Пользователи', isWide),
     usersClassName: getNavLinkClassName(itemClassName, isOnUsers),
     backupTitle: getNavTip('Резервная копия', isWide),

@@ -2,6 +2,7 @@ import { ChevronDown, Folder, FolderOpen } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef } from 'react';
 import type { Project } from '@/entities/project';
+import { useGroupContent, useLayoutItem } from '@/features/project-layout';
 import { Collapse } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 import type { SidebarGroupProps } from '../types/app-shell';
@@ -18,6 +19,8 @@ export function SidebarGroup({
 }: SidebarGroupProps): ReactNode {
   const { currentProjectId, isWide, itemClassName } = itemProps;
   const contentId = useId();
+  const row = useLayoutItem(group.id, isOpen);
+  const content = useGroupContent(group.id, isOpen);
   const hasCurrent = [...group.pinned, ...group.projects].some(
     (project) => project.id === currentProjectId
   );
@@ -44,32 +47,40 @@ export function SidebarGroup({
 
   return (
     <div className="flex flex-col">
-      <button
-        type="button"
-        onClick={onToggleClick}
-        aria-label={`Группа: ${group.name}`}
-        title={getNavTip(group.name, isWide)}
-        aria-expanded={isOpen}
-        aria-controls={contentId}
-        className={cn(
-          itemClassName,
-          'text-dim hover:bg-groove/60 hover:text-ink'
-        )}
-      >
-        <GroupIcon className="size-4 shrink-0" strokeWidth={1.75} />
-        <NavLabel text={group.name} isWide={isWide} />
-        <ChevronDown
-          aria-hidden="true"
+      <div ref={row.setNodeRef} className={row.dragClassName}>
+        <button
+          type="button"
+          onClick={onToggleClick}
+          aria-label={`Группа: ${group.name}`}
+          title={getNavTip(group.name, isWide)}
+          aria-expanded={isOpen}
+          aria-controls={contentId}
           className={cn(
-            'ml-auto size-4 shrink-0 transition-[rotate,opacity] duration-200 ease-out-soft motion-reduce:transition-none',
-            { '-rotate-90': !isOpen, 'opacity-0': !isWide }
+            itemClassName,
+            'w-full text-dim hover:bg-groove/60 hover:text-ink'
           )}
-        />
-      </button>
+          {...row.listeners}
+        >
+          <GroupIcon className="size-4 shrink-0" strokeWidth={1.75} />
+          <NavLabel text={group.name} isWide={isWide} />
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              'ml-auto size-4 shrink-0 transition-[rotate,opacity] duration-200 ease-out-soft motion-reduce:transition-none',
+              { '-rotate-90': !isOpen, 'opacity-0': !isWide }
+            )}
+          />
+        </button>
+      </div>
       <Collapse isOpen={isOpen}>
         <div
+          ref={content.setNodeRef}
           id={contentId}
-          className={cn('flex flex-col gap-1 pt-1', { 'pl-3': isWide })}
+          className={cn(
+            'flex flex-col gap-1 py-1',
+            { 'pl-3': isWide },
+            content.dragClassName
+          )}
         >
           {group.pinned.map((project) => renderProject(project, true))}
           {group.projects.map((project) => renderProject(project, false))}

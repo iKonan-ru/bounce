@@ -50,3 +50,12 @@ export { CONTENT_DIRECTION_OPTIONS } from './content-direction';
 export { SEGMENTED_GROUP, SEGMENTED_ITEM, SEGMENTED_ACTIVE } from './segmented';
 
 export { MOBILE_QUERY } from './swipe';
+
+export { MULTI_COLUMN_QUERY } from './media';
+
+export {
+  DRAG_OVERLAY_Z_INDEX,
+  MOUSE_DRAG_DISTANCE_PX,
+  WHOLE_PRESS_DELAY_MS,
+  WHOLE_PRESS_TOLERANCE_PX,
+} from './sortable';

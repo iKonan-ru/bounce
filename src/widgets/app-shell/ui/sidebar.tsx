@@ -2,12 +2,15 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   FolderOpen,
+  FolderPlus,
   Plus,
   Users,
   DatabaseBackup,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { GroupDialog } from '@/features/project-layout';
 import { Logo, Avatar, Collapse } from '@/shared/ui';
+import { cn } from '@/shared/utils';
 import { Link } from '@tanstack/react-router';
 import { CREATE_PROJECT_SEARCH } from '../constants/app-shell';
 import { useSidebar } from '../hooks/use-sidebar';
@@ -29,6 +32,8 @@ export function Sidebar({
 }: SidebarProps): ReactNode {
   const {
     projects,
+    canArrange,
+    onLayoutEdit,
     avatarUser,
     canCreateProjects,
     isAdmin,
@@ -44,6 +49,11 @@ export function Sidebar({
     projectsLinkClassName,
     newProjectTitle,
     newProjectClassName,
+    canAddGroup,
+    newGroupTarget,
+    onGroupAddClick,
+    onGroupSubmit,
+    onGroupDialogClose,
     usersTitle,
     usersClassName,
     backupTitle,
@@ -107,11 +117,25 @@ export function Sidebar({
           {projects && (
             <SidebarProjects
               projects={projects}
+              canArrange={canArrange}
+              onLayoutEdit={onLayoutEdit}
               currentProjectId={projectId}
               section={section}
               isWide={isWide}
               itemClassName={itemClassName}
             />
+          )}
+          {canAddGroup && (
+            <Collapse isOpen={isWide}>
+              <button
+                type="button"
+                onClick={onGroupAddClick}
+                className={cn(newProjectClassName, 'w-full')}
+              >
+                <FolderPlus className="size-4 shrink-0" strokeWidth={1.75} />
+                <NavLabel text="Новая группа" isWide={isWide} />
+              </button>
+            </Collapse>
           )}
           {canCreateProjects && (
             <Collapse isOpen={isWide}>
@@ -155,6 +179,13 @@ export function Sidebar({
           </Link>
         </div>
       </aside>
+      {newGroupTarget && (
+        <GroupDialog
+          target={newGroupTarget}
+          onSubmit={onGroupSubmit}
+          onClose={onGroupDialogClose}
+        />
+      )}
     </div>
   );
 }

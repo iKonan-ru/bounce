@@ -12,6 +12,8 @@ export { useIsRoomyScreen } from './use-is-roomy-screen';
 
 export { useLeaving } from './use-leaving';
 
+export { useDropClick } from './use-drop-click';
+
 export { useMe } from './use-me';
 
 export { useStoredChoice } from './use-stored-choice';

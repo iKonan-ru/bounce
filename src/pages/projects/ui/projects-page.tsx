@@ -1,22 +1,26 @@
 import { FolderPlus, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
+import type { Project } from '@/entities/project';
+import { GroupDialog, LayoutDragArea } from '@/features/project-layout';
 import {
   Button,
   ConfirmDialog,
   EmptyState,
   Loading,
-  OrderToggle,
   PageHeader,
 } from '@/shared/ui';
+import { cn } from '@/shared/utils';
+import {
+  LAYOUT_GRID_CLASS_NAME,
+  PROJECT_GRID_CLASS_NAME,
+} from '../constants/layout';
 import { NO_CRUMBS } from '../constants/projects';
 import { useProjectGroups } from '../hooks/use-project-groups';
 import { useProjectsPage } from '../hooks/use-projects-page';
-import { getLayoutChunks } from '../utils/layout';
-import { GroupDialog } from './group-dialog';
-import { GroupSection } from './group-section';
+import { CardCopy } from './card-copy';
+import { GroupCard } from './group-card';
 import { NewProjectDialog } from './new-project-dialog';
-import { ProjectGrid } from './project-grid';
-import { ProjectsOrder } from './projects-order';
+import { ProjectCard } from './project-card';
 
 /** Список проектов: свои группы, закреплённые и порядок */
 export function ProjectsPage(): ReactNode {
@@ -30,17 +34,19 @@ export function ProjectsPage(): ReactNode {
   } = useProjectsPage();
   const { arranged, isPending, isLoadFailed, canArrange } = projectLayout;
   const groups = useProjectGroups(projectLayout);
-  const { actions, isOrdering, dialogTarget, deletingGroup } = groups;
+  const { actions, dialogTarget, deletingGroup } = groups;
+  const renderProject = (project: Project, isPinned: boolean): ReactNode => (
+    <ProjectCard
+      key={project.id}
+      project={project}
+      isPinned={isPinned}
+      groupId={null}
+      actions={actions}
+    />
+  );
 
   const headerActions = (
     <>
-      {groups.canOrder && (
-        <OrderToggle
-          isOrdering={isOrdering}
-          toggleRef={groups.orderToggleRef}
-          onClick={groups.onOrderToggle}
-        />
-      )}
       {canArrange && !isEmpty && (
         <Button
           variant="secondary"
@@ -67,39 +73,34 @@ export function ProjectsPage(): ReactNode {
       {isPending && <Loading className="h-20 rounded-xl" />}
       {isLoadFailed && <p className="text-led-red">Проекты не загрузились.</p>}
       {isEmpty && <EmptyState>Проектов пока нет</EmptyState>}
-      {arranged && isOrdering && (
-        <div ref={groups.orderRef}>
-          <ProjectsOrder
-            pinned={arranged.pinned}
-            items={arranged.items}
-            onOrderChange={groups.onOrderChange}
-          />
-        </div>
-      )}
-      {arranged && !isOrdering && (
-        <div className="flex flex-col gap-3">
-          {getLayoutChunks(arranged).map((chunk) =>
-            chunk.group ? (
-              <GroupSection
-                key={chunk.id}
-                group={chunk.group}
-                isOpen={groups.checkIsGroupOpen(chunk.id)}
-                onToggle={groups.onGroupToggle}
-                actions={actions}
-                onRename={groups.onGroupRename}
-                onDelete={groups.onGroupDelete}
-              />
-            ) : (
-              <ProjectGrid
-                key={chunk.id}
-                pinned={chunk.pinned}
-                projects={chunk.projects}
-                groupId={null}
-                actions={actions}
-              />
-            )
-          )}
-        </div>
+      {arranged && (
+        <LayoutDragArea
+          arranged={arranged}
+          axis={groups.axis}
+          canArrange={canArrange}
+          onLayoutEdit={projectLayout.onLayoutEdit}
+          renderCopy={(item) => <CardCopy item={item} />}
+        >
+          <ul className={cn(PROJECT_GRID_CLASS_NAME, LAYOUT_GRID_CLASS_NAME)}>
+            {arranged.pinned.map((project) => renderProject(project, true))}
+            {arranged.items.map((item, index) =>
+              item.group ? (
+                <GroupCard
+                  key={item.id}
+                  group={item.group}
+                  index={arranged.pinned.length + index}
+                  isOpen={groups.checkIsGroupOpen(item.id)}
+                  onToggle={groups.onGroupToggle}
+                  actions={actions}
+                  onRename={groups.onGroupRename}
+                  onDelete={groups.onGroupDelete}
+                />
+              ) : (
+                renderProject(item.project, false)
+              )
+            )}
+          </ul>
+        </LayoutDragArea>
       )}
       <NewProjectDialog open={isCreateOpen} onOpenChange={onCreateOpenChange} />
       {dialogTarget && (

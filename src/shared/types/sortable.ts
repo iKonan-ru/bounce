@@ -96,3 +96,9 @@ export interface ActiveItemCopyProps<T extends Identified> {
 export interface HandleLookProps {
   className: string | undefined;
 }
+
+/** Начало и конец перетаскивания за весь элемент */
+export interface UseDropClickResult {
+  onPick: () => void;
+  onDrop: () => void;
+}

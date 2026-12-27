@@ -1,10 +1,10 @@
-import type { ChangeEvent, FormEvent, RefObject } from 'react';
 import type {
   GroupedProjects,
   LayoutItem,
   Project,
   UseProjectLayoutResult,
 } from '@/entities/project';
+import type { DragAxis, GroupDialogTarget } from '@/features/project-layout';
 
 /** Группа в меню проекта */
 export interface GroupOption {
@@ -35,99 +35,40 @@ export interface ProjectMenuProps {
 /** Пропсы карточки проекта */
 export type ProjectCardProps = ProjectMenuProps;
 
-/** Пропсы сетки карточек */
-export interface ProjectGridProps {
-  pinned?: readonly Project[] | undefined;
-  projects?: readonly Project[];
-  groupId: string | null;
-  actions: ProjectActions;
-}
-
 /** Действия с группой */
 export interface GroupActions {
   onRename: (groupId: string) => void;
   onDelete: (groupId: string) => void;
 }
 
-/** Пропсы группы проектов */
-export interface GroupSectionProps extends GroupActions {
+/** Пропсы карточки группы */
+export interface GroupCardProps extends GroupActions {
   group: GroupedProjects;
+  /** Место среди карточек: к ней указывает уголок содержимого */
+  index: number;
   isOpen: boolean;
   onToggle: (groupId: string) => void;
   actions: ProjectActions;
 }
 
-/** Часть общего списка: группа или проекты подряд между группами */
-export type LayoutChunk =
-  | { id: string; group: GroupedProjects; projects?: undefined }
-  | {
-      id: string;
-      pinned?: Project[];
-      projects: Project[];
-      group?: undefined;
-    };
+/** Пропсы содержимого карточки проекта */
+export type ProjectFaceProps = Pick<ProjectMenuProps, 'project' | 'isPinned'>;
 
-/** Какой список переставляют: закреплённые или остальные */
-export enum OrderPart {
-  /** Закреплённые */
-  Pinned = 'pinned',
-  /** Остальные */
-  Rest = 'rest',
+/** Пропсы содержимого карточки группы */
+export interface GroupFaceProps {
+  group: GroupedProjects;
 }
 
-/** Перестановка: groupId null - общий список */
-export type OnOrderChange = (
-  groupId: string | null,
-  part: OrderPart,
-  from: string,
-  to: string
-) => void;
-
-/** Пропсы режима порядка */
-export interface ProjectsOrderProps {
-  pinned: readonly Project[];
-  items: readonly LayoutItem[];
-  onOrderChange: OnOrderChange;
-}
-
-/** Пропсы одного переставляемого списка */
-export interface OrderListProps {
-  title: string;
-  items: readonly LayoutItem[];
-  onReorder: (from: string, to: string) => void;
-}
-
-/** Пропсы строки режима порядка */
-export interface OrderRowProps {
+/** Пропсы копии карточки во время переноса */
+export interface CardCopyProps {
   item: LayoutItem;
 }
 
-/** Открытое окно группы: новая (для проекта или пустая) или переименование */
-export interface GroupDialogTarget {
-  groupId?: string;
-  projectId?: string;
-  name: string;
-}
-
-/** Пропсы окна группы */
-export interface GroupDialogProps {
-  target: GroupDialogTarget;
-  onSubmit: (name: string) => void;
-  onClose: () => void;
-}
-
-/** Состояние окна группы */
-export interface UseGroupDialogResult {
-  name: string;
-  isSubmitDisabled: boolean;
-  onNameChange: (event: ChangeEvent<HTMLInputElement>) => void;
-  onFormSubmit: (event: FormEvent) => void;
-  onOpenChange: (isOpen: boolean) => void;
-}
-
-/** Состояние групп и порядка на странице проектов */
+/** Состояние групп на странице проектов */
 export interface UseProjectGroupsResult {
   actions: ProjectActions;
+  /** Как стоят карточки: рядом или друг под другом */
+  axis: DragAxis;
   checkIsGroupOpen: (groupId: string) => boolean;
   onGroupToggle: (groupId: string) => void;
   dialogTarget: GroupDialogTarget | null;
@@ -140,16 +81,10 @@ export interface UseProjectGroupsResult {
   onGroupDelete: (groupId: string) => void;
   onDeleteOpenChange: (isOpen: boolean) => void;
   onDeleteConfirm: () => void;
-  canOrder: boolean;
-  isOrdering: boolean;
-  orderRef: RefObject<HTMLDivElement | null>;
-  orderToggleRef: RefObject<HTMLButtonElement | null>;
-  onOrderToggle: () => void;
-  onOrderChange: OnOrderChange;
 }
 
 /** Что нужно группам от раскладки */
 export type UseProjectGroupsParams = Pick<
   UseProjectLayoutResult,
-  'arranged' | 'layout' | 'canArrange' | 'onLayoutEdit'
+  'layout' | 'canArrange' | 'onLayoutEdit'
 >;

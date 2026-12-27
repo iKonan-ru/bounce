@@ -3,8 +3,11 @@ import type { Ref } from 'react';
 import type {
   ArrangedProjects,
   GroupedProjects,
+  LayoutItem,
   Project,
+  UseProjectLayoutResult,
 } from '@/entities/project';
+import type { GroupDialogTarget } from '@/features/project-layout';
 import type { AvatarUser } from '@/shared/types';
 
 /** Раздел проекта */
@@ -127,6 +130,8 @@ export interface SidebarProps {
 /** Состояние, классы и подписи боковой панели */
 export interface UseSidebarResult {
   projects: ArrangedProjects | undefined;
+  canArrange: boolean;
+  onLayoutEdit: UseProjectLayoutResult['onLayoutEdit'];
   avatarUser: AvatarUser | undefined;
   canCreateProjects: boolean;
   isAdmin: boolean;
@@ -142,6 +147,12 @@ export interface UseSidebarResult {
   projectsLinkClassName: string;
   newProjectTitle: string | undefined;
   newProjectClassName: string;
+  /** Группу можно создать: проекты есть и раскладка загружена */
+  canAddGroup: boolean;
+  newGroupTarget: GroupDialogTarget | null;
+  onGroupAddClick: () => void;
+  onGroupSubmit: (name: string) => void;
+  onGroupDialogClose: () => void;
   usersTitle: string | undefined;
   usersClassName: string;
   backupTitle: string | undefined;
@@ -170,6 +181,13 @@ export interface SidebarProjectsBaseProps {
 /** Пропсы проектов боковой панели */
 export interface SidebarProjectsProps extends SidebarProjectsBaseProps {
   projects: ArrangedProjects;
+  canArrange: boolean;
+  onLayoutEdit: UseProjectLayoutResult['onLayoutEdit'];
+}
+
+/** Пропсы копии строки во время переноса */
+export interface SidebarCopyProps {
+  item: LayoutItem;
 }
 
 /** Пропсы группы проектов в боковой панели */

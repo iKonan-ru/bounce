@@ -11,5 +11,5 @@ export const CARD_AVATARS_MAX = 5;
 /** Карточка проекта в списке */
 export const PROJECT_CARD_CLASS_NAME = cn(
   GROUP,
-  'flex items-center gap-4 p-4 transition-colors hover:bg-groove/40 active:bg-groove/70'
+  'flex h-full items-center gap-4 p-4 transition-colors hover:bg-groove/40 active:bg-groove/70'
 );
