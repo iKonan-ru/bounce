@@ -10,7 +10,7 @@ export function ModelDialog({ transcription }: ModelDialogProps): ReactNode {
       open={transcription.isAsking}
       onOpenChange={transcription.onAskingChange}
       title={`Скачать ${SPEECH_SIZE_LABEL}?`}
-      description="Это нужно один раз, дальше расшифровка работает и без интернета. Запись остаётся на этом устройстве, пока вы не отправите заметку."
+      description="Это нужно один раз, дальше расшифровка работает и без интернета. Голос превращается в текст прямо на вашем устройстве."
       confirmLabel="Скачать"
       isDestructive={false}
       onConfirm={transcription.onDownloadConfirm}

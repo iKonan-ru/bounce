@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { toast } from 'sonner';
 import { useWakeLock } from '@/shared/hooks';
-import { setIsTranscribing } from '@/shared/utils';
 import { checkIsModelSaved, loadSpeechFiles } from '../api/speech-files';
 import { SAMPLE_RATE } from '../constants/speech-engine';
 import { SPEECH_TOTAL_BYTES } from '../constants/speech-files';
@@ -10,26 +15,28 @@ import {
   TRANSCRIPTION_MAX_MINUTES,
   TRANSCRIPTION_MAX_SECONDS,
 } from '../constants/transcription';
+import { getCurrent, setCurrent, subscribe } from '../store/transcription';
 import type {
   ActiveTranscription,
   UseTranscriptionParams,
   UseTranscriptionResult,
+  VoiceSource,
 } from '../types/transcription';
 import { TranscriptionPhase } from '../types/transcription';
-import { decodeVoice, getDuration } from '../utils/audio';
+import { decodeVoice, getDuration, readVoice } from '../utils/audio';
+import { explain, TranscriptionError } from '../utils/errors';
 import { checkCanTranscribe, recognize } from '../utils/recognize';
 
-/** Запись длиннее предела: сказать об этом */
-function checkIsTooLong(seconds: number): boolean {
-  const isTooLong = seconds > TRANSCRIPTION_MAX_SECONDS;
+/** Почему расшифровка не удалась, если причина неизвестна */
+const FAILED_MESSAGE = 'Не удалось расшифровать запись';
 
-  if (isTooLong) {
-    toast.error(
+/** Запись длиннее предела - ошибка */
+function validateDuration(seconds: number): void {
+  if (seconds > TRANSCRIPTION_MAX_SECONDS) {
+    throw new TranscriptionError(
       `Расшифровать можно запись до ${TRANSCRIPTION_MAX_MINUTES} минут`
     );
   }
-
-  return isTooLong;
 }
 
 /**
@@ -38,16 +45,18 @@ function checkIsTooLong(seconds: number): boolean {
  * Готовый текст отдаёт в onFinish. Отмена, уход со страницы и убранная запись её обрывают
  */
 export function useTranscription({
-  files,
+  sources,
   onFinish,
 }: UseTranscriptionParams): UseTranscriptionResult {
   const [active, setActive] = useState<ActiveTranscription | null>(null);
   const [percent, setPercent] = useState(0);
-  const [doneFiles, setDoneFiles] = useState<readonly File[]>([]);
-  const [askingFile, setAskingFile] = useState<File | null>(null);
+  const [askingSource, setAskingSource] = useState<VoiceSource | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
-  const isMountedRef = useRef(false);
   const onFinishRef = useRef(onFinish);
+  const isAnyRunning = useSyncExternalStore(
+    subscribe,
+    () => getCurrent() !== null
+  );
   // с погасшим экраном телефон остановил бы расшифровку
   useWakeLock(active !== null);
 
@@ -55,156 +64,141 @@ export function useTranscription({
     onFinishRef.current = onFinish;
   });
 
-  const onCancel = (): void => {
-    controllerRef.current?.abort();
+  /** Остановить свою расшифровку; чужую не трогает */
+  const stop = useCallback((): void => {
+    const controller = controllerRef.current;
+
+    if (!controller) {
+      return;
+    }
+
+    controller.abort();
     controllerRef.current = null;
-    setActive(null);
-    setIsTranscribing(false);
-  };
-
-  useEffect(() => {
-    isMountedRef.current = true;
-
-    return () => {
-      isMountedRef.current = false;
-      controllerRef.current?.abort();
-      setIsTranscribing(false);
-    };
+    setCurrent(null);
   }, []);
 
-  const isRemoved = active !== null && !files.includes(active.file);
+  const onCancel = useCallback((): void => {
+    stop();
+    setActive(null);
+  }, [stop]);
+
+  useEffect(() => stop, [stop]);
+
+  const isRemoved =
+    active !== null && sources?.includes(active.source) === false;
   useEffect(() => {
     if (isRemoved) {
       onCancel();
     }
-  }, [isRemoved]);
+  }, [isRemoved, onCancel]);
 
   const transcribe = async (
-    file: File,
-    isSaved: boolean,
+    source: VoiceSource,
+    isConfirmed: boolean,
     signal: AbortSignal
   ): Promise<void> => {
-    let received = 0;
-    const speechFiles = await loadSpeechFiles(signal, (count) => {
-      received += count;
-
-      if (!isSaved) {
-        const share = Math.min(1, received / SPEECH_TOTAL_BYTES);
-        setPercent(Math.round(share * PERCENT_SCALE));
-      }
-    });
+    validateDuration(await getDuration(source));
+    const isSaved = await checkIsModelSaved();
     signal.throwIfAborted();
-    setPercent(0);
-    setActive({ file, phase: TranscriptionPhase.Recognizing });
-    const samples = await decodeVoice(file);
 
-    // у части записей длительность в заголовках не указана
-    if (checkIsTooLong(samples.length / SAMPLE_RATE)) {
+    if (!isSaved && !navigator.onLine) {
+      throw new TranscriptionError('Для первой расшифровки нужен интернет');
+    }
+
+    if (!isSaved && !isConfirmed) {
+      setAskingSource(source);
+
       return;
     }
 
-    const text = await recognize(
-      { files: speechFiles, samples },
-      signal,
-      (fraction) => {
-        setPercent(Math.round(fraction * PERCENT_SCALE));
-      }
+    if (!isSaved) {
+      setActive({ source, phase: TranscriptionPhase.Downloading });
+    }
+
+    let received = 0;
+    const files = await explain(
+      loadSpeechFiles(signal, (count) => {
+        received += count;
+
+        if (!isSaved) {
+          const share = Math.min(1, received / SPEECH_TOTAL_BYTES);
+          setPercent(Math.round(share * PERCENT_SCALE));
+        }
+      }),
+      'Модель не скачалась. Проверьте интернет и попробуйте ещё раз'
     );
+    signal.throwIfAborted();
+    setPercent(0);
+    setActive({ source, phase: TranscriptionPhase.Recognizing });
+    const voice = await explain(
+      readVoice(source, signal),
+      'Запись не скачалась. Проверьте интернет и попробуйте ещё раз'
+    );
+    // при медленной связи длительность могла не успеть прийти, а в части записей её нет вовсе
+    validateDuration(await getDuration(voice));
+    const samples = await decodeVoice(voice);
+    validateDuration(samples.length / SAMPLE_RATE);
+    const text = await recognize({ files, samples }, signal, (fraction) => {
+      setPercent(Math.round(fraction * PERCENT_SCALE));
+    });
 
     if (!text) {
-      toast.error('В записи не нашлось слов');
-
-      return;
+      throw new TranscriptionError('В записи не нашлось слов');
     }
 
     onFinishRef.current(text);
-    setDoneFiles((current) => [...current, file]);
   };
 
-  const run = async (file: File, isSaved: boolean): Promise<void> => {
-    // пока проверяли запись, со страницы ушли
-    if (!isMountedRef.current) {
+  const run = async (
+    source: VoiceSource,
+    isConfirmed: boolean
+  ): Promise<void> => {
+    if (getCurrent()) {
       return;
     }
 
-    // двойное нажатие: остаётся одна расшифровка
-    controllerRef.current?.abort();
     const controller = new AbortController();
-    const { signal } = controller;
     controllerRef.current = controller;
+    setCurrent(controller);
     setPercent(0);
-    setActive({
-      file,
-      phase: isSaved
-        ? TranscriptionPhase.Recognizing
-        : TranscriptionPhase.Downloading,
-    });
-    setIsTranscribing(true);
+    setActive({ source, phase: TranscriptionPhase.Recognizing });
     try {
-      await transcribe(file, isSaved, signal);
+      await transcribe(source, isConfirmed, controller.signal);
     } catch (error) {
-      if (signal.aborted) {
-        return;
+      if (!controller.signal.aborted) {
+        console.error(error);
+        toast.error(
+          error instanceof TranscriptionError ? error.message : FAILED_MESSAGE
+        );
       }
-
-      console.error(error);
-      const isDownloaded = isSaved || (await checkIsModelSaved());
-      toast.error(
-        isDownloaded
-          ? 'Не удалось расшифровать запись'
-          : 'Модель не скачалась. Проверьте интернет и попробуйте ещё раз'
-      );
     } finally {
-      // отменённую сменила другая: её состояние не трогаем
+      // отменённая уже остановлена, и могла начаться другая
       if (controllerRef.current === controller) {
         onCancel();
       }
     }
   };
 
-  const start = async (file: File): Promise<void> => {
-    if (checkIsTooLong(await getDuration(file))) {
-      return;
-    }
-
-    if (await checkIsModelSaved()) {
-      await run(file, true);
-
-      return;
-    }
-
-    if (!navigator.onLine) {
-      toast.error('Для первой расшифровки нужен интернет');
-
-      return;
-    }
-
-    setAskingFile(file);
-  };
-
   return {
     canTranscribe: checkCanTranscribe(),
     active,
     percent,
-    doneFiles,
-    isAsking: askingFile !== null,
-    onStart: (file) => {
-      void start(file).catch((error: unknown) => {
-        console.error(error);
-        toast.error('Не удалось расшифровать запись');
-      });
+    isOtherRunning: isAnyRunning && active === null,
+    isAsking: askingSource !== null,
+    onStart: (source) => {
+      void run(source, false);
     },
     onCancel,
     onDownloadConfirm: () => {
-      setAskingFile(null);
+      setAskingSource(null);
 
-      if (askingFile) {
-        void run(askingFile, false);
+      if (askingSource) {
+        void run(askingSource, true);
       }
     },
     onAskingChange: (isOpen) => {
       if (!isOpen) {
-        setAskingFile(null);
+        setAskingSource(null);
       }
     },
   };

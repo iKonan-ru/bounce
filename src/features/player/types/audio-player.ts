@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type { AudioMeta, TrackFile } from './player';
 
 /** Результат хука близости к экрану */
@@ -34,6 +34,12 @@ export interface AudioPlayerProps {
   onReplace?: (() => void) | undefined;
   /** Кнопка "убрать" рядом со скачиванием */
   onRemove?: (() => void) | undefined;
+  /** Своя кнопка перед скачиванием */
+  action?: ReactNode;
+  /** Что сейчас происходит с записью - вместо длительности и формата */
+  status?: string | undefined;
+  /** Содержимое под записью, в той же карточке */
+  children?: ReactNode;
 }
 
 /** Параметры хука записи */

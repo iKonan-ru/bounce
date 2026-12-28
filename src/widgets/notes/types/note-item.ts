@@ -2,6 +2,7 @@ import type { Note, Picture, Attachment, NoteSharing } from '@/entities/note';
 import type { Access } from '@/entities/project';
 import type { Song } from '@/entities/song';
 import type { User } from '@/entities/user';
+import type { UseTranscriptionResult } from '@/features/transcription';
 import type { useFileUrl } from '@/shared/hooks';
 import type { ImageViewerGallery } from '@/shared/types';
 
@@ -36,6 +37,18 @@ export interface NoteAudioPlayerProps {
   fileName: string;
   /** Номер файла в заметке: по нему берётся исходное имя файла */
   index: number;
+}
+
+/** Состояние аудио отправленной заметки */
+export interface UseNoteAudioPlayerResult {
+  name: string;
+  transcription: UseTranscriptionResult;
+  /** Готовая расшифровка */
+  transcript: string | undefined;
+  isTextOpen: boolean;
+  /** Это голос, и браузер умеет расшифровывать */
+  canTranscribe: boolean;
+  onTranscriptionClick: () => void;
 }
 
 /** Пропсы ссылки на песню, которой стала заметка */

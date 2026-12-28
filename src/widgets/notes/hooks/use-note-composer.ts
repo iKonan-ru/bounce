@@ -221,7 +221,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
   });
   // расшифровка встаёт после написанного: её можно поправить до отправки
   const transcription = useTranscription({
-    files: audio,
+    sources: audio,
     onFinish: (transcript) => {
       const nextText = [text.trimEnd(), transcript].filter(Boolean).join('\n');
 

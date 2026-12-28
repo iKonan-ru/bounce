@@ -2,7 +2,11 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { DocumentRow, LocalImage } from '@/entities/note';
 import { AudioPlayer } from '@/features/player';
-import { ModelDialog, TranscriptionRow } from '@/features/transcription';
+import {
+  getTranscriptionStatus,
+  ModelDialog,
+  TranscriptionButton,
+} from '@/features/transcription';
 import { getFileKey } from '@/shared/utils';
 import type {
   ChosenAudioProps,
@@ -55,6 +59,10 @@ function ChosenAudio({
     onFilesChange(getFilesWithout(files, index));
   };
   const canTranscribe = transcription.canTranscribe && checkIsVoiceNote(file);
+  const isActive = transcription.active?.source === file;
+  const onTranscribeClick = (): void => {
+    transcription.onStart(file);
+  };
 
   return (
     <li>
@@ -62,14 +70,18 @@ function ChosenAudio({
         source={file}
         name={file.name}
         onRemove={disabled ? undefined : onRemove}
+        status={isActive ? getTranscriptionStatus(transcription) : undefined}
+        action={
+          canTranscribe && (
+            <TranscriptionButton
+              transcription={transcription}
+              isActive={isActive}
+              disabled={disabled}
+              onClick={onTranscribeClick}
+            />
+          )
+        }
       />
-      {canTranscribe && (
-        <TranscriptionRow
-          file={file}
-          transcription={transcription}
-          disabled={disabled}
-        />
-      )}
     </li>
   );
 }

@@ -1,8 +1,13 @@
 import { VOICE_FORMATS, VOICE_NAME_PREFIX } from '../constants/voice-recorder';
 
+/** Имя голосовой заметки */
+export function checkIsVoiceName(name: string): boolean {
+  return name.startsWith(VOICE_NAME_PREFIX);
+}
+
 /** Файл записан кнопкой "Голос", а не выбран на устройстве */
 export function checkIsVoiceNote(file: File): boolean {
-  return file.name.startsWith(VOICE_NAME_PREFIX);
+  return checkIsVoiceName(file.name);
 }
 
 /** Браузер умеет записывать с микрофона */

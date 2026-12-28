@@ -74,16 +74,19 @@ export interface SpeechEngine {
 }
 /* eslint-enable @typescript-eslint/naming-convention */
 
+/** Голосовая запись: файл с устройства или адрес файла на сервере */
+export type VoiceSource = File | string;
+
 /** Расшифровка, которая идёт сейчас */
 export interface ActiveTranscription {
-  file: File;
+  source: VoiceSource;
   phase: TranscriptionPhase;
 }
 
 /** Параметры расшифровки */
 export interface UseTranscriptionParams {
   /** Записи формы: убранная запись больше не расшифровывается */
-  files: readonly File[];
+  sources?: readonly VoiceSource[];
   onFinish: (text: string) => void;
 }
 
@@ -93,21 +96,37 @@ export interface UseTranscriptionResult {
   canTranscribe: boolean;
   active: ActiveTranscription | null;
   percent: number;
-  /** Уже расшифрованные записи */
-  doneFiles: readonly File[];
+  /** Расшифровывается запись в другом месте: вторую начать нельзя */
+  isOtherRunning: boolean;
   /** Открыто окно "Скачать модель?" */
   isAsking: boolean;
-  onStart: (file: File) => void;
+  onStart: (source: VoiceSource) => void;
   onCancel: () => void;
   onDownloadConfirm: () => void;
   onAskingChange: (isOpen: boolean) => void;
 }
 
-/** Пропсы строки расшифровки под записью */
-export interface TranscriptionRowProps {
-  file: File;
+/** Пропсы значка расшифровки */
+export interface TranscriptionButtonProps {
   transcription: UseTranscriptionResult;
-  disabled: boolean;
+  /** Расшифровывается именно эта запись */
+  isActive: boolean;
+  /** Текст под записью раскрыт */
+  isOpen?: boolean;
+  /** Текст уже есть: значок его показывает и сворачивает */
+  hasText?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+/** Пропсы значка "в текст" */
+export interface SpeechToTextIconProps {
+  className?: string;
+}
+
+/** Пропсы хода расшифровки внутри значка */
+export interface StopIconProps {
+  percent: number;
 }
 
 /** Пропсы окна загрузки модели */
