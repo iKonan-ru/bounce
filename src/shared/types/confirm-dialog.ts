@@ -10,6 +10,8 @@ export interface ConfirmDialogProps {
   children?: ReactNode;
   /** Подпись кнопки подтверждения - само действие ("Удалить") */
   confirmLabel: string;
+  /** Действие удаляет или отменяет: кнопка красная */
+  isDestructive?: boolean;
   /** Действие выполняется: кнопки недоступны */
   isBusy?: boolean;
   /** Подтвердить пока нельзя; отменить - можно */

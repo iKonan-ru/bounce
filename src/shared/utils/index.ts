@@ -45,7 +45,12 @@ export {
 
 export { comparePositions, getNextPosition, moveItemById } from './order';
 
-export { checkIsRecording, setIsRecording } from './recording';
+export {
+  checkIsRecording,
+  checkIsTranscribing,
+  setIsRecording,
+  setIsTranscribing,
+} from './recording';
 
 export {
   forgetReturn,

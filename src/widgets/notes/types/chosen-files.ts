@@ -1,3 +1,5 @@
+import type { UseTranscriptionResult } from '@/features/transcription';
+
 /** Пропсы выбранного файла в списке */
 export interface ChosenFileProps {
   file: File;
@@ -9,11 +11,17 @@ export interface ChosenFileProps {
   onFilesChange: (files: File[]) => void;
 }
 
+/** Пропсы выбранной записи в списке */
+export interface ChosenAudioProps extends ChosenFileProps {
+  transcription: UseTranscriptionResult;
+}
+
 /** Пропсы выбранных для новой заметки файлов */
 export interface ChosenFilesProps {
   images: File[];
   audio: File[];
   documents: File[];
+  transcription: UseTranscriptionResult;
   disabled: boolean;
   onImagesChange: (files: File[]) => void;
   onAudioChange: (files: File[]) => void;

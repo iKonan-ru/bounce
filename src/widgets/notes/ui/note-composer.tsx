@@ -40,6 +40,7 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
     canAttachFiles,
     canRecord,
     voice,
+    transcription,
     textRef,
     fileInputRef,
     textareaId,
@@ -75,6 +76,7 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
   const VisibilityIcon =
     sharing.visibility === NoteVisibility.private ? EyeOff : Eye;
   const isFileDropDisabled = isBusy || !canAttachFiles || voice.isRecording;
+  const isTranscribing = transcription.active !== null;
   const visibilityAriaLabel = `Кто видит заметку: ${visibilityLabel}`;
   const fileAccept = [
     NOTE_IMAGE_ACCEPT,
@@ -117,6 +119,7 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
           images={images}
           audio={audio}
           documents={documents}
+          transcription={transcription}
           disabled={isBusy}
           onImagesChange={setImages}
           onAudioChange={setAudio}
@@ -174,7 +177,7 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  disabled={isBusy || voice.isStarting}
+                  disabled={isBusy || voice.isStarting || isTranscribing}
                   onClick={onVoiceClick}
                   className="h-9 text-dim"
                 >
@@ -219,7 +222,7 @@ export function NoteComposer({ scope }: NoteComposerProps): ReactNode {
               type="submit"
               size="sm"
               className="ml-auto h-9 px-3"
-              disabled={isBusy}
+              disabled={isBusy || isTranscribing}
             >
               {submitLabel}
             </Button>

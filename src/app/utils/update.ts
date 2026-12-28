@@ -3,7 +3,7 @@
 import { createElement } from 'react';
 import { toast } from 'sonner';
 import { registerSW } from 'virtual:pwa-register';
-import { checkIsRecording } from '@/shared/utils';
+import { checkIsRecording, checkIsTranscribing } from '@/shared/utils';
 import { UPDATE_TOAST_ID, UPDATE_DELAY_MS } from '../constants/update';
 import { UpdateProgress } from '../ui/update-progress';
 
@@ -40,9 +40,9 @@ export function startUpdates(): void {
       description: createElement(UpdateProgress, { key: message }),
       action: { label, onClick: onUpdate },
     });
-    // запись с микрофона перезагрузка оборвала бы: ждём её конца
+    // запись с микрофона и её расшифровку перезагрузка оборвала бы: ждём конца
     const onTimeout = (): void => {
-      if (checkIsRecording()) {
+      if (checkIsRecording() || checkIsTranscribing()) {
         timer = setTimeout(onTimeout, UPDATE_DELAY_MS);
 
         return;

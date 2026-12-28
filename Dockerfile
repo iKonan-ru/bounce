@@ -1,5 +1,6 @@
 # Bounce: PocketBase с приложением в pb_public. Сборка: интерфейс (pnpm build), затем официальный
-# бинарник PocketBase версии из pocketbase/VERSION со сверкой sha256. Базовые образы - с зеркала
+# бинарник PocketBase версии из pocketbase/VERSION и модель расшифровки речи (tools/speech.sh), оба со
+# сверкой sha256. Базовые образы - с зеркала
 # mirror.gcr.io: Docker Hub из РФ бывает недоступен или режет частоту запросов.
 ARG REGISTRY=mirror.gcr.io/library
 
@@ -23,6 +24,11 @@ RUN set -eu; \
     grep " $zip\$" checksums.txt | sha256sum -c -; \
     unzip -q "$zip" pocketbase
 
+# модель расшифровки голосовых заметок: 37 МБ, скачивается заново только со сменой скрипта
+FROM ${REGISTRY}/alpine:3.22 AS speech
+COPY tools/speech.sh /tmp/speech.sh
+RUN sh /tmp/speech.sh /speech
+
 FROM ${REGISTRY}/alpine:3.22
 RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 1000 bounce
 WORKDIR /pb
@@ -30,6 +36,7 @@ COPY --from=pocketbase /tmp/pocketbase /pb/pocketbase
 COPY pocketbase/pb_migrations /pb/pb_migrations
 COPY pocketbase/pb_hooks /pb/pb_hooks
 COPY --from=web /app/dist /pb/pb_public
+COPY --from=speech /speech /pb/pb_public/speech
 # каталог данных - пользователя bounce: том при первом запуске наследует владельца
 RUN mkdir -p /pb/pb_data && chown bounce:bounce /pb/pb_data
 USER bounce

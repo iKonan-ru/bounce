@@ -10,13 +10,14 @@ import {
   DialogFooter,
 } from './kit/dialog';
 
-/** Подтверждение необратимого действия; кнопка называет само действие */
+/** Подтверждение необратимого или долгого действия; кнопка называет само действие */
 export function ConfirmDialog({
   open,
   onOpenChange,
   title,
   description,
   confirmLabel,
+  isDestructive = true,
   isBusy = false,
   isConfirmDisabled = false,
   onConfirm,
@@ -39,7 +40,7 @@ export function ConfirmDialog({
             Отмена
           </Button>
           <Button
-            variant="destructive"
+            variant={isDestructive ? 'destructive' : 'default'}
             disabled={isBusy || isConfirmDisabled}
             onClick={onConfirm}
           >

@@ -2,12 +2,15 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { DocumentRow, LocalImage } from '@/entities/note';
 import { AudioPlayer } from '@/features/player';
+import { ModelDialog, TranscriptionRow } from '@/features/transcription';
 import { getFileKey } from '@/shared/utils';
 import type {
+  ChosenAudioProps,
   ChosenFileProps,
   ChosenFilesProps,
   RemoveButtonProps,
 } from '../types/chosen-files';
+import { checkIsVoiceNote } from '../utils/voice';
 
 /** Файлы без файла под номером index */
 function getFilesWithout(files: readonly File[], index: number): File[] {
@@ -39,17 +42,19 @@ function ChosenImage({
   );
 }
 
-/** Выбранное или записанное аудио: можно прослушать до отправки и убрать */
+/** Выбранное или записанное аудио: можно прослушать до отправки и убрать, а голос - расшифровать */
 function ChosenAudio({
   file,
   index,
   files,
   disabled,
+  transcription,
   onFilesChange,
-}: ChosenFileProps): ReactNode {
+}: ChosenAudioProps): ReactNode {
   const onRemove = (): void => {
     onFilesChange(getFilesWithout(files, index));
   };
+  const canTranscribe = transcription.canTranscribe && checkIsVoiceNote(file);
 
   return (
     <li>
@@ -58,6 +63,13 @@ function ChosenAudio({
         name={file.name}
         onRemove={disabled ? undefined : onRemove}
       />
+      {canTranscribe && (
+        <TranscriptionRow
+          file={file}
+          transcription={transcription}
+          disabled={disabled}
+        />
+      )}
     </li>
   );
 }
@@ -90,6 +102,7 @@ export function ChosenFiles({
   images,
   audio,
   documents,
+  transcription,
   disabled,
   onImagesChange,
   onAudioChange,
@@ -135,6 +148,7 @@ export function ChosenFiles({
                 file={file}
                 index={index}
                 files={audio}
+                transcription={transcription}
                 disabled={disabled}
                 onFilesChange={onAudioChange}
               />
@@ -156,6 +170,7 @@ export function ChosenFiles({
           ))}
         </ul>
       )}
+      <ModelDialog transcription={transcription} />
     </div>
   );
 }

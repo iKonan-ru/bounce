@@ -6,3 +6,4 @@ dev-dist
 pocketbase/bin
 pocketbase/pb_data
 .local-plans
+public/speech

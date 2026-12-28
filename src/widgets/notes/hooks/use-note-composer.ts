@@ -21,6 +21,7 @@ import type { NoteSharing } from '@/entities/note';
 import { useProjectPeople, PeopleKind, useAccess } from '@/entities/project';
 import { useMarkupEditing } from '@/features/markup';
 import { useMentions } from '@/features/mentions';
+import { useTranscription } from '@/features/transcription';
 import { pb, getSendVerdict, queryKeys, getErrorText } from '@/shared/api';
 import {
   NOTE_DRAFT_PREFIX,
@@ -53,6 +54,7 @@ import {
   IMAGE_MIME_PREFIX,
   TOOLBAR_HIDE_MS,
   SUBMIT_KEY,
+  NOTE_TEXT_MAX_LENGTH,
 } from '../constants/note-composer';
 import type { UseNoteComposerResult } from '../types/note-composer';
 import { NoteSendResult } from '../types/note-composer';
@@ -217,6 +219,20 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
       updateAudio([...audio, file]);
     }
   });
+  // расшифровка встаёт после написанного: её можно поправить до отправки
+  const transcription = useTranscription({
+    files: audio,
+    onFinish: (transcript) => {
+      const nextText = [text.trimEnd(), transcript].filter(Boolean).join('\n');
+
+      if (nextText.length > NOTE_TEXT_MAX_LENGTH) {
+        toast.error('Расшифровка не поместилась в заметку целиком');
+      }
+
+      updateText(nextText.slice(0, NOTE_TEXT_MAX_LENGTH));
+    },
+  });
+  const isTranscribing = transcription.active !== null;
   const hasText = text.trim() !== '';
   const hasFiles = [audio, images, documents].some((files) => files.length > 0);
   const hasContent = hasText || hasFiles;
@@ -349,7 +365,8 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
 
   const handleSubmit = (event: SyntheticEvent): void => {
     event.preventDefault();
-    const canSend = hasContent && !isBusy && !voice.isRecording;
+    const canSend =
+      hasContent && !isBusy && !voice.isRecording && !isTranscribing;
 
     if (canSend) {
       send.mutate();
@@ -512,6 +529,7 @@ export function useNoteComposer(scope: NoteScope): UseNoteComposerResult {
     canAttachFiles,
     canRecord: canAttachFiles && checkCanRecord(),
     voice,
+    transcription,
     textRef,
     fileInputRef,
     textareaId,
