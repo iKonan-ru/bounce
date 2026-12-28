@@ -4,7 +4,7 @@
 const DELETED_NAME = 'Удалённый пользователь';
 
 /** Коллекции, где у записи обязательно есть автор: пока они есть, остаётся и подпись */
-const AUTHORED = ['notes', 'tasks', 'posts', 'video_posts'];
+const AUTHORED = ['notes', 'tasks', 'posts', 'video_posts', 'events'];
 
 /** Поле проекта, которое помнит и ушедших: из него удалённого не убирают, чтобы подпись была видна */
 const PEOPLE_FIELD = 'people';

@@ -30,6 +30,7 @@ function createData(): PlanData {
     uploaders: [],
     directions: ['music', 'video'],
     music_release_enabled: true,
+    calendar_enabled: false,
   };
   const task = {
     id: 'same',

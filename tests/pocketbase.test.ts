@@ -52,7 +52,7 @@ import {
   getCollection,
   savePositions,
 } from '@/shared/api';
-import type { PromoTemplatesResponse } from '@/shared/api';
+import type { EventsResponse, PromoTemplatesResponse } from '@/shared/api';
 import type { AbstractObject } from '@/shared/types';
 import { ContentDirection, SendVerdict } from '@/shared/types';
 import {
@@ -5126,6 +5126,384 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
           getUser('carol').id,
           getUser('bob').id,
         ]);
+      });
+    });
+
+    describe('календарь', () => {
+      let calendar: Project;
+      let outsider: TestMember;
+      beforeAll(async () => {
+        const bob = getUser('bob');
+        outsider = await createEnrolledUser('oleg');
+        const created = await createProject(bob.client, {
+          name: 'Календарь',
+          owner: bob.id,
+          roles: {
+            [ProjectRole.Contributor]: [getUser('carol').id],
+            [ProjectRole.Viewer]: [getUser('erin').id],
+          },
+        });
+        calendar = await getCollection(
+          bob.client,
+          Collections.Projects
+        ).update<Project>(created.id, { calendar_enabled: true });
+      });
+
+      /** Поля события: репетиция каждую неделю по вторникам и четвергам */
+      function getEventFields(extra: AbstractObject = {}): AbstractObject {
+        return {
+          project: calendar.id,
+          author: getUser('carol').id,
+          title: 'Репетиция',
+          day: '2026-12-01',
+          start_time: '19:00',
+          end_time: '21:00',
+          timezone: 'Europe/Moscow',
+          repeat: 'week',
+          repeat_days: ['tue', 'thu'],
+          everyone: true,
+          ...extra,
+        };
+      }
+
+      /** Создать событие от имени carol (исполнитель) */
+      function createEvent(
+        extra: AbstractObject = {}
+      ): Promise<EventsResponse<string[]>> {
+        return getCollection(
+          getUser('carol').client,
+          Collections.Events
+        ).create<EventsResponse<string[]>>(getEventFields(extra));
+      }
+
+      /** Событие, как его видит carol */
+      function readEvent(id: string): Promise<EventsResponse<string[]>> {
+        return getCollection(
+          getUser('carol').client,
+          Collections.Events
+        ).getOne<EventsResponse<string[]>>(id);
+      }
+
+      /** Изменить или удалить повторяющееся событие */
+      function changeEvent(
+        id: string,
+        body: AbstractObject,
+        client = getUser('carol').client
+      ): Promise<{ id: string }> {
+        return client.send(`/api/bounce/events/${id}/change`, {
+          method: POST_METHOD,
+          body,
+          requestKey: null,
+        });
+      }
+
+      it('включает владелец; в выключенном события не меняются, но остаются', async () => {
+        const bob = getUser('bob');
+        const projects = getCollection(bob.client, Collections.Projects);
+        const own = await createProject(bob.client, {
+          name: 'Без календаря',
+          owner: bob.id,
+          roles: { [ProjectRole.Editor]: [getUser('konan').id] },
+        });
+        const events = getCollection(bob.client, Collections.Events);
+        const fields = getEventFields({
+          project: own.id,
+          author: bob.id,
+          repeat: '',
+        });
+        const rejection = await getRejection(events.create(fields));
+        expect(getResponseMessage(rejection)).toBe(
+          'Календарь выключен в настройках проекта.'
+        );
+        await expect(
+          getCollection(getUser('konan').client, Collections.Projects).update(
+            own.id,
+            { calendar_enabled: true }
+          )
+        ).rejects.toThrow();
+        await projects.update(own.id, { calendar_enabled: true });
+        const event = await events.create(fields);
+        const series = await events.create({ ...fields, repeat: 'day' });
+        await projects.update(own.id, { calendar_enabled: false });
+        await expect(
+          events.update(event.id, { title: 'Другое' })
+        ).rejects.toThrow();
+        await expect(events.delete(event.id)).rejects.toThrow();
+        await expect(
+          changeEvent(
+            series.id,
+            { day: '2026-12-02', scope: 'one' },
+            bob.client
+          )
+        ).rejects.toThrow();
+        expect((await events.getOne(event.id)).title).toBe('Репетиция');
+      });
+
+      it('ведут исполнители, остальные участники видят, посторонние - нет', async () => {
+        const erin = getUser('erin');
+        const event = await createEvent({ repeat: '' });
+        const series = await createEvent();
+        const byErin = getCollection(erin.client, Collections.Events);
+        expect((await byErin.getOne(event.id)).title).toBe('Репетиция');
+        await expect(
+          byErin.create(getEventFields({ author: erin.id }))
+        ).rejects.toThrow();
+        await expect(
+          byErin.update(event.id, { title: 'Другое' })
+        ).rejects.toThrow();
+        await expect(byErin.delete(event.id)).rejects.toThrow();
+        for (const client of [erin.client, outsider.client]) {
+          expect(
+            await getRejectionStatus(
+              changeEvent(
+                series.id,
+                { day: '2026-12-03', scope: 'one' },
+                client
+              )
+            )
+          ).toBe(FORBIDDEN_STATUS);
+        }
+        await expect(
+          getCollection(outsider.client, Collections.Events).getOne(event.id)
+        ).rejects.toThrow();
+        // за другого не создать, в другой проект и другому автору не передать
+        await expect(
+          createEvent({ author: getUser('bob').id })
+        ).rejects.toThrow();
+        const byCarol = getCollection(
+          getUser('carol').client,
+          Collections.Events
+        );
+        await expect(
+          byCarol.update(event.id, { project: project.id })
+        ).rejects.toThrow();
+        await expect(
+          byCarol.update(event.id, { author: getUser('bob').id })
+        ).rejects.toThrow();
+      });
+
+      it('участник - любой человек проекта; ушедший не мешает править', async () => {
+        const bob = getUser('bob');
+        const guest = await createEnrolledUser('olga');
+        const projects = getCollection(bob.client, Collections.Projects);
+        await projects.update(calendar.id, { 'viewers+': guest.id });
+        await expect(
+          createEvent({ everyone: false, participants: [] })
+        ).rejects.toThrow();
+        await expect(
+          createEvent({ everyone: false, participants: [outsider.id] })
+        ).rejects.toThrow();
+        const everyone = await createEvent({ participants: [guest.id] });
+        expect(everyone.participants).toEqual([]);
+        const people = [getUser('erin').id, guest.id];
+        const event = await createEvent({
+          repeat: '',
+          everyone: false,
+          participants: people,
+        });
+        const series = await createEvent({
+          everyone: false,
+          participants: people,
+        });
+        expect(event.participants).toEqual(people);
+
+        await projects.update(calendar.id, { 'viewers-': guest.id });
+        const events = getCollection(
+          getUser('carol').client,
+          Collections.Events
+        );
+        const renamed = await events.update(event.id, { title: 'Урок' });
+        expect(renamed.participants).toEqual(people);
+        const changed = await changeEvent(series.id, {
+          day: '2026-12-08',
+          scope: 'next',
+          event: { title: 'Урок' },
+        });
+        expect((await readEvent(changed.id)).participants).toEqual(people);
+        await events.update(event.id, { participants: [getUser('erin').id] });
+        await expect(
+          events.update(event.id, { participants: people })
+        ).rejects.toThrow();
+      });
+
+      it('время, даты и повтор проверяет сервер', async () => {
+        for (const wrong of [
+          { title: '' },
+          { day: '' },
+          { day: '1950-01-01' },
+          { end_time: '' },
+          { end_time: '19:00' },
+          { end_time: '25:00' },
+          { timezone: '' },
+          { timezone: 'Europe/Nowhere' },
+          { repeat: 'hour' },
+          { repeat_days: [] },
+          { repeat_until: '2026-11-30' },
+          // со среды по среду нет ни вторника, ни четверга
+          { day: '2026-12-02', repeat_until: '2026-12-02' },
+          { start_time: '', end_time: '', end_day: '2026-11-30' },
+          { start_time: '', end_time: '', end_day: '2028-01-01' },
+        ]) {
+          await expect(
+            createEvent(wrong),
+            JSON.stringify(wrong)
+          ).rejects.toThrow();
+        }
+
+        // первый день - тот, в который событие действительно есть
+        const series = await createEvent({
+          day: '2026-12-02',
+          skipped: ['2026-12-03'],
+        });
+        expect(series.day).toContain('2026-12-03');
+        expect(series.skipped).toEqual([]);
+        const night = await createEvent({
+          repeat: '',
+          start_time: '22:00',
+          end_time: '01:00',
+          end_day: '2026-12-05',
+        });
+        expect(night.end_day).toBe('');
+        expect(night.repeat_days).toEqual([]);
+        const trip = await createEvent({
+          repeat: 'year',
+          start_time: '',
+          end_time: '',
+          end_day: '2026-12-03',
+        });
+        expect(trip.end_day).toContain('2026-12-03');
+        expect(trip.repeat_days).toEqual([]);
+      });
+
+      it('повторяющееся событие не изменить и не удалить целиком в обход выбора дней', async () => {
+        const events = getCollection(
+          getUser('carol').client,
+          Collections.Events
+        );
+        const series = await createEvent();
+        await expect(
+          events.update(series.id, { title: 'Другое' })
+        ).rejects.toThrow();
+        await expect(
+          events.update(series.id, { repeat: '' })
+        ).rejects.toThrow();
+        await expect(events.delete(series.id)).rejects.toThrow();
+        const single = await createEvent({ repeat: '' });
+        await events.update(single.id, { repeat: 'day' });
+        expect((await readEvent(single.id)).repeat).toBe('day');
+        const other = await createEvent({ repeat: '' });
+        await events.delete(other.id);
+        await expect(readEvent(other.id)).rejects.toThrow();
+      });
+
+      it('только один день: серия его пропускает, правка - отдельное событие', async () => {
+        const series = await createEvent({ text: 'Студия' });
+        const moved = await changeEvent(series.id, {
+          day: '2026-12-08',
+          scope: 'one',
+          event: { day: '2026-12-09', start_time: '18:00' },
+        });
+        const single = await readEvent(moved.id);
+        expect(single.day).toContain('2026-12-09');
+        expect([single.start_time, single.end_time]).toEqual([
+          '18:00',
+          '21:00',
+        ]);
+        expect([single.text, single.repeat, single.everyone]).toEqual([
+          'Студия',
+          '',
+          true,
+        ]);
+        await changeEvent(series.id, { day: '2026-12-10', scope: 'one' });
+        expect((await readEvent(series.id)).skipped).toEqual([
+          '2026-12-08',
+          '2026-12-10',
+        ]);
+        // этих дней в серии уже нет, как и дней не по расписанию
+        for (const day of ['2026-12-08', '2026-12-09', '', '2026-12']) {
+          await expect(
+            changeEvent(series.id, { day, scope: 'one' })
+          ).rejects.toThrow();
+        }
+        await expect(
+          changeEvent(series.id, { day: '2026-12-15', scope: 'all' })
+        ).rejects.toThrow();
+        // ошибка в правке ничего не меняет
+        await expect(
+          changeEvent(series.id, {
+            day: '2026-12-15',
+            scope: 'one',
+            event: { title: '' },
+          })
+        ).rejects.toThrow();
+        expect((await readEvent(series.id)).skipped).toHaveLength(2);
+      });
+
+      it('удалили все дни серии по одному - её больше нет', async () => {
+        const series = await createEvent({ repeat_until: '2026-12-03' });
+        await changeEvent(series.id, { day: '2026-12-01', scope: 'one' });
+        await changeEvent(series.id, { day: '2026-12-03', scope: 'one' });
+        await expect(readEvent(series.id)).rejects.toThrow();
+      });
+
+      it('этот и все следующие: прошедшие дни остаются прежними', async () => {
+        const series = await createEvent();
+        await changeEvent(series.id, { day: '2026-12-03', scope: 'one' });
+        await changeEvent(series.id, { day: '2026-12-17', scope: 'one' });
+        const changed = await changeEvent(series.id, {
+          day: '2026-12-08',
+          scope: 'next',
+          event: { start_time: '18:00' },
+        });
+        const before = await readEvent(series.id);
+        expect(before.repeat_until).toContain('2026-12-07');
+        expect(before.start_time).toBe('19:00');
+        expect(before.skipped).toEqual(['2026-12-03']);
+        const next = await readEvent(changed.id);
+        expect(next.id).not.toBe(series.id);
+        expect(next.day).toContain('2026-12-08');
+        expect(next.start_time).toBe('18:00');
+        expect(next.skipped).toEqual(['2026-12-17']);
+        expect(next.author).toBe(getUser('carol').id);
+
+        // с первого дня меняется сама серия, без второй записи
+        const whole = await changeEvent(next.id, {
+          day: '2026-12-08',
+          scope: 'next',
+          event: { title: 'Прогон', repeat: 'two_weeks', repeat_days: ['tue'] },
+        });
+        expect(whole.id).toBe(next.id);
+        expect((await readEvent(next.id)).title).toBe('Прогон');
+        await changeEvent(next.id, { day: '2026-12-22', scope: 'next' });
+        expect((await readEvent(next.id)).repeat_until).toContain('2026-12-21');
+        await changeEvent(next.id, { day: '2026-12-08', scope: 'next' });
+        await expect(readEvent(next.id)).rejects.toThrow();
+      });
+
+      it('удалили автора и участника - событие остаётся с подписью', async () => {
+        const bob = getUser('bob');
+        const member = await createEnrolledUser('oksana');
+        await getCollection(bob.client, Collections.Projects).update(
+          calendar.id,
+          { 'contributors+': member.id }
+        );
+        const event = await getCollection(
+          member.client,
+          Collections.Events
+        ).create(
+          getEventFields({
+            author: member.id,
+            everyone: false,
+            participants: [member.id, getUser('erin').id],
+          })
+        );
+        await getUser('konan').client.send(
+          `/api/bounce/users/${member.id}/remove`,
+          { method: POST_METHOD, body: {} }
+        );
+        const saved = await readEvent(event.id);
+        expect(saved.author).toBe(member.id);
+        expect(saved.participants).toEqual([getUser('erin').id]);
       });
     });
 

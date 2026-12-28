@@ -38,6 +38,7 @@ export type {
   VideosResponse,
   VideoPostsResponse,
   VideoStagesResponse,
+  EventsResponse,
   FileNameString,
   IsoAutoDateString,
   NotesResponse,

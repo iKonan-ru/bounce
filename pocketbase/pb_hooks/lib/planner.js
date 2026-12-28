@@ -182,6 +182,7 @@ module.exports = {
   stampDoneAt,
   validateSong,
   validateTaskContext,
+  getProjectWorkers,
   validateAssignees,
   getStageProject,
 };

@@ -12,6 +12,7 @@ export const Collections = {
 	Otps: "_otps",
 	Superusers: "_superusers",
 	AccessLinks: "access_links",
+	Events: "events",
 	Notes: "notes",
 	OtherStages: "other_stages",
 	Posts: "posts",
@@ -31,8 +32,6 @@ export const Collections = {
 	VideoPosts: "video_posts",
 	VideoStages: "video_stages",
 	Videos: "videos",
-	ZzDocs: "zz_docs",
-	ZzMime: "zz_mime",
 } as const
 export type Collections = typeof Collections[keyof typeof Collections]
 
@@ -140,6 +139,46 @@ export type AccessLinksRecord = {
 	token_hash: string
 	updated: IsoAutoDateString
 	user?: RecordIdString
+}
+
+export const EventsRepeatOptions = {
+	"day": "day",
+	"week": "week",
+	"two_weeks": "two_weeks",
+	"month": "month",
+	"year": "year",
+} as const
+export type EventsRepeatOptions = typeof EventsRepeatOptions[keyof typeof EventsRepeatOptions]
+
+export const EventsRepeatDaysOptions = {
+	"mon": "mon",
+	"tue": "tue",
+	"wed": "wed",
+	"thu": "thu",
+	"fri": "fri",
+	"sat": "sat",
+	"sun": "sun",
+} as const
+export type EventsRepeatDaysOptions = typeof EventsRepeatDaysOptions[keyof typeof EventsRepeatDaysOptions]
+export type EventsRecord<Tskipped = unknown> = {
+	author: RecordIdString
+	created: IsoAutoDateString
+	day: IsoDateString
+	end_day?: IsoDateString
+	end_time?: string
+	everyone?: boolean
+	id: string
+	participants?: RecordIdString[]
+	project: RecordIdString
+	repeat?: EventsRepeatOptions
+	repeat_days?: EventsRepeatDaysOptions[]
+	repeat_until?: IsoDateString
+	skipped?: null | Tskipped
+	start_time?: string
+	text?: string
+	timezone: string
+	title: string
+	updated: IsoAutoDateString
 }
 
 export const NotesVisibilityOptions = {
@@ -256,6 +295,7 @@ export const ProjectsDirectionsOptions = {
 export type ProjectsDirectionsOptions = typeof ProjectsDirectionsOptions[keyof typeof ProjectsDirectionsOptions]
 export type ProjectsRecord<Tlinks = unknown> = {
 	avatar?: FileNameString
+	calendar_enabled?: boolean
 	commenters?: RecordIdString[]
 	contributors?: RecordIdString[]
 	created: IsoAutoDateString
@@ -532,16 +572,6 @@ export type VideosRecord<Tmaterials = unknown> = {
 	updated: IsoAutoDateString
 }
 
-export type ZzDocsRecord = {
-	f?: FileNameString
-	id: string
-}
-
-export type ZzMimeRecord = {
-	f?: FileNameString
-	id: string
-}
-
 // Response types include system fields and match responses from the PocketBase API
 export type AuthoriginsResponse<Texpand = unknown> = Required<AuthoriginsRecord> & BaseSystemFields<Texpand>
 export type ExternalauthsResponse<Texpand = unknown> = Required<ExternalauthsRecord> & BaseSystemFields<Texpand>
@@ -549,6 +579,7 @@ export type MfasResponse<Texpand = unknown> = Required<MfasRecord> & BaseSystemF
 export type OtpsResponse<Texpand = unknown> = Required<OtpsRecord> & BaseSystemFields<Texpand>
 export type SuperusersResponse<Texpand = unknown> = Required<SuperusersRecord> & AuthSystemFields<Texpand>
 export type AccessLinksResponse<Texpand = unknown> = Required<AccessLinksRecord> & BaseSystemFields<Texpand>
+export type EventsResponse<Tskipped = unknown, Texpand = unknown> = Required<EventsRecord<Tskipped>> & BaseSystemFields<Texpand>
 export type NotesResponse<Taudio_names = unknown, Tfile_info = unknown, Texpand = unknown> = Required<NotesRecord<Taudio_names, Tfile_info>> & BaseSystemFields<Texpand>
 export type OtherStagesResponse<Tsubsteps = unknown, Texpand = unknown> = Required<OtherStagesRecord<Tsubsteps>> & BaseSystemFields<Texpand>
 export type PostsResponse<Tplatforms = unknown, Texpand = unknown> = Required<PostsRecord<Tplatforms>> & BaseSystemFields<Texpand>
@@ -568,8 +599,6 @@ export type UsersResponse<Texpand = unknown> = Required<UsersRecord> & AuthSyste
 export type VideoPostsResponse<Texpand = unknown> = Required<VideoPostsRecord> & BaseSystemFields<Texpand>
 export type VideoStagesResponse<Tsubsteps = unknown, Texpand = unknown> = Required<VideoStagesRecord<Tsubsteps>> & BaseSystemFields<Texpand>
 export type VideosResponse<Tmaterials = unknown, Texpand = unknown> = Required<VideosRecord<Tmaterials>> & BaseSystemFields<Texpand>
-export type ZzDocsResponse<Texpand = unknown> = Required<ZzDocsRecord> & BaseSystemFields<Texpand>
-export type ZzMimeResponse<Texpand = unknown> = Required<ZzMimeRecord> & BaseSystemFields<Texpand>
 
 // Types containing all Records and Responses, useful for creating typing helper functions
 
@@ -580,6 +609,7 @@ export type CollectionRecords = {
 	_otps: OtpsRecord
 	_superusers: SuperusersRecord
 	access_links: AccessLinksRecord
+	events: EventsRecord
 	notes: NotesRecord
 	other_stages: OtherStagesRecord
 	posts: PostsRecord
@@ -599,8 +629,6 @@ export type CollectionRecords = {
 	video_posts: VideoPostsRecord
 	video_stages: VideoStagesRecord
 	videos: VideosRecord
-	zz_docs: ZzDocsRecord
-	zz_mime: ZzMimeRecord
 }
 
 export type CollectionResponses = {
@@ -610,6 +638,7 @@ export type CollectionResponses = {
 	_otps: OtpsResponse
 	_superusers: SuperusersResponse
 	access_links: AccessLinksResponse
+	events: EventsResponse
 	notes: NotesResponse
 	other_stages: OtherStagesResponse
 	posts: PostsResponse
@@ -629,8 +658,6 @@ export type CollectionResponses = {
 	video_posts: VideoPostsResponse
 	video_stages: VideoStagesResponse
 	videos: VideosResponse
-	zz_docs: ZzDocsResponse
-	zz_mime: ZzMimeResponse
 }
 
 // Utility types for create/update operations
