@@ -174,6 +174,14 @@ function setSource(element: HTMLAudioElement, source: string | Blob): void {
   element.src = deviceUrl ?? String(source);
 }
 
+/** Убрать запись из элемента audio: он замолкает, и запустить её снова уже нельзя */
+function clearSource(element: HTMLAudioElement): void {
+  element.pause();
+  element.removeAttribute('src');
+  element.load();
+  releaseDeviceUrl();
+}
+
 /** Элемент audio плеера; при первом обращении создаётся и подписывается на события */
 function getAudioElement(): HTMLAudioElement {
   if (audioElement) {
@@ -289,6 +297,8 @@ export async function playTrack(track: Track): Promise<void> {
   wasRetried = false;
   // прежнюю запись больше не сохраняем на устройство
   stopKeepingAudio();
+  // пока новая запись открывается, нажатие на "Слушать" включило бы на мгновение прежнюю
+  clearSource(element);
   setState({
     track,
     current: 0,
@@ -381,7 +391,8 @@ export function toggleRepeat(): void {
 export function togglePlay(): void {
   const element = audioElement;
 
-  if (!element || !state.track) {
+  // нет src - запись ещё открывается и заиграет сама
+  if (!element?.getAttribute('src')) {
     return;
   }
 
@@ -418,14 +429,11 @@ export function stopPlayer(): void {
   const element = audioElement;
 
   if (element) {
-    element.pause();
     element.loop = false;
-    element.removeAttribute('src');
-    element.load();
+    clearSource(element);
   }
 
   releaseArtwork();
-  releaseDeviceUrl();
   setState(IDLE_STATE);
 
   if ('mediaSession' in navigator) {
