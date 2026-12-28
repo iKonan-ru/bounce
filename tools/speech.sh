@@ -16,8 +16,17 @@ mkdir -p "$dir"
 cd "$dir"
 
 # в alpine нет curl, в macOS - wget и sha256sum
-download() {
+fetch() {
   if command -v curl >/dev/null; then curl -fsSL -o "$1" "$2"; else wget -q -O "$1" "$2"; fi
+}
+# GitHub иногда отвечает 503: до пяти попыток, с растущей паузой
+download() {
+  for pause in 2 5 10 20; do
+    fetch "$1" "$2" && return
+    echo "не скачался $1, повтор через $pause с" >&2
+    sleep "$pause"
+  done
+  fetch "$1" "$2"
 }
 check() {
   if command -v sha256sum >/dev/null; then sha256sum -c - >/dev/null 2>&1; else shasum -a 256 -c - >/dev/null 2>&1; fi
