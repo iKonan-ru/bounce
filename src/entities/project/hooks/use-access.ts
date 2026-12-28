@@ -24,6 +24,7 @@ export function useAccess(projectId: string): Access {
       project.data?.directions.includes(ProjectDirection.other) === true,
     isVideoEnabled:
       project.data?.directions.includes(ProjectDirection.video) === true,
+    isCalendarEnabled: project.data?.calendar_enabled === true,
     isReleaseEnabled:
       isMusicEnabled && project.data?.music_release_enabled === true,
     canUploadFiles: abilities.canEdit || isUploader,

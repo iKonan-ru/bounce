@@ -10,4 +10,5 @@ export interface Access extends Abilities {
   isMusicEnabled: boolean;
   isVideoEnabled: boolean;
   isTasksEnabled: boolean;
+  isCalendarEnabled: boolean;
 }

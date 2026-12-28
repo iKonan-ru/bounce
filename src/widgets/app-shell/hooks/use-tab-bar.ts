@@ -4,6 +4,7 @@ import {
   Film,
   ListChecks,
   CalendarCheck,
+  CalendarDays,
   MessagesSquare,
 } from 'lucide-react';
 import {
@@ -14,19 +15,24 @@ import {
 } from '@/entities/project';
 import { useMe } from '@/shared/hooks';
 import { useQuery } from '@tanstack/react-query';
-import type { TabBarProps, MobileTab } from '../types/app-shell';
+import type {
+  MobileTab,
+  TabBarProps,
+  UseTabBarResult,
+} from '../types/app-shell';
 import { AppPath, ProjectSection } from '../types/app-shell';
 
 /**
  * Разделы выбранного проекта; сохраненный проект доступен только участнику
  *
- * Без проекта - только "Проекты": остальных разделов вне проекта нет
+ * Без проекта - только "Проекты": остальных разделов вне проекта нет. Когда в проекте включено всё,
+ * семь пунктов в ряд не помещаются: дела, календарь и заметки уходят под "Ещё"
  */
 export function useTabBar({
   projectId,
   pathname,
   section,
-}: TabBarProps): MobileTab[] {
+}: TabBarProps): UseTabBarResult {
   const me = useMe();
   const projects = useQuery(projectsQuery);
   const rememberedId = projectId ?? getLastProject();
@@ -46,7 +52,7 @@ export function useTabBar({
   ];
 
   if (!project) {
-    return items;
+    return { tabs: items, more: [] };
   }
 
   if (project.directions.includes(ProjectDirection.music)) {
@@ -76,20 +82,41 @@ export function useTabBar({
     });
   }
 
-  items.push(
+  const calendar: MobileTab[] = project.calendar_enabled
+    ? [
+        {
+          label: 'Календарь',
+          icon: CalendarDays,
+          link: {
+            to: '/p/$projectId/calendar',
+            params: { projectId: project.id },
+          },
+          isCurrent: !!projectId && section === ProjectSection.Calendar,
+        },
+      ]
+    : [];
+  const common: MobileTab[] = [
     {
       label: 'Дела',
       icon: CalendarCheck,
       link: { to: '/p/$projectId/plan', params: { projectId: project.id } },
       isCurrent: !!projectId && section === ProjectSection.Plan,
     },
+    ...calendar,
     {
       label: 'Заметки',
       icon: MessagesSquare,
       link: { to: '/p/$projectId/notes', params: { projectId: project.id } },
       isCurrent: !!projectId && section === ProjectSection.Notes,
-    }
-  );
+    },
+  ];
+  const isEverythingOn =
+    calendar.length > 0 &&
+    Object.values(ProjectDirection).every((direction) =>
+      project.directions.includes(direction)
+    );
 
-  return items;
+  return isEverythingOn
+    ? { tabs: items, more: common }
+    : { tabs: [...items, ...common], more: [] };
 }

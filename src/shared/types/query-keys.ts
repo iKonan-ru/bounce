@@ -22,6 +22,8 @@ export enum QueryRoot {
   Notes = 'notes',
   /** Задачи */
   Tasks = 'tasks',
+  /** События календаря */
+  Events = 'events',
   /** Публикации контент-плана */
   Posts = 'posts',
   /** Публикации видео */

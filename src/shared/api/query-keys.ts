@@ -98,6 +98,10 @@ export const queryKeys = {
     all: [QueryRoot.Tasks],
     ofProject: (projectId: string) => [QueryRoot.Tasks, projectId],
   },
+  events: {
+    all: [QueryRoot.Events],
+    ofProject: (projectId: string) => [QueryRoot.Events, projectId],
+  },
   posts: {
     all: [QueryRoot.Posts],
     ofProject: (projectId: string) => [QueryRoot.Posts, projectId],

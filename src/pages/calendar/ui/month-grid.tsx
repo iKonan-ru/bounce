@@ -1,0 +1,175 @@
+import type { ReactNode } from 'react';
+import { getFullDayLabel, WEEKDAY_LABEL, WEEKDAYS } from '@/entities/event';
+import { GROUP } from '@/shared/constants';
+import { cn } from '@/shared/utils';
+import { DAY_EVENTS_MAX } from '../constants/calendar';
+import type {
+  MonthDayProps,
+  MonthGridProps,
+  PhoneMonthDayProps,
+} from '../types/calendar';
+
+/** Подпись дня для экранного диктора */
+function getDayTitle(day: string, count: number): string {
+  return count > 0
+    ? `${getFullDayLabel(day)}, событий: ${count}`
+    : getFullDayLabel(day);
+}
+
+/** День на телефоне: число и точки, нажатие выбирает день. Сегодня - синяя плитка */
+function PhoneMonthDay({
+  day,
+  occurrences,
+  isToday,
+  isOutside,
+  isSelected,
+  onDayClick,
+}: PhoneMonthDayProps): ReactNode {
+  const isTodaySelected = isToday && isSelected;
+
+  return (
+    <button
+      type="button"
+      aria-label={getDayTitle(day, occurrences.length)}
+      aria-current={isToday ? 'date' : undefined}
+      aria-pressed={isSelected}
+      onClick={() => onDayClick(day)}
+      className={cn(
+        'flex min-h-12.5 flex-col items-center gap-1 rounded-lg pt-1.5 transition-colors',
+        {
+          'bg-led-cyan font-bold text-panel': isToday,
+          'ring-2 ring-led-cyan ring-offset-2 ring-offset-panel':
+            isTodaySelected,
+          'bg-groove font-medium': isSelected && !isToday,
+          'text-dim/60': isOutside && !isToday,
+        }
+      )}
+    >
+      {Number(day.slice(8))}
+      <span className="flex h-1.5 gap-0.75">
+        {occurrences.slice(0, DAY_EVENTS_MAX).map((occurrence) => (
+          <span
+            key={`${occurrence.event.id}:${occurrence.seriesDay}`}
+            className={cn('size-1.5 rounded-full', {
+              'bg-panel': isToday,
+              'bg-led-cyan': !isToday,
+            })}
+          />
+        ))}
+      </span>
+    </button>
+  );
+}
+
+/** День на широком экране: события строками; нажатие на пустое место открывает день */
+function MonthDay({
+  day,
+  occurrences,
+  isToday,
+  isOutside,
+  onDayClick,
+  onOpen,
+}: MonthDayProps): ReactNode {
+  const isCut = occurrences.length > DAY_EVENTS_MAX;
+  const shown = occurrences.slice(0, isCut ? DAY_EVENTS_MAX - 1 : undefined);
+
+  return (
+    <div
+      className={cn(
+        'relative flex min-h-28 min-w-0 flex-col gap-0.5 border-r border-b border-border/70 p-1.5 dark:border-border/50 [&:nth-child(7n)]:border-r-0 [&:nth-last-child(-n+7)]:border-b-0',
+        { 'bg-led-cyan/10': isToday }
+      )}
+    >
+      <button
+        type="button"
+        aria-label={getDayTitle(day, occurrences.length)}
+        aria-current={isToday ? 'date' : undefined}
+        onClick={() => onDayClick(day)}
+        className="absolute inset-0 transition-colors outline-none hover:bg-groove/30 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+      />
+      <span
+        className={cn(
+          'pointer-events-none relative mb-0.5 flex h-6 w-max items-center gap-1.5 rounded-md px-1.5 text-sm',
+          {
+            'bg-led-cyan font-bold text-panel': isToday,
+            'text-dim/60': isOutside && !isToday,
+          }
+        )}
+      >
+        {Number(day.slice(8))}
+        {isToday && <span className="text-xs font-medium">сегодня</span>}
+      </span>
+      {shown.map((occurrence) => (
+        <button
+          key={`${occurrence.event.id}:${occurrence.seriesDay}`}
+          type="button"
+          title={occurrence.event.title}
+          onClick={() => onOpen(occurrence)}
+          className="relative flex min-w-0 items-center gap-1.5 rounded-md bg-led-cyan/15 px-1.5 py-0.5 text-left text-xs transition-colors outline-none hover:bg-led-cyan/25 focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          {occurrence.startTime && (
+            <span className="shrink-0 text-dim">{occurrence.startTime}</span>
+          )}
+          <span className="truncate font-medium">{occurrence.event.title}</span>
+        </button>
+      ))}
+      {isCut && (
+        <span className="pointer-events-none relative px-1.5 text-xs text-dim">
+          ещё {occurrences.length - shown.length}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Месяц целиком: шесть недель с понедельника */
+export function MonthGrid({
+  month,
+  monthDays,
+  byDay,
+  today,
+  selectedDay,
+  isPhone,
+  onDayClick,
+  onOpen,
+}: MonthGridProps): ReactNode {
+  return (
+    <div className={GROUP}>
+      <div
+        aria-hidden="true"
+        className="grid grid-cols-7 border-b border-border/70 py-2 text-center text-xs text-dim dark:border-border/50"
+      >
+        {WEEKDAYS.map((weekday) => (
+          <span key={weekday} className="capitalize">
+            {WEEKDAY_LABEL[weekday]}
+          </span>
+        ))}
+      </div>
+      <div
+        className={cn('grid grid-cols-7', {
+          'gap-0.75 p-1': isPhone,
+        })}
+      >
+        {monthDays.map((day) => {
+          const dayProps = {
+            day,
+            occurrences: byDay.get(day) ?? [],
+            isToday: day === today,
+            isOutside: !day.startsWith(month.slice(0, 7)),
+            onDayClick,
+          };
+
+          return isPhone ? (
+            <PhoneMonthDay
+              key={day}
+              {...dayProps}
+              isSelected={day === selectedDay}
+            />
+          ) : (
+            <MonthDay key={day} {...dayProps} onOpen={onOpen} />
+          );
+        })}
+      </div>
+    </div>
+  );
+}

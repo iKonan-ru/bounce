@@ -87,6 +87,7 @@ describe('ключи запросов', () => {
       'promo_templates',
       'notes',
       'tasks',
+      'events',
       'posts',
       'video_posts',
       'project_layouts',

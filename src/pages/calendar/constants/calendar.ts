@@ -1,0 +1,20 @@
+import type { SegmentedOption } from '@/shared/types';
+import { CalendarView } from '../types/calendar';
+
+/** Месяц или список */
+export const VIEW_OPTIONS: readonly SegmentedOption<CalendarView>[] = [
+  { value: CalendarView.Month, label: 'Месяц' },
+  { value: CalendarView.List, label: 'Список' },
+];
+
+/** Шесть недель в сетке: высота не меняется от месяца к месяцу */
+export const GRID_DAYS = 42;
+
+/** Сколько событий помещается в день сетки; больше - последнюю строку занимает "ещё N" */
+export const DAY_EVENTS_MAX = 3;
+
+/** Сколько дней с событиями в списке сначала и добавляется кнопкой */
+export const LIST_DAYS = 15;
+
+/** На сколько дней вперёд смотрит список */
+export const LIST_RANGE = 366;

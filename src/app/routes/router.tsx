@@ -205,6 +205,16 @@ const planRoute = createRoute({
   component: lazyRouteComponent(() => import('@/pages/plan'), 'PlanPage'),
 });
 
+/** Календарь проекта */
+const calendarRoute = createRoute({
+  getParentRoute: (): typeof projectRoute => projectRoute,
+  path: 'calendar',
+  component: lazyRouteComponent(
+    () => import('@/pages/calendar'),
+    'CalendarPage'
+  ),
+});
+
 /** Заметки проекта */
 const notesRoute = createRoute({
   getParentRoute: (): typeof projectRoute => projectRoute,
@@ -354,6 +364,7 @@ const routeTree = rootRoute.addChildren([
       projectIndexRoute,
       songsRoute,
       planRoute,
+      calendarRoute,
       notesRoute,
       settingsRoute,
       songRoute,

@@ -5,6 +5,7 @@ import {
   ListChecks,
   Settings,
   CalendarCheck,
+  CalendarDays,
 } from 'lucide-react';
 import { cn } from '@/shared/utils';
 import type { SectionItem } from '../types/app-shell';
@@ -16,6 +17,7 @@ export const SECTIONS: readonly SectionItem[] = [
   { id: ProjectSection.Videos, label: 'Видео', icon: Film },
   { id: ProjectSection.Tasks, label: 'Задачи', icon: ListChecks },
   { id: ProjectSection.Plan, label: 'Дела', icon: CalendarCheck },
+  { id: ProjectSection.Calendar, label: 'Календарь', icon: CalendarDays },
   { id: ProjectSection.Notes, label: 'Заметки', icon: MessagesSquare },
   { id: ProjectSection.Settings, label: 'Настройки', icon: Settings },
 ];
@@ -25,6 +27,9 @@ export const NOTES_PATH_RE = /^\/p\/[^/]+\/notes/;
 
 /** Адрес дел проекта */
 export const PLAN_PATH_RE = /^\/p\/[^/]+\/plan/;
+
+/** Адрес календаря проекта */
+export const CALENDAR_PATH_RE = /^\/p\/[^/]+\/calendar/;
 
 /** Адрес настроек проекта */
 export const SETTINGS_PATH_RE = /^\/p\/[^/]+\/settings/;

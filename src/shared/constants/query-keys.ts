@@ -32,6 +32,7 @@ export const REALTIME_ROOTS = {
   [Collections.PromoTemplates]: QueryRoot.PromoTemplates,
   [Collections.Notes]: QueryRoot.Notes,
   [Collections.Tasks]: QueryRoot.Tasks,
+  [Collections.Events]: QueryRoot.Events,
   [Collections.Posts]: QueryRoot.Posts,
   [Collections.VideoPosts]: QueryRoot.VideoPosts,
   [Collections.ProjectLayouts]: QueryRoot.ProjectLayout,

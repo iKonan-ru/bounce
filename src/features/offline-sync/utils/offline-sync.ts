@@ -7,6 +7,7 @@
 //   план, публикации, промо-план, люди и все заметки одним запросом - заметки раскладываются
 //   по лентам проекта, песен и этапов и по первой странице раздела "Заметки"; обложки, аватары
 //   и снимки заметок попадают в кэш картинок service worker. Не чаще раза в 10 минут на проект.
+import { eventsQuery } from '@/entities/event';
 import type { Note } from '@/entities/note';
 import {
   allNotesQuery,
@@ -356,6 +357,7 @@ export async function syncProject(
       client.prefetchQuery(promoQuery(projectId)),
       client.prefetchQuery(postsQuery(projectId)),
       client.prefetchQuery(tasksQuery(projectId)),
+      client.prefetchQuery(eventsQuery(projectId)),
     ]);
 
     // Прямой запрос заметок не отменяется через client.clear() при выходе.

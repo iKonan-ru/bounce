@@ -20,6 +20,8 @@ export enum ProjectSection {
   Tasks = 'other',
   /** Дела */
   Plan = 'plan',
+  /** Календарь */
+  Calendar = 'calendar',
   /** Заметки */
   Notes = 'notes',
   /** Настройки */
@@ -64,6 +66,7 @@ export interface SectionLink {
     | '/p/$projectId/notes'
     | '/p/$projectId/settings'
     | '/p/$projectId/plan'
+    | '/p/$projectId/calendar'
     | '/p/$projectId/songs'
     | '/p/$projectId/tasks'
     | '/p/$projectId/videos';
@@ -110,9 +113,22 @@ export interface MobileTab {
           | '/p/$projectId/tasks'
           | '/p/$projectId/videos'
           | '/p/$projectId/notes'
-          | '/p/$projectId/plan';
+          | '/p/$projectId/plan'
+          | '/p/$projectId/calendar';
         params: ProjectParams;
       };
+}
+
+/** Нижнее меню */
+export interface UseTabBarResult {
+  tabs: MobileTab[];
+  /** Разделы под кнопкой "Ещё"; пусто - кнопки нет */
+  more: MobileTab[];
+}
+
+/** Пропсы кнопки "Ещё" */
+export interface MoreTabProps {
+  items: readonly MobileTab[];
 }
 
 /** Отдельный пункт нижнего меню */

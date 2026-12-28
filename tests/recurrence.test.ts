@@ -1,15 +1,8 @@
-// Дни повторяющегося события: расчёт сервера (pocketbase/pb_hooks/lib/recurrence.js).
+// Дни повторяющегося события: сервер (pocketbase/pb_hooks/lib/recurrence.js) и устройство
+// (src/entities/event/utils/recurrence.ts) считают одинаково.
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-
-/** Повтор события для расчёта */
-interface Series {
-  day: string;
-  repeat: string;
-  days: string[];
-  until: string;
-  skipped: string[];
-}
+import { getSeriesDays, type Series } from '@/entities/event';
 
 /** Модуль расчёта: в хуках PocketBase только CommonJS */
 interface RecurrenceLib {
@@ -20,20 +13,23 @@ interface RecurrenceLib {
 const requireModule = createRequire(import.meta.url);
 
 /** Расчёт сервера */
-const { getDays, getNextDay }: RecurrenceLib = requireModule(
+const server: RecurrenceLib = requireModule(
   '../pocketbase/pb_hooks/lib/recurrence.js'
 );
 
 /** Событие с повтором; остальное - по умолчанию */
 function createSeries(
   day: string,
-  repeat: string,
+  repeat: Series['repeat'],
   extra: Partial<Series> = {}
 ): Series {
   return { day, repeat, days: [], until: '', skipped: [], ...extra };
 }
 
-describe('дни повторяющегося события', () => {
+describe.each([
+  ['сервер', server.getDays],
+  ['устройство', getSeriesDays],
+])('дни повторяющегося события: %s', (_name, getDays) => {
   it('без повтора - только свой день, если он в промежутке', () => {
     const event = createSeries('2026-12-28', '');
     expect(getDays(event, '2026-12-01', '2026-12-31')).toEqual(['2026-12-28']);
@@ -90,19 +86,32 @@ describe('дни повторяющегося события', () => {
     ]);
   });
 
-  it('пропущенные дни не входят, следующий ищется за ними', () => {
+  it('пропущенные дни не входят', () => {
     const event = createSeries('2026-12-28', 'week', {
       days: ['mon'],
       skipped: ['2026-12-28', '2027-01-04'],
     });
-    expect(getNextDay(event, '2026-12-01')).toBe('2027-01-11');
-    expect(getNextDay({ ...event, until: '2027-01-04' }, '2026-12-01')).toBe(
-      ''
-    );
+    expect(getDays(event, '2026-12-01', '2027-01-20')).toEqual([
+      '2027-01-11',
+      '2027-01-18',
+    ]);
+  });
+});
+
+describe('следующий день повторяющегося события', () => {
+  it('ищется за пропущенными', () => {
+    const event = createSeries('2026-12-28', 'week', {
+      days: ['mon'],
+      skipped: ['2026-12-28', '2027-01-04'],
+    });
+    expect(server.getNextDay(event, '2026-12-01')).toBe('2027-01-11');
+    expect(
+      server.getNextDay({ ...event, until: '2027-01-04' }, '2026-12-01')
+    ).toBe('');
   });
 
   it('следующий день бесконечной серии находится и через много лет', () => {
     const event = createSeries('2026-01-14', 'year');
-    expect(getNextDay(event, '2090-01-15')).toBe('2091-01-14');
+    expect(server.getNextDay(event, '2090-01-15')).toBe('2091-01-14');
   });
 });

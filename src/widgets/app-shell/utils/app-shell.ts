@@ -22,6 +22,10 @@ export function getSectionLink(
     return { to: '/p/$projectId/notes', params: { projectId } };
   }
 
+  if (id === ProjectSection.Calendar) {
+    return { to: '/p/$projectId/calendar', params: { projectId } };
+  }
+
   if (id === ProjectSection.Settings) {
     return { to: '/p/$projectId/settings', params: { projectId } };
   }
@@ -78,9 +82,9 @@ export function getNavTip(text: string, isWide: boolean): string | undefined {
   return text;
 }
 
-/** Музыкальное меню доступно только проекту с музыкальным направлением */
+/** Включённые разделы проекта: направления и календарь */
 export function getProjectSections(
-  project: Pick<Project, 'directions'>
+  project: Pick<Project, 'directions' | 'calendar_enabled'>
 ): readonly SectionItem[] {
   const hasMusic = project.directions.includes(ProjectDirection.music);
   const hasVideo = project.directions.includes(ProjectDirection.video);
@@ -89,6 +93,7 @@ export function getProjectSections(
     (section) =>
       (section.id !== ProjectSection.Songs || hasMusic) &&
       (section.id !== ProjectSection.Videos || hasVideo) &&
+      (section.id !== ProjectSection.Calendar || project.calendar_enabled) &&
       (section.id !== ProjectSection.Tasks ||
         project.directions.includes(ProjectDirection.other))
   );

@@ -21,6 +21,8 @@ export { savePositions } from './order';
 
 export {
   Collections,
+  EventsRepeatDaysOptions,
+  EventsRepeatOptions,
   VideoPostsStatusOptions,
   VideoPostsAnchorOptions,
   VideosStatusOptions,

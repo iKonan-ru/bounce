@@ -17,6 +17,8 @@ export function DateField({
   disabled,
   isOverdue,
   isClearable = true,
+  label,
+  minDay,
 }: DateFieldProps): ReactNode {
   const {
     isOpen,
@@ -44,7 +46,7 @@ export function DateField({
             })}
           >
             <CalendarDays className="size-4" />
-            {triggerLabel}
+            {(value && label) || triggerLabel}
           </SelectButton>
         </PopoverTrigger>
         <PopoverContent align="end">
@@ -53,6 +55,7 @@ export function DateField({
             required={isDateRequired}
             selected={day}
             {...calendarMonthProps}
+            disabled={minDay && { before: minDay }}
             onSelect={onDateSelect}
           />
         </PopoverContent>

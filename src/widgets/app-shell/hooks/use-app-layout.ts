@@ -7,6 +7,7 @@ import {
 import { useIsOnline, useMe } from '@/shared/hooks';
 import { useLocation } from '@tanstack/react-router';
 import {
+  CALENDAR_PATH_RE,
   NOTES_PATH_RE,
   PLAN_PATH_RE,
   SETTINGS_PATH_RE,
@@ -30,6 +31,10 @@ function getSection(pathname: string): ProjectSection {
 
   if (PLAN_PATH_RE.test(pathname)) {
     return ProjectSection.Plan;
+  }
+
+  if (CALENDAR_PATH_RE.test(pathname)) {
+    return ProjectSection.Calendar;
   }
 
   if (SETTINGS_PATH_RE.test(pathname)) {
@@ -74,7 +79,7 @@ export function useAppLayout(): UseAppLayoutResult {
 
   // Разделы проекта используют общую шапку: при переходе между ними она остаётся на месте.
   const pageKey = pathname.replace(
-    /^(\/p\/[^/]+)\/(songs|videos|tasks|plan|notes)\/?$/,
+    /^(\/p\/[^/]+)\/(songs|videos|tasks|plan|calendar|notes)\/?$/,
     '$1/sections'
   );
 

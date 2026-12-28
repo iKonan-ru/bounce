@@ -28,6 +28,7 @@ import type {
   DeleteProjectProps,
   TransferProjectProps,
 } from '../types/project-settings';
+import { CalendarSettings } from './calendar-settings';
 import { DirectionsSettings } from './directions-settings';
 import { Template } from './template';
 
@@ -91,6 +92,7 @@ export function ProjectSettingsPage(): ReactNode {
                 <Members project={project} isOwner={isOwner} />
               </Section>
               {isOwner && <InviteList projectId={projectId} />}
+              <CalendarSettings project={project} isOwner={isOwner} />
               {isOwner && (
                 <div className="flex flex-col gap-2">
                   <TransferProject project={project} />

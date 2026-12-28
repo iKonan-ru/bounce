@@ -12,5 +12,6 @@ export const SECTION_TITLES: Record<string, string> = {
   videos: DIRECTION_LABELS.video,
   tasks: DIRECTION_LABELS.other,
   plan: 'Дела',
+  calendar: 'Календарь',
   notes: 'Заметки',
 };

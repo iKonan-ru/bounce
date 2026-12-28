@@ -1,4 +1,4 @@
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Project } from '@/entities/project';
@@ -6,7 +6,10 @@ import { projectsQuery } from '@/entities/project';
 import type * as SharedHooks from '@/shared/hooks';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useTabBar } from '../src/widgets/app-shell/hooks/use-tab-bar';
-import type { TabBarProps } from '../src/widgets/app-shell/types/app-shell';
+import type {
+  MobileTab,
+  TabBarProps,
+} from '../src/widgets/app-shell/types/app-shell';
 import { ProjectSection } from '../src/widgets/app-shell/types/app-shell';
 
 vi.mock('@/shared/hooks', async (importOriginal) => ({
@@ -19,27 +22,32 @@ function createProject(id: string, owner = 'me'): Project {
   return { id, owner, name: id, directions: ['music'] } as Project;
 }
 
-/** Проверяем реальные ссылки, построенные мобильной навигацией */
+/** Ссылка пункта меню */
+function createTabLink(tab: MobileTab): ReactNode {
+  return createElement(
+    'a',
+    {
+      key: tab.label,
+      href:
+        'params' in tab.link
+          ? tab.link.to.replace('$projectId', tab.link.params.projectId)
+          : tab.link.to,
+      'aria-current': tab.isCurrent ? 'page' : undefined,
+    },
+    tab.label
+  );
+}
+
+/** Проверяем реальные ссылки, построенные мобильной навигацией; за чертой - меню "Ещё" */
 function Navigation(props: TabBarProps) {
-  const tabs = useTabBar(props);
+  const { tabs, more } = useTabBar(props);
 
   return createElement(
     'nav',
     {},
-    tabs.map((tab) =>
-      createElement(
-        'a',
-        {
-          key: tab.label,
-          href:
-            'params' in tab.link
-              ? tab.link.to.replace('$projectId', tab.link.params.projectId)
-              : tab.link.to,
-          'aria-current': tab.isCurrent ? 'page' : undefined,
-        },
-        tab.label
-      )
-    )
+    tabs.map(createTabLink),
+    createElement('hr'),
+    more.map(createTabLink)
   );
 }
 
@@ -139,6 +147,34 @@ describe('навигация только внутри проектов', () => 
       );
       expect(html).not.toContain('Материалы');
       expect(html.match(/<a /g)).toHaveLength(3 + directions.length);
+    }
+  });
+
+  it('прячет общие разделы под "Ещё", только когда в проекте включено всё', () => {
+    const everything = ['music', 'video', 'other'] as Project['directions'];
+    for (const [directions, isCalendarOn, expected] of [
+      [everything, true, ['Дела', 'Календарь', 'Заметки']],
+      [everything, false, []],
+      [['music', 'video'], true, []],
+    ] as const) {
+      const project = {
+        ...createProject('current'),
+        directions: [...directions],
+        calendar_enabled: isCalendarOn,
+      };
+      const html = renderNavigation(
+        {
+          projectId: 'current',
+          section: ProjectSection.Calendar,
+          pathname: '/p/current/calendar',
+        },
+        [project]
+      );
+      const more = html.split('<hr/>')[1] ?? '';
+      expect([...more.matchAll(/>([^<]+)<\/a>/g)].map(([, label]) => label))
+        // порядок тот же, что в боковой панели
+        .toEqual(expected);
+      expect(html.includes('href="/p/current/calendar"')).toBe(isCalendarOn);
     }
   });
 
