@@ -42,7 +42,8 @@ function PhoneMonthDay({
       aria-pressed={isSelected}
       onClick={() => onDayClick(day)}
       className={cn(
-        'flex min-h-12.5 flex-col items-center gap-1 rounded-lg pt-1.5 transition-colors',
+        // цвет числа - сразу: дни на стыке есть в обоих месяцах и мигали бы при листании
+        'flex min-h-12.5 flex-col items-center gap-1 rounded-lg pt-1.5 transition-[background-color]',
         {
           'bg-led-cyan font-bold text-panel': isToday,
           'ring-2 ring-led-cyan ring-offset-2 ring-offset-panel':
