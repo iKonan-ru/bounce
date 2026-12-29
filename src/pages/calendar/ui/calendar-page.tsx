@@ -10,6 +10,7 @@ import { DaySection } from './day-items';
 import { EventDialog } from './event-dialog';
 import { EventFormDialog } from './event-form-dialog';
 import { MonthGrid } from './month-grid';
+import { MonthList } from './month-list';
 
 /** Календарь проекта: события и сроки месяцем или списком ближайших */
 export function CalendarPage(): ReactNode {
@@ -58,9 +59,11 @@ export function CalendarPage(): ReactNode {
         <div className="flex flex-col gap-6">
           <MonthGrid {...state} />
           {state.isPhone && (
-            <DaySection
-              day={state.selectedDay}
-              items={state.selectedItems}
+            <MonthList
+              month={state.month}
+              selectedDay={state.selectedDay}
+              byDay={byDay}
+              jump={state.jump}
               projectId={projectId}
               people={people}
               onOpen={state.onOpen}

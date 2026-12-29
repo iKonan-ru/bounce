@@ -1,5 +1,5 @@
 import type { CalendarEvent, Occurrence } from '@/entities/event';
-import type { CalendarItem } from '../types/calendar';
+import type { CalendarItem, ItemsByDay } from '../types/calendar';
 import type { Deadline } from '../types/deadline';
 
 /** Ключ записи в списке дня */
@@ -40,4 +40,22 @@ export function getItemsByDay(
   }
 
   return byDay;
+}
+
+/** Дни месяца с записями и выбранный день, даже пустой; во всём месяце пусто - ничего */
+export function getListDays(
+  byDay: ItemsByDay,
+  month: string,
+  selectedDay: string
+): string[] {
+  const prefix = month.slice(0, 7);
+  const busyDays = [...byDay.keys()].filter((day) => day.startsWith(prefix));
+
+  if (busyDays.length === 0) {
+    return [];
+  }
+
+  const selected = selectedDay.startsWith(prefix) ? [selectedDay] : [];
+
+  return [...new Set([...busyDays, ...selected])].sort();
 }

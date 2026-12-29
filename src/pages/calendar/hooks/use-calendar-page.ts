@@ -24,7 +24,7 @@ import { FULL_FILTER, LIST_DAYS, LIST_RANGE } from '../constants/calendar';
 import type {
   CalendarDialog,
   CalendarFilter,
-  ItemsByDay,
+  DayJump,
   UseCalendarPageResult,
 } from '../types/calendar';
 import { CalendarView } from '../types/calendar';
@@ -58,6 +58,7 @@ export function useCalendarPage(): UseCalendarPageResult {
   const people = getPeopleById(useProjectPeople(projectId));
   const today = getDayKey(new Date());
   const [listDays, setListDays] = useState(LIST_DAYS);
+  const [jump, setJump] = useState<DayJump | null>(null);
   const [dialog, setDialog] = useState<CalendarDialog | null>(null);
 
   const view = search.view === 'month' ? CalendarView.Month : CalendarView.List;
@@ -77,7 +78,7 @@ export function useCalendarPage(): UseCalendarPageResult {
   const to = isMonth
     ? (getMonthDays(shiftMonth(month, sideMonths)).at(-1) ?? month)
     : addDays(today, LIST_RANGE);
-  const { byDay, selectedItems } = useMemo(() => {
+  const byDay = useMemo(() => {
     const shownEvents = (events.data ?? []).filter(
       (event) => hasEvents && (!isMine || checkIsParticipant(event, meId))
     );
@@ -92,19 +93,12 @@ export function useCalendarPage(): UseCalendarPageResult {
         hasDeadlines && (!isMine || checkIsAssignedTo(deadline, meId))
     );
 
-    const getItems = (first: string, last: string): ItemsByDay =>
-      getItemsByDay(
-        getOccurrencesByDay(shownEvents, first, last),
-        deadlines,
-        first,
-        last
-      );
-
-    return {
-      byDay: getItems(from, to),
-      // выбранный день может быть не в открытом месяце
-      selectedItems: getItems(selectedDay, selectedDay).get(selectedDay) ?? [],
-    };
+    return getItemsByDay(
+      getOccurrencesByDay(shownEvents, from, to),
+      deadlines,
+      from,
+      to
+    );
   }, [
     events.data,
     plan.entries,
@@ -117,7 +111,6 @@ export function useCalendarPage(): UseCalendarPageResult {
     today,
     from,
     to,
-    selectedDay,
   ]);
   const busyDays = isMonth ? [] : [...byDay.keys()].sort();
   const nextDays = busyDays.filter((day) => day !== today);
@@ -200,6 +193,7 @@ export function useCalendarPage(): UseCalendarPageResult {
     onDayClick: (day) => {
       if (isPhone) {
         goToDay(day);
+        setJump({ day });
 
         return;
       }
@@ -207,7 +201,7 @@ export function useCalendarPage(): UseCalendarPageResult {
       setDialog({ kind: 'day', day });
     },
     byDay,
-    selectedItems,
+    jump,
     upcomingDays: [today, ...nextDays.slice(0, listDays)],
     hasUpcoming: busyDays.length > 0,
     hasMoreDays: nextDays.length > listDays,
@@ -231,6 +225,7 @@ export function useCalendarPage(): UseCalendarPageResult {
     onSaved: (day) => {
       onClose();
       goToDay(day);
+      setJump({ day });
     },
   };
 }

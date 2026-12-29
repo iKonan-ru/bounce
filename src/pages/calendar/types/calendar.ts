@@ -35,6 +35,11 @@ export interface CalendarFilter {
   isMine: boolean;
 }
 
+/** Прокрутка к записям дня */
+export interface DayJump {
+  day: string;
+}
+
 /** Состояние и действия страницы */
 export interface UseCalendarPageResult {
   projectId: string;
@@ -58,8 +63,8 @@ export interface UseCalendarPageResult {
   month: string;
   /** Выбранный на телефоне день; листание месяцев его не меняет */
   selectedDay: string;
-  /** Записи выбранного дня: они стоят под месяцем */
-  selectedItems: readonly CalendarItem[];
+  /** День, к записям которого прокрутить список месяца: новый объект на каждое нажатие */
+  jump: DayJump | null;
   today: string;
   canGoToday: boolean;
   onTodayClick: () => void;
