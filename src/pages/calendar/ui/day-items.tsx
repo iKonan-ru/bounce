@@ -64,7 +64,11 @@ function EventRow({ occurrence, people, onOpen }: EventRowProps): ReactNode {
   );
 }
 
-/** Строка срока: слева время публикации, обложка песни у релиза или значок; просроченный - красный */
+/**
+ * Строка срока: слева время публикации, обложка песни у релиза или значок
+ *
+ * Полоска у релиза - как у события, у остальных сроков - серая, у просроченных - красная
+ */
 function DeadlineRow({
   deadline,
   projectId,
@@ -80,6 +84,7 @@ function DeadlineRow({
     assignees,
   } = deadline;
   const users = assignees.flatMap((id) => people.get(id) ?? []);
+  const isRelease = target.kind === 'song';
 
   return (
     <DeadlineLink
@@ -94,13 +99,19 @@ function DeadlineRow({
         })}
       >
         {target.kind === 'song' ? (
-          <SongCover song={target.song} className="size-10" />
+          <SongCover song={target.song} />
         ) : (
-          time || <Icon aria-hidden="true" className="size-5" />
+          time || <Icon aria-hidden="true" className="mx-auto size-5" />
         )}
       </span>
-      {/* место полоски события: названия стоят в одну линию */}
-      <span aria-hidden="true" className="w-0.75 shrink-0" />
+      <span
+        aria-hidden="true"
+        className={cn('w-0.75 shrink-0 self-stretch rounded-full', {
+          'bg-led-cyan': isRelease,
+          'bg-dim/40': !isRelease && !isOverdue,
+          'bg-led-red': isOverdue,
+        })}
+      />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-pretty break-words">
           <MentionText text={title} />
