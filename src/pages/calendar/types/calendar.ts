@@ -46,6 +46,8 @@ export interface UseCalendarPageResult {
   isOnline: boolean;
   isPhone: boolean;
   canWork: boolean;
+  /** Предложить включить уведомления: мне есть о чём напоминать */
+  hasReminders: boolean;
   view: CalendarView;
   onViewChange: (view: CalendarView) => void;
   filter: CalendarFilter;
@@ -202,6 +204,14 @@ export interface UseEventDialogResult {
   /** Все в проекте или выбранные люди */
   participants: User[];
   participantsLabel: string;
+  /** "За день, за час"; напоминаний нет - "Нет" */
+  remindersLabel: string;
+  hasReminders: boolean;
+  /** Можно решить, напоминать ли мне: я участник, и напоминания есть */
+  canMute: boolean;
+  isReminded: boolean;
+  isMuting: boolean;
+  onRemindedChange: (isReminded: boolean) => void;
   isDeleting: boolean;
   isConfirming: boolean;
   setIsConfirming: (isConfirming: boolean) => void;

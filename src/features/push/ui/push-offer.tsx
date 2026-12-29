@@ -23,7 +23,7 @@ export function PushOffer(): ReactNode {
       <Bell className="mt-0.5 size-5 shrink-0" />
       <div className="flex-1">
         <p className="font-medium">
-          Сообщать, когда вас назначили или упомянули?
+          Присылать уведомления о назначениях, упоминаниях и событиях календаря?
         </p>
         {state.needsInstall && (
           <p className="mt-1 text-sm text-dim">{PUSH_INSTALL_HINT}</p>

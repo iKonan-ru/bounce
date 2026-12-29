@@ -102,6 +102,7 @@ export const queryKeys = {
     all: [QueryRoot.Events],
     ofProject: (projectId: string) => [QueryRoot.Events, projectId],
   },
+  unreachable: (projectId: string) => [QueryRoot.Unreachable, projectId],
   posts: {
     all: [QueryRoot.Posts],
     ofProject: (projectId: string) => [QueryRoot.Posts, projectId],

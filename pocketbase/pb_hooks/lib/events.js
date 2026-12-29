@@ -14,6 +14,7 @@ const EDITABLE_FIELDS = [
   'repeat_until',
   'everyone',
   'participants',
+  'reminders',
 ];
 
 /** Самое длинное событие, дней */
@@ -44,6 +45,18 @@ function getProject(app, record) {
   }
 
   return project;
+}
+
+/** Кто участвует: выбранные люди или все; ушедшие из проекта не в счёт */
+function getPeople(project, record) {
+  const members = require(`${__hooks}/lib/note-visibility.js`).getMembers(
+    project
+  );
+  const ids = Array.from(record.getStringSlice('participants'));
+
+  return record.getBool('everyone')
+    ? members
+    : members.filter((id) => ids.includes(id));
 }
 
 /** Время начала и конца либо весь день, один или несколько */
@@ -155,6 +168,7 @@ function validate(app, record, previousIds) {
   validateTime(record);
   validateRepeat(record);
   validatePeople(project, record, previousIds);
+  require(`${__hooks}/lib/reminders.js`).validate(record);
 }
 
 /** Повторяющееся событие меняют и удаляют только с выбором, какие дни затронуть */
@@ -178,7 +192,7 @@ function moveTo(record, day) {
 /** Новое событие с теми же проектом, автором и полями, что у серии, но с выбранного дня */
 function createFrom(app, source, day) {
   const record = new Record(app.findCollectionByNameOrId('events'));
-  for (const field of ['project', 'author', ...EDITABLE_FIELDS]) {
+  for (const field of ['project', 'author', 'muted', ...EDITABLE_FIELDS]) {
     record.set(field, source.get(field));
   }
   moveTo(record, day);
@@ -277,6 +291,7 @@ function change(event) {
   }
 
   let id = '';
+  let before = null;
   event.app.runInTransaction((app) => {
     const record = app.findRecordById('events', event.request.pathValue('id'));
     const projectId = record.getString('project');
@@ -301,10 +316,80 @@ function change(event) {
       );
     }
 
+    before = createFrom(app, record, day);
+
+    if (body.scope === 'one') {
+      before.set('repeat', '');
+      before.set('repeat_days', []);
+      before.set('repeat_until', '');
+    } else {
+      before.set('skipped', series.skipped);
+    }
+
+    before.set('id', record.id);
     id = changes[body.scope](app, record, day, fields);
   });
+
+  const { findRecord } = require(`${__hooks}/lib/push.js`);
+  const isGone = !findRecord(event.app, 'events', before.id);
+  require(`${__hooks}/lib/event-messages.js`).announce(
+    event,
+    before,
+    id ? event.app.findRecordById('events', id) : null,
+    id || isGone ? '' : day
+  );
 
   return { id };
 }
 
-module.exports = { validate, getProject, requireSingle, change };
+/** Напоминать ли вошедшему об этом событии: решает каждый участник, даже с доступом на просмотр */
+function mute(event) {
+  const { checkIsConfirmed } = require(`${__hooks}/lib/access.js`);
+  const body = JSON.parse(JSON.stringify(event.requestInfo().body));
+  event.app.runInTransaction((app) => {
+    const record = app.findRecordById('events', event.request.pathValue('id'));
+    const project = getProject(app, record);
+
+    if (
+      !checkIsConfirmed(event.auth) ||
+      !getPeople(project, record).includes(event.auth.id)
+    ) {
+      throw new ForbiddenError('Вы не участвуете в этом событии.');
+    }
+
+    record.set(body.muted === true ? 'muted+' : 'muted-', event.auth.id);
+    app.save(record);
+  });
+
+  return { ok: true };
+}
+
+/** Кому в проекте уведомления не придут; видят те, кто ведёт события */
+function getUnreachable(event) {
+  const { app } = event;
+  const project = app.findRecordById('projects', event.request.pathValue('id'));
+  const canWork =
+    require(`${__hooks}/lib/access.js`).checkIsConfirmed(event.auth) &&
+    require(`${__hooks}/lib/planner.js`)
+      .getProjectWorkers(app, project.id)
+      .includes(event.auth.id);
+
+  if (!canWork) {
+    throw new ForbiddenError('События ведут исполнители и редакторы.');
+  }
+
+  return {
+    users: require(`${__hooks}/lib/push.js`).getUnreachable(app, project),
+  };
+}
+
+module.exports = {
+  validate,
+  getProject,
+  getSeries,
+  getPeople,
+  requireSingle,
+  change,
+  mute,
+  getUnreachable,
+};

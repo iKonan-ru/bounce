@@ -49,3 +49,28 @@ export function changeSeries(
     body: { day, scope, event: fields },
   });
 }
+
+/** Напоминать ли мне об этом событии: каждый решает за себя, даже с доступом на просмотр */
+export function muteEvent(
+  client: PocketBase,
+  id: string,
+  isMuted: boolean
+): Promise<unknown> {
+  return client.send(`/api/bounce/events/${encodeURIComponent(id)}/mute`, {
+    method: 'POST',
+    body: { muted: isMuted },
+  });
+}
+
+/** Люди проекта, у которых уведомления не включены ни на одном устройстве */
+export async function getUnreachableUsers(
+  client: PocketBase,
+  projectId: string
+): Promise<string[]> {
+  const { users } = await client.send<{ users: string[] }>(
+    `/api/bounce/projects/${encodeURIComponent(projectId)}/unreachable`,
+    {}
+  );
+
+  return users;
+}

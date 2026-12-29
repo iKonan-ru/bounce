@@ -4,6 +4,7 @@
 // BOUNCE_SKIP_PB=1.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -485,6 +486,24 @@ $app.rootCmd.addCommand(new Command({
     const task = $app.findRecordById('tasks', ids.task);
     const out = { stage: stage.getString('assignee'), task: task.getString('assignee') };
     $os.writeFile(args[1], JSON.stringify(out), 0o644);
+  },
+}));
+`;
+
+/** Расписание уведомлений в заданный момент: вместо отправки они записываются в файл */
+const PUSH_SPY = `
+$app.rootCmd.addCommand(new Command({
+  use: 'test-push',
+  run: (_cmd, args) => {
+    const sent = [];
+    Date.now = () => Number(args[0]);
+    require(__hooks + '/lib/web-push.js').send = (device, _keys, _subject, message, ttl) => {
+      sent.push({ endpoint: device.getString('endpoint'), message, ttl });
+      return 201;
+    };
+    require(__hooks + '/lib/reminders.js').sendDue($app);
+    require(__hooks + '/lib/push.js').sendDue($app);
+    $os.writeFile(args[1], JSON.stringify(sent), 0o644);
   },
 }));
 `;
@@ -5169,19 +5188,21 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
       /** Создать событие от имени carol (исполнитель) */
       function createEvent(
         extra: AbstractObject = {}
-      ): Promise<EventsResponse<string[]>> {
+      ): Promise<EventsResponse<number[], string[]>> {
         return getCollection(
           getUser('carol').client,
           Collections.Events
-        ).create<EventsResponse<string[]>>(getEventFields(extra));
+        ).create<EventsResponse<number[], string[]>>(getEventFields(extra));
       }
 
       /** Событие, как его видит carol */
-      function readEvent(id: string): Promise<EventsResponse<string[]>> {
+      function readEvent(
+        id: string
+      ): Promise<EventsResponse<number[], string[]>> {
         return getCollection(
           getUser('carol').client,
           Collections.Events
-        ).getOne<EventsResponse<string[]>>(id);
+        ).getOne<EventsResponse<number[], string[]>>(id);
       }
 
       /** Изменить или удалить повторяющееся событие */
@@ -5478,6 +5499,377 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
         expect((await readEvent(next.id)).repeat_until).toContain('2026-12-21');
         await changeEvent(next.id, { day: '2026-12-08', scope: 'next' });
         await expect(readEvent(next.id)).rejects.toThrow();
+      });
+
+      describe('напоминания и сообщения', () => {
+        /** Отправленное уведомление */
+        interface SentPush {
+          endpoint: string;
+          ttl?: number;
+          message: {
+            title: string;
+            body: string;
+            url: string;
+            lateTitle?: string;
+            local?: { timezone: string; start: number; end: number };
+          };
+        }
+
+        let hooksDir = '';
+        beforeAll(async () => {
+          hooksDir = join(dataDir, 'push-hooks');
+          cpSync(HOOKS_DIR, hooksDir, { recursive: true });
+          writeFileSync(join(hooksDir, 'test-push.pb.js'), PUSH_SPY);
+          for (const name of ['bob', 'carol', 'erin']) {
+            await getUser(name).client.send('/api/bounce/push/device', {
+              method: POST_METHOD,
+              body: {
+                endpoint: `https://fcm.googleapis.com/${name}`,
+                keys: { p256dh: 'A'.repeat(87), auth: 'A'.repeat(22) },
+              },
+            });
+          }
+          runSchedule('2029-01-01T00:00:00Z');
+        });
+
+        /** Расписание сервера в этот момент; уведомления никуда не уходят, а возвращаются */
+        function runSchedule(now: string): SentPush[] {
+          const file = join(dataDir, 'pushes.json');
+          execFileSync(PB_BINARY, [
+            'test-push',
+            String(Date.parse(now)),
+            file,
+            ...getDirArgs(dataDir, hooksDir),
+          ]);
+
+          return JSON.parse(readFileSync(file, 'utf8'));
+        }
+
+        /** Кому и с каким заголовком */
+        function getTitles(pushes: SentPush[]): string[] {
+          return pushes
+            .map(
+              ({ endpoint, message }) =>
+                `${endpoint.split('/').at(-1)}: ${message.title}`
+            )
+            .sort();
+        }
+
+        /** Урок erin без повтора: понедельник, 7 января 2030 года, 19:00 по Москве (16:00 UTC) */
+        const LESSON = {
+          title: 'Урок',
+          day: '2030-01-07',
+          repeat: '',
+          everyone: false,
+        };
+
+        it('приходят ко времени один раз, только участникам и тем, кто не выключил', async () => {
+          const erin = getUser('erin');
+          const event = await createEvent({
+            ...LESSON,
+            text: 'Взять **ноты**',
+            participants: [getUser('bob').id, erin.id],
+            reminders: [60, 1440, 60],
+          });
+          expect(event.reminders).toEqual([1440, 60]);
+          expect(event).not.toHaveProperty('next_remind_at');
+          runSchedule('2029-12-01T00:00:00Z');
+          expect(runSchedule('2030-01-06T15:59:00Z')).toEqual([]);
+          const created = runSchedule('2030-01-06T16:00:00Z');
+          const [first] = created;
+          expect(getTitles(created)).toEqual([
+            'bob: Урок - завтра',
+            'erin: Урок - завтра',
+          ]);
+          expect(first?.message.body).toBe(
+            'Пн, 7 янв., 19:00 - 21:00\nВзять ноты'
+          );
+          expect(first?.message.url).toBe(
+            `/p/${calendar.id}/calendar?day=2030-01-07&event=${event.id}`
+          );
+          expect(first?.message.local).toMatchObject({
+            timezone: 'Europe/Moscow',
+            start: Date.parse('2030-01-07T16:00:00Z'),
+            end: Date.parse('2030-01-07T18:00:00Z'),
+          });
+          expect(runSchedule('2030-01-06T16:01:00Z')).toEqual([]);
+
+          const mute = (client: PocketBase, muted: boolean): Promise<unknown> =>
+            client.send(`/api/bounce/events/${event.id}/mute`, {
+              method: POST_METHOD,
+              body: { muted },
+            });
+          await mute(erin.client, true);
+          expect((await readEvent(event.id)).muted).toEqual([erin.id]);
+          await expect(mute(getUser('carol').client, true)).rejects.toThrow();
+          await expect(mute(outsider.client, true)).rejects.toThrow();
+          // за другого не выключить
+          await expect(
+            getCollection(getUser('carol').client, Collections.Events).update(
+              event.id,
+              { muted: [getUser('bob').id] }
+            )
+          ).rejects.toThrow();
+          // событие пересохранили раньше срока: ближайшее - снова за день
+          expect(getTitles(runSchedule('2030-01-07T15:00:00Z'))).toEqual([
+            'bob: Урок - через час',
+          ]);
+          await mute(erin.client, false);
+          expect((await readEvent(event.id)).muted).toEqual([]);
+        });
+
+        it('в повторяющемся - перед каждым днём, пропущенные дни молчат', async () => {
+          const series = await createEvent({
+            title: 'Сбор',
+            day: '2030-02-05',
+            everyone: false,
+            participants: [getUser('bob').id],
+            reminders: [0],
+          });
+          await changeEvent(series.id, { day: '2030-02-07', scope: 'one' });
+          runSchedule('2030-01-20T00:00:00Z');
+          const titles = [5, 7, 12].map((day) =>
+            getTitles(
+              runSchedule(`2030-02-${String(day).padStart(2, '0')}T16:00:20Z`)
+            )
+          );
+          expect(titles).toEqual([
+            ['bob: Сбор - сейчас'],
+            [],
+            ['bob: Сбор - сейчас'],
+          ]);
+          await changeEvent(series.id, { day: '2030-02-14', scope: 'next' });
+          runSchedule('2030-02-13T00:00:00Z');
+          expect(runSchedule('2030-02-14T16:00:00Z')).toEqual([]);
+        });
+
+        it('после простоя - пока не началось, с правдой о времени; выключенный календарь молчит', async () => {
+          const fields = {
+            ...LESSON,
+            day: '2030-03-05',
+            participants: [getUser('bob').id],
+            reminders: [1440, 60],
+          };
+          await createEvent({ ...fields, title: 'Скоро' });
+          await createEvent({
+            ...fields,
+            title: 'Прошло',
+            start_time: '17:00',
+            end_time: '18:00',
+          });
+          runSchedule('2030-03-01T00:00:00Z');
+          const pushes = runSchedule('2030-03-05T15:25:00Z');
+          expect(getTitles(pushes)).toEqual(['bob: Скоро - через 35 минут']);
+          expect(pushes[0]?.ttl).toBe(40 * 60);
+          expect(pushes[0]?.message.lateTitle).toBe('Скоро');
+
+          const projects = getCollection(
+            getUser('bob').client,
+            Collections.Projects
+          );
+          await createEvent({ ...fields, title: 'Тишина', day: '2030-03-07' });
+          runSchedule('2030-03-05T16:00:00Z');
+          await projects.update(calendar.id, { calendar_enabled: false });
+          expect(runSchedule('2030-03-06T16:00:00Z')).toEqual([]);
+          await projects.update(calendar.id, { calendar_enabled: true });
+          expect(getTitles(runSchedule('2030-03-07T15:00:00Z'))).toEqual([
+            'bob: Тишина - через час',
+          ]);
+        });
+
+        it('перевод часов и весь день: время по часам события', async () => {
+          // в Берлине часы переводят вперёд 31 марта 2030 года, назад - 27 октября
+          const fields = {
+            ...LESSON,
+            timezone: 'Europe/Berlin',
+            participants: [getUser('bob').id],
+          };
+          await createEvent({
+            ...fields,
+            title: 'Завтрак',
+            day: '2030-03-30',
+            start_time: '09:00',
+            end_time: '10:00',
+            repeat: 'day',
+            repeat_until: '2030-03-31',
+            reminders: [60],
+          });
+          await createEvent({
+            ...fields,
+            title: 'Поездка',
+            day: '2030-04-01',
+            start_time: '',
+            end_time: '',
+            end_day: '2030-04-02',
+            reminders: [300, -540],
+          });
+          runSchedule('2030-03-29T00:00:00Z');
+          expect(runSchedule('2030-03-30T06:59:00Z')).toEqual([]);
+          expect(runSchedule('2030-03-30T07:00:00Z')).toHaveLength(1);
+          expect(runSchedule('2030-03-31T05:59:00Z')).toEqual([]);
+          expect(runSchedule('2030-03-31T06:00:00Z')).toHaveLength(1);
+          expect(runSchedule('2030-03-31T16:59:00Z')).toEqual([]);
+          const [eve] = runSchedule('2030-03-31T17:00:00Z');
+          expect(eve?.message.title).toBe('Поездка - завтра');
+          expect(eve?.message.body).toBe('Пн, 1 апр. - вт, 2 апр.');
+          expect(eve?.message.local).toBeUndefined();
+          expect(getTitles(runSchedule('2030-04-01T07:00:00Z'))).toEqual([
+            'bob: Поездка - сегодня',
+          ]);
+        });
+
+        it('о новом, переносе и отмене - участникам, кроме автора правки', async () => {
+          const bob = getUser('bob');
+          const erin = getUser('erin');
+          const later = '2029-06-01T00:00:00Z';
+          const events = getCollection(
+            getUser('carol').client,
+            Collections.Events
+          );
+          const event = await createEvent({
+            ...LESSON,
+            participants: [bob.id, getUser('carol').id],
+          });
+          const [created, ...others] = runSchedule(later);
+          expect(others).toEqual([]);
+          expect(created?.message.title).toBe('CAROL: новое событие');
+          expect(created?.message.body).toBe('Урок\nПн, 7 янв., 19:00 - 21:00');
+
+          // название и подробности - не повод сообщать; вернули время - тоже
+          await events.update(event.id, { title: 'Урок гитары', text: 'А' });
+          await events.update(event.id, { start_time: '18:00' });
+          await events.update(event.id, { start_time: '19:00' });
+          expect(runSchedule(later)).toEqual([]);
+          await events.update(event.id, {
+            day: '2030-01-08',
+            participants: [bob.id, erin.id],
+          });
+          expect(getTitles(runSchedule(later))).toEqual([
+            'bob: CAROL: событие перенесено',
+            'erin: CAROL: новое событие',
+          ]);
+          // убранному ничего, остальным - отмена
+          await events.update(event.id, { participants: [bob.id] });
+          expect(runSchedule(later)).toEqual([]);
+          await events.delete(event.id);
+          const [cancelled] = runSchedule(later);
+          expect(cancelled?.message.title).toBe('CAROL: событие отменено');
+          expect(cancelled?.message.body).toBe(
+            'Урок гитары\nВт, 8 янв., 19:00 - 21:00'
+          );
+
+          // создали и сразу удалили; прошедшее
+          const mistake = await createEvent({
+            ...LESSON,
+            participants: [bob.id],
+          });
+          await events.delete(mistake.id);
+          await createEvent({
+            ...LESSON,
+            day: '2020-01-07',
+            participants: [bob.id],
+          });
+          expect(runSchedule(later)).toEqual([]);
+        });
+
+        it('в повторяющемся сообщает про выбранный день или про него и следующие', async () => {
+          const later = '2029-06-01T00:00:00Z';
+          const series = await createEvent({
+            title: 'Сбор',
+            day: '2030-02-05',
+            everyone: false,
+            participants: [getUser('bob').id],
+          });
+          expect(runSchedule(later)[0]?.message.body).toBe(
+            'Сбор\nВт, 5 февр., 19:00 - 21:00\nКаждую неделю: вт, чт'
+          );
+          await changeEvent(series.id, {
+            day: '2030-02-07',
+            scope: 'one',
+            event: { title: 'Прогон' },
+          });
+          await changeEvent(series.id, {
+            day: '2030-02-12',
+            scope: 'next',
+            event: { text: 'Студия' },
+          });
+          expect(runSchedule(later)).toEqual([]);
+          await changeEvent(series.id, { day: '2030-02-05', scope: 'one' });
+          expect(getTitles(runSchedule(later))).toEqual([
+            'bob: CAROL: событие отменено',
+          ]);
+
+          const other = await createEvent({
+            title: 'Хор',
+            day: '2030-02-05',
+            everyone: false,
+            participants: [getUser('bob').id],
+          });
+          runSchedule(later);
+          await changeEvent(other.id, { day: '2030-02-07', scope: 'one' });
+          await changeEvent(other.id, { day: '2030-02-12', scope: 'one' });
+          await changeEvent(other.id, {
+            day: '2030-02-14',
+            scope: 'one',
+            event: { day: '2030-02-15' },
+          });
+          await changeEvent(other.id, {
+            day: '2030-02-19',
+            scope: 'next',
+            event: { start_time: '18:00' },
+          });
+          expect(
+            runSchedule(later)
+              .map(({ message }) => `${message.title}: ${message.body}`)
+              .sort()
+          ).toEqual([
+            'CAROL: событие отменено: Хор\nВт, 12 февр., 19:00 - 21:00',
+            'CAROL: событие отменено: Хор\nЧт, 7 февр., 19:00 - 21:00',
+            'CAROL: событие перенесено: Хор\nВт, 19 февр., 18:00 - 21:00\nКаждую неделю: вт, чт',
+            'CAROL: событие перенесено: Хор\nПт, 15 февр., 19:00 - 21:00',
+          ]);
+        });
+
+        it('неверные напоминания сервер не принимает; кому не придёт, видят ведущие события', async () => {
+          for (const reminders of [
+            [1, 2, 3, 4, 5, 6],
+            [1.5],
+            ['60'],
+            [60 * 7 * 24 * 60 + 1],
+            { 0: 60 },
+          ]) {
+            await expect(
+              createEvent({ reminders }),
+              JSON.stringify(reminders)
+            ).rejects.toThrow();
+          }
+          expect(
+            (await createEvent({ reminders: [-540, 10] })).reminders
+          ).toEqual([10]);
+          const path = `/api/bounce/projects/${calendar.id}/unreachable`;
+          const guest = await createEnrolledUser('ostap');
+          await getCollection(
+            getUser('bob').client,
+            Collections.Projects
+          ).update(calendar.id, { 'viewers+': guest.id });
+          await expect(getUser('carol').client.send(path, {})).resolves.toEqual(
+            {
+              users: [guest.id],
+            }
+          );
+          await expect(getUser('erin').client.send(path, {})).rejects.toThrow();
+        });
+
+        afterAll(async () => {
+          const superuser = new PocketBase(baseUrl);
+          await superuser
+            .collection(Collections.Superusers)
+            .authWithPassword(SUPERUSER.email, SUPERUSER.password);
+          const devices = superuser.collection('push_devices');
+          for (const device of await devices.getFullList()) {
+            await devices.delete(device.id);
+          }
+        });
       });
 
       it('удалили автора и участника - событие остаётся с подписью', async () => {

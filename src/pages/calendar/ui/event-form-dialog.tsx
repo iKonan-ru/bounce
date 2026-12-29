@@ -29,7 +29,9 @@ import type {
   WeekdayButtonProps,
 } from '../types/event-form';
 import { EventPeoplePicker } from './event-people-picker';
+import { RemindersField } from './reminders-field';
 import { ScopeDialog } from './scope-dialog';
+import { UnreachableNote } from './unreachable-note';
 
 /** День недели в повторе */
 function WeekdayButton({
@@ -216,7 +218,22 @@ export function EventFormDialog(props: EventFormDialogProps): ReactNode {
                 onPersonToggle={state.onPersonToggle}
               />
             </PropRow>
+            <RemindersField
+              // своё напоминание у события на весь день вводят иначе
+              key={String(draft.isAllDay)}
+              value={draft.reminders}
+              isAllDay={draft.isAllDay}
+              disabled={isPending}
+              onChange={state.onRemindersChange}
+            />
           </div>
+          {draft.reminders.length > 0 && (
+            <UnreachableNote
+              projectId={projectId}
+              isEveryone={draft.isEveryone}
+              participants={draft.participants}
+            />
+          )}
           <div>
             <label htmlFor={`${id}-text`} className="sr-only">
               Подробности

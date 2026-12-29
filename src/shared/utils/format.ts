@@ -10,6 +10,12 @@ import {
   NOON_UTC_SUFFIX,
   DAY_MONTH_FORMAT,
   WEEKDAY_FORMAT,
+  DECIMAL_BASE,
+  HUNDRED,
+  TEEN_MIN,
+  TEEN_MAX,
+  FEW_MIN,
+  FEW_MAX,
 } from '../constants/format';
 
 /** Число двумя цифрами: 5 -> "05" */
@@ -146,4 +152,28 @@ export function checkIsOverdue(iso: string): boolean {
   const today = getIsoDayKey(new Date().toISOString());
 
   return getIsoDayKey(date.toISOString()) < today;
+}
+
+/** Склонение по числу: 1 день, 2 дня, 5 дней */
+export function getPlural(
+  count: number,
+  one: string,
+  few: string,
+  many: string
+): string {
+  const lastDigit = count % DECIMAL_BASE;
+  const lastTwoDigits = count % HUNDRED;
+  const isTeen = lastTwoDigits >= TEEN_MIN && lastTwoDigits <= TEEN_MAX;
+
+  if (isTeen) {
+    return many;
+  }
+
+  if (lastDigit === 1) {
+    return one;
+  }
+
+  const isFew = lastDigit >= FEW_MIN && lastDigit <= FEW_MAX;
+
+  return isFew ? few : many;
 }

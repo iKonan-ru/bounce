@@ -25,6 +25,8 @@ export interface EventDraft {
   until: string;
   isEveryone: boolean;
   participants: string[];
+  /** Минуты до начала */
+  reminders: number[];
 }
 
 /** Пропсы формы: новое событие в этот день или правка существующего */
@@ -62,6 +64,7 @@ export interface UseEventFormResult {
   onUntilChange: (value: string) => void;
   onEveryoneSelect: () => void;
   onPersonToggle: (userId: string) => void;
+  onRemindersChange: (reminders: number[]) => void;
   onSubmit: (event: FormEvent) => void;
   onScopeSelect: (scope: ChangeScope) => void;
   onScopeClose: () => void;

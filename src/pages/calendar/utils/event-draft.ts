@@ -3,6 +3,7 @@ import {
   addDays,
   getDaysBetween,
   getDeviceTimezone,
+  getEventReminders,
   getWeekday,
   WEEKDAYS,
 } from '@/entities/event';
@@ -12,10 +13,14 @@ import {
   DEFAULT_DURATION,
   DEFAULT_START_TIME,
 } from '../constants/event-form';
+import {
+  DEFAULT_ALL_DAY_REMINDER,
+  DEFAULT_TIMED_REMINDER,
+} from '../constants/reminders';
 import type { EventDraft } from '../types/event-form';
 
 /** Минуты от начала суток */
-function getMinutes(time: string): number {
+export function getMinutes(time: string): number {
   const [hours = 0, minutes = 0] = time.split(':').map(Number);
 
   return hours * 60 + minutes;
@@ -52,6 +57,7 @@ export function createDraft(day: string): EventDraft {
     until: '',
     isEveryone: true,
     participants: [],
+    reminders: [DEFAULT_TIMED_REMINDER],
   };
 }
 
@@ -81,6 +87,7 @@ export function getEventDraft({ event, seriesDay }: Occurrence): EventDraft {
     until: getIsoDayKey(event.repeat_until),
     isEveryone: event.everyone,
     participants: event.participants,
+    reminders: getEventReminders(event),
   };
 }
 
@@ -110,6 +117,27 @@ export function checkHasWeekdays({
   return repeat === 'week' || repeat === 'two_weeks';
 }
 
+/**
+ * Напоминания при переключении "Весь день": "за час" и "накануне в 19:00" друг другу не подходят
+ *
+ * Вернули как было - прежние; напоминаний не было - не появляются
+ */
+export function getSwitchedReminders(
+  initial: EventDraft,
+  draft: EventDraft,
+  isAllDay: boolean
+): number[] {
+  if (draft.reminders.length === 0) {
+    return [];
+  }
+
+  if (isAllDay === initial.isAllDay && initial.reminders.length > 0) {
+    return initial.reminders;
+  }
+
+  return [isAllDay ? DEFAULT_ALL_DAY_REMINDER : DEFAULT_TIMED_REMINDER];
+}
+
 /** Поля события из формы */
 export function getDraftFields(draft: EventDraft): EventFields {
   const { isAllDay, day, endDay, repeat, isEveryone } = draft;
@@ -127,6 +155,7 @@ export function getDraftFields(draft: EventDraft): EventFields {
     repeat_until: repeat ? draft.until : '',
     everyone: isEveryone,
     participants: isEveryone ? [] : draft.participants,
+    reminders: draft.reminders,
   };
 }
 

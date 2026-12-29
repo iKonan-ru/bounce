@@ -58,3 +58,19 @@ export const FILE_EXTENSION_RE = /\.[a-z0-9]{2,4}$/i;
 
 /** Время дат без времени: полдень UTC */
 export const NOON_UTC_SUFFIX = ' 12:00:00.000Z';
+
+/** Основание десятичной системы: последняя цифра числа */
+export const DECIMAL_BASE = 10;
+
+/** Две последние цифры числа */
+export const HUNDRED = 100;
+
+/** Числа от 11 до 14 склоняются как "много": 11 дней, 12 недель */
+export const TEEN_MIN = 11;
+
+export const TEEN_MAX = 14;
+
+/** Последние цифры, с которыми число склоняется как "несколько": 2, 3, 4 */
+export const FEW_MIN = 2;
+
+export const FEW_MAX = 4;

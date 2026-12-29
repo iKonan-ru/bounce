@@ -24,6 +24,8 @@ export enum QueryRoot {
   Tasks = 'tasks',
   /** События календаря */
   Events = 'events',
+  /** У кого в проекте не включены уведомления */
+  Unreachable = 'unreachable',
   /** Публикации контент-плана */
   Posts = 'posts',
   /** Публикации видео */

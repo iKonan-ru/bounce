@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { PushOffer } from '@/features/push';
 import { Button, EmptyState, Loading, PageActions } from '@/shared/ui';
 import { useCalendarPage } from '../hooks/use-calendar-page';
 import { CalendarView } from '../types/calendar';
@@ -51,6 +52,7 @@ export function CalendarPage(): ReactNode {
           Не удалось обновить календарь. Показаны сохраненные данные.
         </p>
       )}
+      {state.hasReminders && <PushOffer />}
       <CalendarToolbar {...state} />
       {view === CalendarView.Month && (
         <div className="flex flex-col gap-6">

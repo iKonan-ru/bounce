@@ -20,6 +20,7 @@ export {
   getFileSizeLabel,
   getIsoDayKey,
   getNoteDateLabel,
+  getPlural,
   getWeekdayLabel,
 } from './format';
 

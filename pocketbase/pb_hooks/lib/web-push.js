@@ -160,8 +160,8 @@ function sign(keys, origin, subject) {
   return `${content}.${encode(signature)}`;
 }
 
-/** Отправить на устройство; возвращает статус ответа службы */
-function send(device, keys, subject, message) {
+/** Отправить на устройство; возвращает статус ответа службы. ttl - сколько хранить, секунды */
+function send(device, keys, subject, message, ttl = TTL_SECONDS) {
   const endpoint = device.getString('endpoint');
   const [origin] = ORIGIN_RE.exec(endpoint);
   const token = sign(keys, origin, subject);
@@ -174,7 +174,7 @@ function send(device, keys, subject, message) {
       Authorization: `vapid t=${token}, k=${keys.getString('public_key')}`,
       'Content-Encoding': 'aes128gcm',
       'Content-Type': 'application/octet-stream',
-      TTL: String(TTL_SECONDS),
+      TTL: String(ttl),
       Urgency: 'high',
     },
     timeout: TIMEOUT_SECONDS,

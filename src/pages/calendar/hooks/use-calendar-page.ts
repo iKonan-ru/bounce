@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   addDays,
   eventsQuery,
+  getEventReminders,
   getOccurrence,
   getOccurrencesByDay,
   type Occurrence,
@@ -116,10 +117,16 @@ export function useCalendarPage(): UseCalendarPageResult {
   const busyDays = isMonth ? [] : [...byDay.keys()].sort();
   const nextDays = busyDays.filter((day) => day !== today);
 
-  const opened =
-    dialog?.kind === 'event'
-      ? events.data?.find((event) => event.id === dialog.eventId)
-      : undefined;
+  // событие из уведомления: оно в адресе и может ещё не загрузиться
+  const target =
+    dialog ??
+    (search.event
+      ? { kind: 'event', eventId: search.event, seriesDay: selectedDay }
+      : null);
+  const openedTarget = target?.kind === 'event' ? target : undefined;
+  const opened = events.data?.find(
+    (event) => event.id === openedTarget?.eventId
+  );
 
   const changeSearch = (patch: Partial<typeof search>): void => {
     void navigate({
@@ -129,7 +136,11 @@ export function useCalendarPage(): UseCalendarPageResult {
     });
   };
   const goToDay = (day: string): void =>
-    changeSearch({ day: day === today ? undefined : day, month: undefined });
+    changeSearch({
+      day: day === today ? undefined : day,
+      month: undefined,
+      event: undefined,
+    });
   // листание не трогает выбранный день: он остаётся там, где был
   const onMonthShift = (count: number): void => {
     const nextMonth = shiftMonth(month, count);
@@ -145,7 +156,13 @@ export function useCalendarPage(): UseCalendarPageResult {
       deadlines: filter.hasDeadlines ? undefined : false,
       mine: filter.isMine ? true : undefined,
     });
-  const onClose = (): void => setDialog(null);
+  const onClose = (): void => {
+    setDialog(null);
+
+    if (search.event) {
+      changeSearch({ event: undefined });
+    }
+  };
 
   return {
     projectId,
@@ -157,6 +174,10 @@ export function useCalendarPage(): UseCalendarPageResult {
     isOnline,
     isPhone,
     canWork: access.canWork,
+    hasReminders: (events.data ?? []).some(
+      (event) =>
+        getEventReminders(event).length > 0 && checkIsParticipant(event, meId)
+    ),
     view,
     onViewChange,
     filter: { hasEvents, hasDeadlines, isMine },
@@ -188,8 +209,8 @@ export function useCalendarPage(): UseCalendarPageResult {
     people,
     dialog,
     opened:
-      opened && dialog?.kind === 'event'
-        ? getOccurrence(opened, dialog.seriesDay)
+      opened && openedTarget
+        ? getOccurrence(opened, openedTarget.seriesDay)
         : undefined,
     onOpen: ({ event, seriesDay }: Occurrence) =>
       setDialog({ kind: 'event', eventId: event.id, seriesDay }),

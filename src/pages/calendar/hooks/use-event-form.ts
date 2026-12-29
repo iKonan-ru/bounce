@@ -28,6 +28,7 @@ import {
   getDraftWeekdays,
   getDuration,
   getEventDraft,
+  getSwitchedReminders,
 } from '../utils/event-draft';
 
 /**
@@ -120,7 +121,11 @@ export function useEventForm({
     isRepeatChanged: checkIsRepeatChanged(initial, draft),
     onTitleChange: (event) => patch({ title: event.target.value }),
     onTextChange: (event) => patch({ text: event.target.value }),
-    onAllDayChange: (isChecked) => patch({ isAllDay: isChecked }),
+    onAllDayChange: (isChecked) =>
+      patch({
+        isAllDay: isChecked,
+        reminders: getSwitchedReminders(initial, draft, isChecked),
+      }),
     onDayChange: (value) => {
       const day = getIsoDayKey(value);
       const length = getDaysBetween(draft.day, draft.endDay);
@@ -165,6 +170,7 @@ export function useEventForm({
         : [...draft.participants, userId];
       patch({ participants, isEveryone: participants.length === 0 });
     },
+    onRemindersChange: (reminders) => patch({ reminders }),
     onSubmit: (event) => {
       event.preventDefault();
 

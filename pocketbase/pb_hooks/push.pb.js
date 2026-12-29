@@ -1,6 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 
-// Push-уведомления: человека назначили или упомянули (lib/push.js).
+// Push-уведомления: человека назначили или упомянули (lib/push.js), новое событие календаря, перенос,
+// отмена и напоминания (events.pb.js, lib/reminders.js).
 //
 //   GET  /api/bounce/push/key     -> { key }   открытый ключ сервера для подписки браузера
 //   POST /api/bounce/push/device  подписка этого устройства (PushSubscription.toJSON())
@@ -71,5 +72,7 @@ routerAdd(
 );
 
 cronAdd('bounce-push', '* * * * *', () => {
+  // напоминания первыми: они ко времени
+  require(`${__hooks}/lib/reminders.js`).sendDue($app);
   require(`${__hooks}/lib/push.js`).sendDue($app);
 });

@@ -13,21 +13,30 @@ import {
   DialogHeader,
   DialogTitle,
   PropRow,
+  Switch,
 } from '@/shared/ui';
 import { useEventDialog } from '../hooks/use-event-dialog';
 import type { EventDialogProps } from '../types/calendar';
 import { ScopeDialog } from './scope-dialog';
+import { UnreachableNote } from './unreachable-note';
 
 /** Событие целиком: когда, повтор, подробности и участники */
 export function EventDialog(props: EventDialogProps): ReactNode {
-  const { occurrence, canWork, onEdit, onClose } = props;
+  const { projectId, occurrence, canWork, onEdit, onClose } = props;
   const { event } = occurrence;
   const state = useEventDialog(props);
   const repeatLabel = getRepeatLabel(event);
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        className="sm:max-w-md"
+        // иначе пробел сразу выключил бы "Напоминать мне"
+        onOpenAutoFocus={(focusEvent) => {
+          focusEvent.preventDefault();
+          (focusEvent.currentTarget as HTMLElement).focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="pr-8 text-lg leading-snug break-words">
             {event.title}
@@ -50,7 +59,27 @@ export function EventDialog(props: EventDialogProps): ReactNode {
               </span>
             </span>
           </PropRow>
+          <PropRow label="Напоминания" className="py-2">
+            <span className="min-w-0 text-right">{state.remindersLabel}</span>
+          </PropRow>
+          {state.canMute && (
+            <PropRow label="Напоминать мне">
+              <Switch
+                aria-label="Напоминать мне"
+                checked={state.isReminded}
+                disabled={state.isMuting}
+                onCheckedChange={state.onRemindedChange}
+              />
+            </PropRow>
+          )}
         </div>
+        {canWork && state.hasReminders && (
+          <UnreachableNote
+            projectId={projectId}
+            isEveryone={event.everyone}
+            participants={event.participants}
+          />
+        )}
         {/* на телефоне без значков: три кнопки помещаются в строку */}
         <DialogFooter className="flex-row justify-end max-sm:gap-1 max-sm:[&_button]:px-2.5 max-sm:[&_svg]:hidden">
           {canWork && (

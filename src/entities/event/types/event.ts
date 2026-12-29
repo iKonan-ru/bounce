@@ -5,7 +5,15 @@ import type {
 } from '@/shared/api';
 
 /** Событие календаря; повторяющееся - одна запись на все дни */
-export type CalendarEvent = EventsResponse<string[]>;
+export type CalendarEvent = Omit<
+  EventsResponse<number[], string[]>,
+  'reminders' | 'muted' | 'next_remind_at'
+> & {
+  /** Минуты до начала; в сохранённых на устройстве до обновления их нет */
+  reminders?: number[] | null;
+  /** Кто выключил себе напоминания об этом событии */
+  muted?: string[];
+};
 
 export type EventRepeat = EventsRepeatOptions;
 
@@ -25,6 +33,7 @@ export interface EventFields {
   repeat_until: string;
   everyone: boolean;
   participants: string[];
+  reminders: number[];
 }
 
 export interface NewEvent extends EventFields {

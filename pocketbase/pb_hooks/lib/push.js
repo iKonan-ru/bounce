@@ -1,4 +1,5 @@
-// Кого и о чём известить (pb_hooks/push.pb.js). Событий два: назначили и упомянули.
+// Кого и о чём известить (pb_hooks/push.pb.js): назначили, упомянули, новое событие календаря, его
+// перенос и отмена (тексты о событиях - event-messages.js, напоминания - reminders.js).
 //
 // При сохранении записи событие только ложится в очередь (push_events), отправляет его расписание
 // раз в минуту: назначения подряд успевают собраться в одно уведомление, а случайное - отмениться.
@@ -170,8 +171,8 @@ function findDevices(app, userId) {
   });
 }
 
-/** Положить в очередь; без устройств извещать некуда */
-function addEvent(app, record, project, actorId, userId, kind) {
+/** Положить в очередь; без устройств извещать некуда. extra - подробности события календаря */
+function addEvent(app, record, project, actorId, userId, kind, extra = {}) {
   if (userId === actorId || findDevices(app, userId).length === 0) {
     return;
   }
@@ -184,6 +185,7 @@ function addEvent(app, record, project, actorId, userId, kind) {
     kind,
     collection: record.collection().name,
     record: record.id,
+    ...extra,
   });
   app.save(event);
 }
@@ -234,14 +236,27 @@ function getTime(event) {
   return new Date(event.getString('created').replace(' ', 'T')).getTime();
 }
 
-/** Назначения одного человека одним автором в проекте - одна группа, упоминания - по одному */
+/** По каким полям события собираются в одно уведомление */
+function getGroupFields(kind) {
+  const isCalendar = kind.startsWith('event_');
+
+  return isCalendar
+    ? ['user', 'actor', 'record', 'day']
+    : ['user', 'actor', 'project'];
+}
+
+/**
+ * Назначения одного человека одним автором в проекте - одна группа, правки одного события
+ * календаря - тоже, упоминания - по одному
+ */
 function getGroups(events) {
   const groups = {};
   for (const event of events) {
+    const kind = event.getString('kind');
     const key =
-      event.getString('kind') === 'mention'
+      kind === 'mention'
         ? event.id
-        : ['user', 'actor', 'project']
+        : getGroupFields(kind)
             .map((field) => event.getString(field))
             .join('|');
     groups[key] = [...(groups[key] || []), event];
@@ -250,7 +265,7 @@ function getGroups(events) {
   return Object.values(groups);
 }
 
-/** Пора отправлять: упоминание - сразу, назначения - когда новых уже нет */
+/** Пора отправлять: упоминание - сразу, остальное - когда новых правок уже нет */
 function checkIsDue(group) {
   if (group[0].getString('kind') === 'mention') {
     return true;
@@ -320,6 +335,11 @@ function getExcerpt(app, text) {
     : line;
 }
 
+/** "29 дек." */
+function getDateLabel(date) {
+  return `${Number(date.slice(8, 10))} ${MONTHS[Number(date.slice(5, 7)) - 1]}`;
+}
+
 /** Срок в подписи: у дела и этапа "до 29 дек.", у публикации - сам день */
 function getDueLabel(record) {
   const isPost = ['posts', 'video_posts'].includes(record.collection().name);
@@ -333,7 +353,7 @@ function getDueLabel(record) {
     return '';
   }
 
-  const day = `${Number(date.slice(8, 10))} ${MONTHS[Number(date.slice(5, 7)) - 1]}`;
+  const day = getDateLabel(date);
 
   return isPost ? `, ${day}` : `, до ${day}`;
 }
@@ -462,6 +482,18 @@ function getMessage(app, group) {
     return null;
   }
 
+  const author = actor.getString('name');
+
+  if (kind.startsWith('event_')) {
+    return require(`${__hooks}/lib/event-messages.js`).getQueuedMessage(
+      app,
+      group,
+      project,
+      author,
+      userId
+    );
+  }
+
   const records = {};
   for (const event of group) {
     const record = findRecord(
@@ -485,25 +517,26 @@ function getMessage(app, group) {
     return null;
   }
 
-  const author = actor.getString('name');
-
   return kind === 'mention'
     ? getMentionMessage(app, project, actual[0], author)
     : getAssignMessage(app, project, actual, author);
 }
 
-/** Отправить группу на все устройства человека */
+/** Отправить группу; то, о чём сообщать уже незачем, пропускается */
 function sendGroup(app, group) {
-  const user = findRecord(app, 'users', group[0].getString('user'));
+  const message = getMessage(app, group);
+
+  if (message) {
+    sendTo(app, group[0].getString('user'), message);
+  }
+}
+
+/** Отправить на все устройства человека; ttl - сколько хранить для выключенного телефона, секунды */
+function sendTo(app, userId, message, ttl) {
+  const user = findRecord(app, 'users', userId);
   const { checkIsConfirmed } = require(`${__hooks}/lib/access.js`);
 
   if (!user || !checkIsConfirmed(user)) {
-    return;
-  }
-
-  const message = getMessage(app, group);
-
-  if (!message) {
     return;
   }
 
@@ -516,7 +549,8 @@ function sendGroup(app, group) {
         device,
         keys,
         app.settings().meta.appURL,
-        message
+        message,
+        ttl
       );
 
       if (GONE_STATUSES.includes(status)) {
@@ -635,6 +669,20 @@ function saveDevice(event) {
   return { ok: true };
 }
 
+/** Люди проекта, до которых уведомления не дойдут: не включены ни на одном устройстве */
+function getUnreachable(app, project) {
+  const { checkIsConfirmed } = require(`${__hooks}/lib/access.js`);
+  const { getMembers } = require(`${__hooks}/lib/note-visibility.js`);
+
+  return app
+    .findRecordsByIds('users', getMembers(project))
+    .filter(
+      (user) =>
+        !checkIsConfirmed(user) || findDevices(app, user.id).length === 0
+    )
+    .map((user) => user.id);
+}
+
 /** Забыть устройства человека */
 function forgetDevices(app, userId) {
   for (const device of findDevices(app, userId)) {
@@ -643,7 +691,13 @@ function forgetDevices(app, userId) {
 }
 
 module.exports = {
+  findRecord,
+  getExcerpt,
+  getDateLabel,
+  addEvent,
   watch,
+  sendTo,
+  getUnreachable,
   sendDue,
   sendMentions,
   getKeys,

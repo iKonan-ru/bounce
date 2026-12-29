@@ -43,8 +43,8 @@ export const TOTP_CODE_LENGTH = 6;
 
 /** Подпись под переключателем уведомлений: когда придут или что сделать, чтобы их включить */
 export const PUSH_HINT: Record<PushState, string> = {
-  [PushState.On]: 'Когда вас назначили или упомянули',
-  [PushState.Off]: 'Когда вас назначили или упомянули',
+  [PushState.On]: 'О назначениях, упоминаниях и событиях календаря',
+  [PushState.Off]: 'О назначениях, упоминаниях и событиях календаря',
   [PushState.Denied]:
     'Запрещены в настройках. Разрешите уведомления для Bounce и вернитесь сюда',
   [PushState.NeedsInstall]: PUSH_INSTALL_HINT,

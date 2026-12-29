@@ -46,6 +46,8 @@ interface CalendarSearch {
   events?: false | undefined;
   deadlines?: false | undefined;
   mine?: true | undefined;
+  /** Открытое событие: сюда ведёт уведомление */
+  event?: string | undefined;
 }
 
 /** День вида "гггг-мм-дд" */
@@ -59,7 +61,7 @@ function checkIsDay(value: unknown): value is string {
 
 /** Параметры адреса календаря из строки адреса; непонятные пропускаются */
 function parseCalendarSearch(raw: AbstractObject): CalendarSearch {
-  const { view, day, month, events, deadlines, mine } = raw;
+  const { view, day, month, events, deadlines, mine, event } = raw;
 
   return {
     ...(view === 'list' && { view }),
@@ -68,6 +70,7 @@ function parseCalendarSearch(raw: AbstractObject): CalendarSearch {
     ...(events === false && { events }),
     ...(deadlines === false && { deadlines }),
     ...(mine === true && { mine }),
+    ...(typeof event === 'string' && { event }),
   };
 }
 

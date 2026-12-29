@@ -6,15 +6,10 @@ import {
   checkIsAssignedTo,
   getIsoDayKey,
   getBucket,
+  getPlural,
 } from '@/shared/utils';
 import {
   NO_DATE_SORT_KEY,
-  DECIMAL_BASE,
-  HUNDRED,
-  TEEN_MIN,
-  TEEN_MAX,
-  FEW_MIN,
-  FEW_MAX,
   DAYS_IN_WEEK,
   WEEKS_SPAN_MAX_DAYS,
 } from '../constants/posts';
@@ -102,30 +97,6 @@ export function getSongPosts<Item extends DatedPost>(
   };
 
   return posts.filter((post) => post.song === songId).sort(compareByDate);
-}
-
-/** Склонение по числу: 1 день, 2 дня, 5 дней */
-function getPlural(
-  count: number,
-  one: string,
-  few: string,
-  many: string
-): string {
-  const lastDigit = count % DECIMAL_BASE;
-  const lastTwoDigits = count % HUNDRED;
-  const isTeen = lastTwoDigits >= TEEN_MIN && lastTwoDigits <= TEEN_MAX;
-
-  if (isTeen) {
-    return many;
-  }
-
-  if (lastDigit === 1) {
-    return one;
-  }
-
-  const isFew = lastDigit >= FEW_MIN && lastDigit <= FEW_MAX;
-
-  return isFew ? few : many;
 }
 
 /** Срок словами: "неделю", "2 недели", "день", "3 дня"; целые недели до четырёх - неделями */

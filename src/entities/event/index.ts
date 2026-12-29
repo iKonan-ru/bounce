@@ -2,12 +2,15 @@ export {
   changeSeries,
   createEvent,
   deleteEvent,
+  muteEvent,
   updateEvent,
 } from './api/events';
 
-export { eventsQuery } from './api/queries';
+export { eventsQuery, unreachableQuery } from './api/queries';
 
 export { WEEKDAY_LABEL, WEEKDAYS } from './constants/event';
+
+export { REMINDERS_MAX } from './constants/reminders';
 
 export { ChangeScope } from './types/event';
 
@@ -40,3 +43,9 @@ export {
 } from './utils/occurrences';
 
 export { getSeriesDays } from './utils/recurrence';
+
+export {
+  checkIsMuted,
+  getEventReminders,
+  getReminderLabel,
+} from './utils/reminders';

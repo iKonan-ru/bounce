@@ -160,7 +160,7 @@ export const EventsRepeatDaysOptions = {
 	"sun": "sun",
 } as const
 export type EventsRepeatDaysOptions = typeof EventsRepeatDaysOptions[keyof typeof EventsRepeatDaysOptions]
-export type EventsRecord<Tskipped = unknown> = {
+export type EventsRecord<Treminders = unknown, Tskipped = unknown> = {
 	author: RecordIdString
 	created: IsoAutoDateString
 	day: IsoDateString
@@ -168,8 +168,11 @@ export type EventsRecord<Tskipped = unknown> = {
 	end_time?: string
 	everyone?: boolean
 	id: string
+	muted?: RecordIdString[]
+	next_remind_at?: IsoDateString
 	participants?: RecordIdString[]
 	project: RecordIdString
+	reminders?: null | Treminders
 	repeat?: EventsRepeatOptions
 	repeat_days?: EventsRepeatDaysOptions[]
 	repeat_until?: IsoDateString
@@ -352,12 +355,17 @@ export type PushDevicesRecord = {
 export const PushEventsKindOptions = {
 	"assign": "assign",
 	"mention": "mention",
+	"event_new": "event_new",
+	"event_moved": "event_moved",
+	"event_cancelled": "event_cancelled",
 } as const
 export type PushEventsKindOptions = typeof PushEventsKindOptions[keyof typeof PushEventsKindOptions]
-export type PushEventsRecord = {
+export type PushEventsRecord<Tdetails = unknown> = {
 	actor: RecordIdString
 	collection: string
 	created: IsoAutoDateString
+	day?: string
+	details?: null | Tdetails
 	id: string
 	kind: PushEventsKindOptions
 	project: RecordIdString
@@ -579,7 +587,7 @@ export type MfasResponse<Texpand = unknown> = Required<MfasRecord> & BaseSystemF
 export type OtpsResponse<Texpand = unknown> = Required<OtpsRecord> & BaseSystemFields<Texpand>
 export type SuperusersResponse<Texpand = unknown> = Required<SuperusersRecord> & AuthSystemFields<Texpand>
 export type AccessLinksResponse<Texpand = unknown> = Required<AccessLinksRecord> & BaseSystemFields<Texpand>
-export type EventsResponse<Tskipped = unknown, Texpand = unknown> = Required<EventsRecord<Tskipped>> & BaseSystemFields<Texpand>
+export type EventsResponse<Treminders = unknown, Tskipped = unknown, Texpand = unknown> = Required<EventsRecord<Treminders, Tskipped>> & BaseSystemFields<Texpand>
 export type NotesResponse<Taudio_names = unknown, Tfile_info = unknown, Texpand = unknown> = Required<NotesRecord<Taudio_names, Tfile_info>> & BaseSystemFields<Texpand>
 export type OtherStagesResponse<Tsubsteps = unknown, Texpand = unknown> = Required<OtherStagesRecord<Tsubsteps>> & BaseSystemFields<Texpand>
 export type PostsResponse<Tplatforms = unknown, Texpand = unknown> = Required<PostsRecord<Tplatforms>> & BaseSystemFields<Texpand>
@@ -588,7 +596,7 @@ export type ProjectTasksResponse<Texpand = unknown> = Required<ProjectTasksRecor
 export type ProjectsResponse<Tlinks = unknown, Texpand = unknown> = Required<ProjectsRecord<Tlinks>> & BaseSystemFields<Texpand>
 export type PromoTemplatesResponse<Tplatforms = unknown, Texpand = unknown> = Required<PromoTemplatesRecord<Tplatforms>> & BaseSystemFields<Texpand>
 export type PushDevicesResponse<Texpand = unknown> = Required<PushDevicesRecord> & BaseSystemFields<Texpand>
-export type PushEventsResponse<Texpand = unknown> = Required<PushEventsRecord> & BaseSystemFields<Texpand>
+export type PushEventsResponse<Tdetails = unknown, Texpand = unknown> = Required<PushEventsRecord<Tdetails>> & BaseSystemFields<Texpand>
 export type PushKeysResponse<Texpand = unknown> = Required<PushKeysRecord> & BaseSystemFields<Texpand>
 export type SongStagesResponse<Tsubsteps = unknown, Texpand = unknown> = Required<SongStagesRecord<Tsubsteps>> & BaseSystemFields<Texpand>
 export type SongsResponse<Texpand = unknown> = Required<SongsRecord> & BaseSystemFields<Texpand>
