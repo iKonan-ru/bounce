@@ -2,10 +2,10 @@ import type { SegmentedOption } from '@/shared/types';
 import type { CalendarFilter } from '../types/calendar';
 import { CalendarView } from '../types/calendar';
 
-/** Месяц или список */
+/** Список ближайших открывается первым */
 export const VIEW_OPTIONS: readonly SegmentedOption<CalendarView>[] = [
-  { value: CalendarView.Month, label: 'Месяц' },
   { value: CalendarView.List, label: 'Список' },
+  { value: CalendarView.Month, label: 'Месяц' },
 ];
 
 /** Сначала показано всё */

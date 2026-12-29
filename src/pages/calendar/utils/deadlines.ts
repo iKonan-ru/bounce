@@ -83,7 +83,7 @@ export function getReleaseDeadlines(songs: readonly Song[]): Deadline[] {
     .filter((song) => song.target_release)
     .map((song) => ({
       id: `release:${song.id}`,
-      target: { kind: 'song', songId: song.id },
+      target: { kind: 'song', song },
       day: getIsoDayKey(song.target_release),
       time: '',
       title: song.title,

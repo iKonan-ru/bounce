@@ -49,7 +49,7 @@ export { CONTENT_DIRECTION_OPTIONS } from './content-direction';
 
 export { SEGMENTED_GROUP, SEGMENTED_ITEM, SEGMENTED_ACTIVE } from './segmented';
 
-export { MOBILE_QUERY } from './swipe';
+export { AXIS_THRESHOLD, HORIZONTAL_RATIO, MOBILE_QUERY } from './swipe';
 
 export { MULTI_COLUMN_QUERY } from './media';
 

@@ -12,7 +12,7 @@ export function DeadlineLink({
     return (
       <Link
         to="/p/$projectId/songs/$songId"
-        params={{ projectId, songId: target.songId }}
+        params={{ projectId, songId: target.song.id }}
         {...props}
       />
     );

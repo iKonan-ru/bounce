@@ -5585,7 +5585,7 @@ describe.skipIf(SHOULD_SKIP_SERVER_TESTS)(
             'Пн, 7 янв., 19:00 - 21:00\nВзять ноты'
           );
           expect(first?.message.url).toBe(
-            `/p/${calendar.id}/calendar?day=2030-01-07&event=${event.id}`
+            `/p/${calendar.id}/calendar?view=month&day=2030-01-07&event=${event.id}`
           );
           expect(first?.message.local).toMatchObject({
             timezone: 'Europe/Moscow',

@@ -65,7 +65,6 @@ export interface UseCalendarPageResult {
   onTodayClick: () => void;
   onMonthShift: (count: number) => void;
   onDayClick: (day: string) => void;
-  monthDays: string[];
   byDay: ItemsByDay;
   /** Дни списка: сегодня и дни с записями */
   upcomingDays: string[];
@@ -125,14 +124,17 @@ export interface MonthGridProps extends Pick<
   UseCalendarPageResult,
   | 'projectId'
   | 'month'
-  | 'monthDays'
   | 'byDay'
   | 'today'
   | 'selectedDay'
   | 'isPhone'
   | 'onDayClick'
   | 'onOpen'
+  | 'onMonthShift'
 > {}
+
+/** Пропсы дней одного месяца */
+export interface MonthDaysProps extends Omit<MonthGridProps, 'onMonthShift'> {}
 
 /** Пропсы дня в сетке */
 export interface MonthDayProps extends Pick<

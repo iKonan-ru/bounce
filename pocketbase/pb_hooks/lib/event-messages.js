@@ -169,9 +169,9 @@ function createMessage(record, day, title, { before = '', after = '', url }) {
   };
 }
 
-/** Страница события в календаре */
+/** Событие в календаре: месяц показывает его день, а список начинается с сегодняшнего */
 function getUrl(record, day) {
-  return `/p/${record.getString('project')}/calendar?day=${day}&event=${record.id}`;
+  return `/p/${record.getString('project')}/calendar?view=month&day=${day}&event=${record.id}`;
 }
 
 /** Название события в уведомлении */

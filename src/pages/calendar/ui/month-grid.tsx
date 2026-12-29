@@ -1,15 +1,19 @@
 import type { ReactNode } from 'react';
 import { getFullDayLabel, WEEKDAY_LABEL, WEEKDAYS } from '@/entities/event';
+import { getMainCover, SongCover } from '@/entities/song';
 import { MentionText } from '@/entities/user';
 import { GROUP } from '@/shared/constants';
 import { cn } from '@/shared/utils';
 import { DAY_ITEMS_MAX } from '../constants/calendar';
+import { useMonthSwipe } from '../hooks/use-month-swipe';
 import type {
   MonthDayProps,
+  MonthDaysProps,
   MonthGridProps,
   PhoneMonthDayProps,
 } from '../types/calendar';
 import { getItemKey } from '../utils/items';
+import { getMonthDays, shiftMonth } from '../utils/month';
 import { DeadlineLink } from './deadline-link';
 
 /** Подпись дня для экранного диктора */
@@ -111,7 +115,8 @@ function MonthDay({
       </span>
       {shown.map((item) => {
         if (item.kind === 'deadline') {
-          const { icon: Icon, isOverdue, title, note } = item.deadline;
+          const { target, icon: Icon, isOverdue, title, note } = item.deadline;
+          const song = target.kind === 'song' ? target.song : undefined;
 
           return (
             <DeadlineLink
@@ -124,7 +129,11 @@ function MonthDay({
                 { 'text-dim': !isOverdue, 'text-led-red': isOverdue }
               )}
             >
-              <Icon className="size-3 shrink-0" />
+              {song && getMainCover(song) ? (
+                <SongCover song={song} className="size-4 rounded-xs" />
+              ) : (
+                <Icon className="size-3 shrink-0" />
+              )}
               <span className="truncate">
                 <MentionText text={title} />
               </span>
@@ -160,18 +169,55 @@ function MonthDay({
   );
 }
 
-/** Месяц целиком: шесть недель с понедельника */
-export function MonthGrid({
+/** Дни одного месяца: шесть недель с понедельника */
+function MonthDays({
   projectId,
   month,
-  monthDays,
   byDay,
   today,
   selectedDay,
   isPhone,
   onDayClick,
   onOpen,
+}: MonthDaysProps): ReactNode {
+  return (
+    <div className={cn('grid grid-cols-7', { 'gap-0.75 p-1': isPhone })}>
+      {getMonthDays(month).map((day) => {
+        const dayProps = {
+          day,
+          items: byDay.get(day) ?? [],
+          isToday: day === today,
+          isOutside: !day.startsWith(month.slice(0, 7)),
+          onDayClick,
+        };
+
+        return isPhone ? (
+          <PhoneMonthDay
+            key={day}
+            {...dayProps}
+            isSelected={day === selectedDay}
+          />
+        ) : (
+          <MonthDay
+            key={day}
+            {...dayProps}
+            projectId={projectId}
+            onOpen={onOpen}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+/** Сетка месяца; на телефоне месяцы листаются пальцем, соседние видны только во время жеста */
+export function MonthGrid({
+  onMonthShift,
+  ...daysProps
 }: MonthGridProps): ReactNode {
+  const { month, isPhone } = daysProps;
+  const swipe = useMonthSwipe({ month, isEnabled: isPhone, onMonthShift });
+
   return (
     <div className={GROUP}>
       <div
@@ -185,34 +231,29 @@ export function MonthGrid({
         ))}
       </div>
       <div
-        className={cn('grid grid-cols-7', {
-          'gap-0.75 p-1': isPhone,
+        className={cn('relative', {
+          'touch-pan-y touch-pinch-zoom': isPhone,
+          'motion-safe:transition-transform motion-safe:duration-200':
+            swipe.isSettling,
         })}
+        style={swipe.style}
+        onPointerDown={swipe.onPointerDown}
+        onPointerMove={swipe.onPointerMove}
+        onPointerUp={swipe.onPointerUp}
+        onPointerCancel={swipe.onPointerCancel}
+        onClickCapture={swipe.onClickCapture}
       >
-        {monthDays.map((day) => {
-          const dayProps = {
-            day,
-            items: byDay.get(day) ?? [],
-            isToday: day === today,
-            isOutside: !day.startsWith(month.slice(0, 7)),
-            onDayClick,
-          };
-
-          return isPhone ? (
-            <PhoneMonthDay
-              key={day}
-              {...dayProps}
-              isSelected={day === selectedDay}
-            />
-          ) : (
-            <MonthDay
-              key={day}
-              {...dayProps}
-              projectId={projectId}
-              onOpen={onOpen}
-            />
-          );
-        })}
+        {swipe.isMoving && (
+          <div inert className="absolute inset-y-0 right-full w-full">
+            <MonthDays {...daysProps} month={shiftMonth(month, -1)} />
+          </div>
+        )}
+        <MonthDays {...daysProps} />
+        {swipe.isMoving && (
+          <div inert className="absolute inset-y-0 left-full w-full">
+            <MonthDays {...daysProps} month={shiftMonth(month, 1)} />
+          </div>
+        )}
       </div>
     </div>
   );

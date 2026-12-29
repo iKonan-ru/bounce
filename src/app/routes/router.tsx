@@ -36,9 +36,9 @@ function parseProjectsSearch(raw: AbstractObject): ProjectsSearch {
   return {};
 }
 
-/** Параметры адреса календаря: "Назад" возвращает на то же место; без них - сегодня и всё */
+/** Параметры адреса календаря: "Назад" возвращает на то же место; без них - список и всё */
 interface CalendarSearch {
-  view?: 'list' | undefined;
+  view?: 'month' | undefined;
   /** Выбранный день */
   day?: string | undefined;
   /** Открытый месяц, если в нём нет выбранного дня: любой его день */
@@ -64,7 +64,7 @@ function parseCalendarSearch(raw: AbstractObject): CalendarSearch {
   const { view, day, month, events, deadlines, mine, event } = raw;
 
   return {
-    ...(view === 'list' && { view }),
+    ...(view === 'month' && { view }),
     ...(checkIsDay(day) && { day }),
     ...(checkIsDay(month) && { month }),
     ...(events === false && { events }),

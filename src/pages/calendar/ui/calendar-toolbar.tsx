@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { getMonthLabel } from '@/entities/event';
 import { Button, Segmented } from '@/shared/ui';
+import { cn } from '@/shared/utils';
 import { VIEW_OPTIONS } from '../constants/calendar';
 import type { CalendarToolbarProps } from '../types/calendar';
 import { CalendarView } from '../types/calendar';
@@ -34,7 +35,11 @@ export function CalendarToolbar({
       )}
       <h3
         aria-live="polite"
-        className="flex min-h-10 items-center px-1 font-semibold max-md:order-1 max-md:flex-1 md:min-w-40 md:justify-center"
+        className={cn(
+          'flex min-h-10 items-center px-1 font-semibold max-md:order-1 max-md:flex-1',
+          // между стрелками: они не сдвигаются от длины названия месяца
+          { 'md:min-w-40 md:justify-center': isMonth }
+        )}
       >
         {isMonth ? getMonthLabel(month) : 'Ближайшие'}
       </h3>

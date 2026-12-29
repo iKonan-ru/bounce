@@ -60,7 +60,7 @@ export function useCalendarPage(): UseCalendarPageResult {
   const [listDays, setListDays] = useState(LIST_DAYS);
   const [dialog, setDialog] = useState<CalendarDialog | null>(null);
 
-  const view = search.view === 'list' ? CalendarView.List : CalendarView.Month;
+  const view = search.view === 'month' ? CalendarView.Month : CalendarView.List;
   const selectedDay = search.day ?? today;
   const month = getMonthStart(search.month ?? selectedDay);
   const hasEvents = search.events ?? FULL_FILTER.hasEvents;
@@ -69,9 +69,14 @@ export function useCalendarPage(): UseCalendarPageResult {
   const { isReleaseEnabled } = access;
 
   const isMonth = view === CalendarView.Month;
-  const monthDays = useMemo(() => getMonthDays(month), [month]);
-  const from = isMonth ? (monthDays[0] ?? month) : today;
-  const to = isMonth ? (monthDays.at(-1) ?? month) : addDays(today, LIST_RANGE);
+  // на телефоне и соседние месяцы: их видно, пока листают пальцем
+  const sideMonths = isPhone ? 1 : 0;
+  const from = isMonth
+    ? (getMonthDays(shiftMonth(month, -sideMonths))[0] ?? month)
+    : today;
+  const to = isMonth
+    ? (getMonthDays(shiftMonth(month, sideMonths)).at(-1) ?? month)
+    : addDays(today, LIST_RANGE);
   const { byDay, selectedItems } = useMemo(() => {
     const shownEvents = (events.data ?? []).filter(
       (event) => hasEvents && (!isMine || checkIsParticipant(event, meId))
@@ -149,7 +154,9 @@ export function useCalendarPage(): UseCalendarPageResult {
     });
   };
   const onViewChange = (nextView: CalendarView): void =>
-    changeSearch({ view: nextView === CalendarView.List ? 'list' : undefined });
+    changeSearch({
+      view: nextView === CalendarView.Month ? 'month' : undefined,
+    });
   const onFilterChange = (filter: CalendarFilter): void =>
     changeSearch({
       events: filter.hasEvents ? undefined : false,
@@ -199,7 +206,6 @@ export function useCalendarPage(): UseCalendarPageResult {
 
       setDialog({ kind: 'day', day });
     },
-    monthDays,
     byDay,
     selectedItems,
     upcomingDays: [today, ...nextDays.slice(0, listDays)],

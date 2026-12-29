@@ -6,6 +6,7 @@ import {
   getRepeatLabel,
 } from '@/entities/event';
 import { AvatarStack } from '@/entities/project';
+import { SongCover } from '@/entities/song';
 import { MentionText } from '@/entities/user';
 import { GROUP_ROWS } from '@/shared/constants';
 import { cn } from '@/shared/utils';
@@ -63,13 +64,21 @@ function EventRow({ occurrence, people, onOpen }: EventRowProps): ReactNode {
   );
 }
 
-/** Строка срока: у публикации - время, у просроченного - красное слово "срок" */
+/** Строка срока: слева время публикации, обложка песни у релиза или значок; просроченный - красный */
 function DeadlineRow({
   deadline,
   projectId,
   people,
 }: DeadlineRowProps): ReactNode {
-  const { icon: Icon, isOverdue, title, time, note, assignees } = deadline;
+  const {
+    target,
+    icon: Icon,
+    isOverdue,
+    title,
+    time,
+    note,
+    assignees,
+  } = deadline;
   const users = assignees.flatMap((id) => people.get(id) ?? []);
 
   return (
@@ -79,22 +88,27 @@ function DeadlineRow({
       className="flex min-h-15 w-full items-center gap-3 px-4 py-2.5 transition-colors hover:bg-groove/30"
     >
       <span
-        className={cn('w-12 shrink-0 text-sm', {
+        className={cn('flex w-12 shrink-0 text-sm', {
           'text-dim': !isOverdue,
           'text-led-red': isOverdue,
         })}
       >
-        {time || 'срок'}
+        {target.kind === 'song' ? (
+          <SongCover song={target.song} className="size-10" />
+        ) : (
+          time || <Icon aria-hidden="true" className="size-5" />
+        )}
       </span>
-      {/* шириной с полоску события: названия стоят в одну линию */}
-      <span className="flex w-0.75 shrink-0 justify-center text-dim">
-        <Icon className="size-3.5 shrink-0" />
-      </span>
+      {/* место полоски события: названия стоят в одну линию */}
+      <span aria-hidden="true" className="w-0.75 shrink-0" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-pretty break-words">
           <MentionText text={title} />
         </span>
-        <span className="truncate text-sm text-dim">{note}</span>
+        <span className="truncate text-sm text-dim">
+          {isOverdue && <span className="text-led-red">Просрочено · </span>}
+          {note}
+        </span>
       </span>
       <AvatarStack users={users} />
     </DeadlineLink>
