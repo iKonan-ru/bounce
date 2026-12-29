@@ -61,7 +61,11 @@ export function RemindersField(props: RemindersFieldProps): ReactNode {
                 Добавить
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-80">
+            <DropdownMenuContent
+              align="start"
+              // закрывается сразу: новое напоминание сдвигает кнопку, и исчезающий список прыгал бы за ней
+              className="max-h-80 data-closed:animate-none!"
+            >
               {state.options.map((minutes) => (
                 <DropdownMenuItem
                   key={minutes}
