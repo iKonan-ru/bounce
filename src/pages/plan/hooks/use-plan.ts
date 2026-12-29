@@ -1,21 +1,14 @@
 import { useState } from 'react';
-import { postsQuery } from '@/entities/post';
-import { projectQuery, useAccess } from '@/entities/project';
-import { taskStagesQuery } from '@/entities/project-task';
-import { songsQuery } from '@/entities/song';
+import { useAccess } from '@/entities/project';
 import type { Task } from '@/entities/task';
-import { tasksQuery } from '@/entities/task';
-import { videosQuery } from '@/entities/video';
-import { videoPostsQuery } from '@/entities/video-post';
 import { useIsOnline, useMe } from '@/shared/hooks';
 import { Bucket } from '@/shared/types';
 import { checkIsAssignedTo } from '@/shared/utils';
-import { groupPlanItems } from '@/widgets/plan';
-import { useQuery } from '@tanstack/react-query';
+import { groupPlanItems, usePlanEntries } from '@/widgets/plan';
 import { useLocation, useNavigate, useParams } from '@tanstack/react-router';
 import type { UsePlanResult } from '../types/plan';
 import { PlanScope } from '../types/plan';
-import { getPlanEntries, sortDoneEntries } from '../utils/entries';
+import { sortDoneEntries } from '../utils/entries';
 
 /** Раздел "Дела": записи проекта, вкладки "Мои" и "Все", группы по срокам */
 export function usePlan(): UsePlanResult {
@@ -33,51 +26,12 @@ export function usePlan(): UsePlanResult {
   const linkedId = useLocation({ select: (location) => location.hash });
   const navigate = useNavigate();
 
-  const project = useQuery(projectQuery(projectId));
-  const tasks = useQuery(tasksQuery(projectId));
-  const songs = useQuery({
-    ...songsQuery(projectId),
-    enabled: access.isMusicEnabled,
-  });
-  const posts = useQuery({
-    ...postsQuery(projectId),
-    enabled: access.isReleaseEnabled,
-  });
-  const videos = useQuery({
-    ...videosQuery(projectId),
-    enabled: access.isVideoEnabled,
-  });
-  const videoPosts = useQuery({
-    ...videoPostsQuery(projectId),
-    enabled: access.isVideoEnabled,
-  });
-  const taskStages = useQuery({
-    ...taskStagesQuery(projectId),
-    enabled: access.isTasksEnabled,
-  });
-  const required = [
-    project,
-    tasks,
-    ...(access.isMusicEnabled ? [songs] : []),
-    ...(access.isReleaseEnabled ? [posts] : []),
-    ...(access.isVideoEnabled ? [videos, videoPosts] : []),
-    ...(access.isTasksEnabled ? [taskStages] : []),
-  ];
-
-  const all = project.data
-    ? getPlanEntries(
-        {
-          project: project.data,
-          tasks: tasks.data ?? [],
-          songs: songs.data ?? [],
-          posts: posts.data ?? [],
-          videos: videos.data ?? [],
-          videoPosts: videoPosts.data ?? [],
-          taskStages: taskStages.data ?? [],
-        },
-        meId
-      )
-    : [];
+  const {
+    entries: all,
+    isLoading,
+    isError,
+    isIncomplete,
+  } = usePlanEntries(projectId);
   const mine = all.filter((entry) => checkIsAssignedTo(entry, meId));
   const shown = scope === PlanScope.Mine ? mine : all;
   const allOpen = all.filter((entry) => !entry.isDone);
@@ -123,10 +77,9 @@ export function usePlan(): UsePlanResult {
     isAllEmpty: allOpen.length === 0,
     isEmpty: open.length === 0,
     isOnline,
-    isLoading:
-      isOnline && required.some((query) => !query.data && query.isFetching),
-    isError: required.some((query) => query.isError),
-    isIncomplete: required.some((query) => !query.data),
+    isLoading,
+    isError,
+    isIncomplete,
     // среди всех: сменил исполнителя в окне - окно не закрывается
     opened: all.find((entry) =>
       openedId ? entry.id === openedId : entry.id.endsWith(`:${linkedId}`)

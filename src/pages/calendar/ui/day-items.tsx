@@ -6,12 +6,17 @@ import {
   getRepeatLabel,
 } from '@/entities/event';
 import { AvatarStack } from '@/entities/project';
+import { MentionText } from '@/entities/user';
 import { GROUP_ROWS } from '@/shared/constants';
+import { cn } from '@/shared/utils';
 import type {
-  DayEventsProps,
+  DayItemsProps,
   DaySectionProps,
+  DeadlineRowProps,
   EventRowProps,
 } from '../types/calendar';
+import { getItemKey } from '../utils/items';
+import { DeadlineLink } from './deadline-link';
 
 /** Строка события: время, название, повтор или подробности и участники, если не все */
 function EventRow({ occurrence, people, onOpen }: EventRowProps): ReactNode {
@@ -58,13 +63,52 @@ function EventRow({ occurrence, people, onOpen }: EventRowProps): ReactNode {
   );
 }
 
-/** События одного дня */
-export function DayEvents({
-  occurrences,
+/** Строка срока: у публикации - время, у просроченного - красное слово "срок" */
+function DeadlineRow({
+  deadline,
+  projectId,
+  people,
+}: DeadlineRowProps): ReactNode {
+  const { icon: Icon, isOverdue, title, time, note, assignees } = deadline;
+  const users = assignees.flatMap((id) => people.get(id) ?? []);
+
+  return (
+    <DeadlineLink
+      deadline={deadline}
+      projectId={projectId}
+      className="flex min-h-15 w-full items-center gap-3 px-4 py-2.5 transition-colors hover:bg-groove/30"
+    >
+      <span
+        className={cn('w-12 shrink-0 text-sm', {
+          'text-dim': !isOverdue,
+          'text-led-red': isOverdue,
+        })}
+      >
+        {time || 'срок'}
+      </span>
+      {/* шириной с полоску события: названия стоят в одну линию */}
+      <span className="flex w-0.75 shrink-0 justify-center text-dim">
+        <Icon className="size-3.5 shrink-0" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-pretty break-words">
+          <MentionText text={title} />
+        </span>
+        <span className="truncate text-sm text-dim">{note}</span>
+      </span>
+      <AvatarStack users={users} />
+    </DeadlineLink>
+  );
+}
+
+/** Записи одного дня */
+export function DayItems({
+  items,
+  projectId,
   people,
   onOpen,
-}: DayEventsProps): ReactNode {
-  if (occurrences.length === 0) {
+}: DayItemsProps): ReactNode {
+  if (items.length === 0) {
     return (
       <p className={`${GROUP_ROWS} px-4 py-7 text-center text-dim`}>
         Ничего не записано
@@ -74,9 +118,21 @@ export function DayEvents({
 
   return (
     <ul className={GROUP_ROWS}>
-      {occurrences.map((occurrence) => (
-        <li key={`${occurrence.event.id}:${occurrence.seriesDay}`}>
-          <EventRow occurrence={occurrence} people={people} onOpen={onOpen} />
+      {items.map((item) => (
+        <li key={getItemKey(item)}>
+          {item.kind === 'event' ? (
+            <EventRow
+              occurrence={item.occurrence}
+              people={people}
+              onOpen={onOpen}
+            />
+          ) : (
+            <DeadlineRow
+              deadline={item.deadline}
+              projectId={projectId}
+              people={people}
+            />
+          )}
         </li>
       ))}
     </ul>
@@ -100,7 +156,7 @@ export function DaySection({ day, ...props }: DaySectionProps): ReactNode {
           label
         )}
       </h3>
-      <DayEvents {...props} />
+      <DayItems {...props} />
     </section>
   );
 }

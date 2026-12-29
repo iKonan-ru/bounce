@@ -5,12 +5,12 @@ import { useCalendarPage } from '../hooks/use-calendar-page';
 import { CalendarView } from '../types/calendar';
 import { CalendarToolbar } from './calendar-toolbar';
 import { DayDialog } from './day-dialog';
-import { DaySection } from './day-events';
+import { DaySection } from './day-items';
 import { EventDialog } from './event-dialog';
 import { EventFormDialog } from './event-form-dialog';
 import { MonthGrid } from './month-grid';
 
-/** Календарь проекта: события месяцем или списком ближайших */
+/** Календарь проекта: события и сроки месяцем или списком ближайших */
 export function CalendarPage(): ReactNode {
   const state = useCalendarPage();
   const { projectId, view, byDay, people, dialog, opened, canWork } = state;
@@ -43,12 +43,12 @@ export function CalendarPage(): ReactNode {
       </PageActions>
       {!state.isOnline && (
         <p role="status" className="mb-4 text-sm text-dim">
-          Сохраненные данные. Без сети новых событий может не быть.
+          Сохраненные данные. Без сети календарь может быть неполным.
         </p>
       )}
       {state.isOnline && state.isError && (
         <p role="status" className="mb-4 text-sm text-led-red">
-          Не удалось обновить события. Показаны сохраненные.
+          Не удалось обновить календарь. Показаны сохраненные данные.
         </p>
       )}
       <CalendarToolbar {...state} />
@@ -58,7 +58,8 @@ export function CalendarPage(): ReactNode {
           {state.isPhone && (
             <DaySection
               day={state.selectedDay}
-              occurrences={byDay.get(state.selectedDay) ?? []}
+              items={state.selectedItems}
+              projectId={projectId}
               people={people}
               onOpen={state.onOpen}
             />
@@ -66,7 +67,7 @@ export function CalendarPage(): ReactNode {
         </div>
       )}
       {view === CalendarView.List && !state.hasUpcoming && (
-        <EmptyState>Ближайших событий нет</EmptyState>
+        <EmptyState>Впереди ничего не записано</EmptyState>
       )}
       {view === CalendarView.List && state.hasUpcoming && (
         <div className="flex flex-col gap-6">
@@ -74,7 +75,8 @@ export function CalendarPage(): ReactNode {
             <DaySection
               key={day}
               day={day}
-              occurrences={byDay.get(day) ?? []}
+              items={byDay.get(day) ?? []}
+              projectId={projectId}
               people={people}
               onOpen={state.onOpen}
             />
@@ -93,7 +95,8 @@ export function CalendarPage(): ReactNode {
       {dialog?.kind === 'day' && (
         <DayDialog
           day={dialog.day}
-          occurrences={byDay.get(dialog.day) ?? []}
+          items={byDay.get(dialog.day) ?? []}
+          projectId={projectId}
           people={people}
           canWork={canWork}
           onOpen={state.onOpen}

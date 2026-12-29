@@ -12,19 +12,35 @@ import {
   useAccess,
   useProjectPeople,
 } from '@/entities/project';
+import { songsQuery } from '@/entities/song';
 import { MOBILE_QUERY } from '@/shared/constants';
-import { useIsOnline, useMediaQuery } from '@/shared/hooks';
-import { getDayKey } from '@/shared/utils';
+import { useIsOnline, useMe, useMediaQuery } from '@/shared/hooks';
+import { checkIsAssignedTo, getDayKey } from '@/shared/utils';
+import { usePlanEntries } from '@/widgets/plan';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from '@tanstack/react-router';
-import { LIST_DAYS, LIST_RANGE } from '../constants/calendar';
-import type { CalendarDialog, UseCalendarPageResult } from '../types/calendar';
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { FULL_FILTER, LIST_DAYS, LIST_RANGE } from '../constants/calendar';
+import type {
+  CalendarDialog,
+  CalendarFilter,
+  ItemsByDay,
+  UseCalendarPageResult,
+} from '../types/calendar';
 import { CalendarView } from '../types/calendar';
+import { getPlanDeadlines, getReleaseDeadlines } from '../utils/deadlines';
+import { checkIsParticipant, getItemsByDay } from '../utils/items';
 import { getMonthDays, getMonthStart, shiftMonth } from '../utils/month';
 
-/** Календарь проекта: месяц или список, выбранный день и открытое окно */
+/**
+ * Календарь проекта: месяц или список, что показано, выбранный день и открытое окно
+ *
+ * Место в календаре хранится в адресе: из открытого срока "Назад" возвращает на него же
+ */
 export function useCalendarPage(): UseCalendarPageResult {
   const { projectId } = useParams({ from: '/app/p/$projectId' });
+  const search = useSearch({ from: '/app/p/$projectId/calendar' });
+  const navigate = useNavigate({ from: '/p/$projectId/calendar' });
+  const meId = useMe()?.id ?? '';
   const isOnline = useIsOnline();
   const isPhone = useMediaQuery(MOBILE_QUERY);
   const access = useAccess(projectId);
@@ -33,22 +49,70 @@ export function useCalendarPage(): UseCalendarPageResult {
     ...eventsQuery(projectId),
     enabled: access.isCalendarEnabled,
   });
+  const plan = usePlanEntries(projectId);
+  const songs = useQuery({
+    ...songsQuery(projectId),
+    enabled: access.isReleaseEnabled,
+  });
   const people = getPeopleById(useProjectPeople(projectId));
   const today = getDayKey(new Date());
-  const [view, setView] = useState<CalendarView>(CalendarView.Month);
-  const [selectedDay, setSelectedDay] = useState(today);
-  const [month, setMonth] = useState(getMonthStart(today));
   const [listDays, setListDays] = useState(LIST_DAYS);
   const [dialog, setDialog] = useState<CalendarDialog | null>(null);
+
+  const view = search.view === 'list' ? CalendarView.List : CalendarView.Month;
+  const selectedDay = search.day ?? today;
+  const month = getMonthStart(search.month ?? selectedDay);
+  const hasEvents = search.events ?? FULL_FILTER.hasEvents;
+  const hasDeadlines = search.deadlines ?? FULL_FILTER.hasDeadlines;
+  const isMine = search.mine ?? FULL_FILTER.isMine;
+  const { isReleaseEnabled } = access;
 
   const isMonth = view === CalendarView.Month;
   const monthDays = useMemo(() => getMonthDays(month), [month]);
   const from = isMonth ? (monthDays[0] ?? month) : today;
   const to = isMonth ? (monthDays.at(-1) ?? month) : addDays(today, LIST_RANGE);
-  const byDay = useMemo(
-    () => getOccurrencesByDay(events.data ?? [], from, to),
-    [events.data, from, to]
-  );
+  const { byDay, selectedItems } = useMemo(() => {
+    const shownEvents = (events.data ?? []).filter(
+      (event) => hasEvents && (!isMine || checkIsParticipant(event, meId))
+    );
+    const releases = isReleaseEnabled
+      ? getReleaseDeadlines(songs.data ?? [])
+      : [];
+    const deadlines = [
+      ...getPlanDeadlines(plan.entries, today),
+      ...releases,
+    ].filter(
+      (deadline) =>
+        hasDeadlines && (!isMine || checkIsAssignedTo(deadline, meId))
+    );
+
+    const getItems = (first: string, last: string): ItemsByDay =>
+      getItemsByDay(
+        getOccurrencesByDay(shownEvents, first, last),
+        deadlines,
+        first,
+        last
+      );
+
+    return {
+      byDay: getItems(from, to),
+      // выбранный день может быть не в открытом месяце
+      selectedItems: getItems(selectedDay, selectedDay).get(selectedDay) ?? [],
+    };
+  }, [
+    events.data,
+    plan.entries,
+    songs.data,
+    isReleaseEnabled,
+    hasEvents,
+    hasDeadlines,
+    isMine,
+    meId,
+    today,
+    from,
+    to,
+    selectedDay,
+  ]);
   const busyDays = isMonth ? [] : [...byDay.keys()].sort();
   const nextDays = busyDays.filter((day) => day !== today);
 
@@ -57,33 +121,54 @@ export function useCalendarPage(): UseCalendarPageResult {
       ? events.data?.find((event) => event.id === dialog.eventId)
       : undefined;
 
-  const goToDay = (day: string): void => {
-    setSelectedDay(day);
-    setMonth(getMonthStart(day));
+  const changeSearch = (patch: Partial<typeof search>): void => {
+    void navigate({
+      search: (previous) => ({ ...previous, ...patch }),
+      replace: true,
+      resetScroll: false,
+    });
   };
+  const goToDay = (day: string): void =>
+    changeSearch({ day: day === today ? undefined : day, month: undefined });
+  // листание не трогает выбранный день: он остаётся там, где был
+  const onMonthShift = (count: number): void => {
+    const nextMonth = shiftMonth(month, count);
+    changeSearch({
+      month: nextMonth === getMonthStart(selectedDay) ? undefined : nextMonth,
+    });
+  };
+  const onViewChange = (nextView: CalendarView): void =>
+    changeSearch({ view: nextView === CalendarView.List ? 'list' : undefined });
+  const onFilterChange = (filter: CalendarFilter): void =>
+    changeSearch({
+      events: filter.hasEvents ? undefined : false,
+      deadlines: filter.hasDeadlines ? undefined : false,
+      mine: filter.isMine ? true : undefined,
+    });
   const onClose = (): void => setDialog(null);
 
   return {
     projectId,
     isEnabled: project.isPending || access.isCalendarEnabled,
-    isLoading: isOnline && !events.data && !events.isError,
+    isLoading:
+      isOnline && ((!events.data && !events.isError) || plan.isLoading),
     isUnavailable: !events.data,
-    isError: events.isError,
+    isError: events.isError || plan.isError,
     isOnline,
     isPhone,
     canWork: access.canWork,
     view,
-    onViewChange: setView,
+    onViewChange,
+    filter: { hasEvents, hasDeadlines, isMine },
+    isFiltered: !hasEvents || !hasDeadlines || isMine,
+    onFilterChange,
     month,
     selectedDay,
     today,
     canGoToday:
       month !== getMonthStart(today) || (isPhone && selectedDay !== today),
     onTodayClick: () => goToDay(today),
-    onMonthShift: (count) => {
-      const nextMonth = shiftMonth(month, count);
-      goToDay(nextMonth === getMonthStart(today) ? today : nextMonth);
-    },
+    onMonthShift,
     onDayClick: (day) => {
       if (isPhone) {
         goToDay(day);
@@ -95,6 +180,7 @@ export function useCalendarPage(): UseCalendarPageResult {
     },
     monthDays,
     byDay,
+    selectedItems,
     upcomingDays: [today, ...nextDays.slice(0, listDays)],
     hasUpcoming: busyDays.length > 0,
     hasMoreDays: nextDays.length > listDays,

@@ -1,11 +1,13 @@
+import type { ReactNode } from 'react';
 import type { ChangeScope, Occurrence } from '@/entities/event';
 import type { User } from '@/entities/user';
+import type { Deadline } from './deadline';
 
 /** Вид календаря */
 export enum CalendarView {
   /** Сетка месяца */
   Month = 'month',
-  /** Ближайшие события */
+  /** Ближайшие события и сроки */
   List = 'list',
 }
 
@@ -17,7 +19,21 @@ export type CalendarDialog =
   // событие - как в момент открытия: чужая правка не должна стирать набранное
   | { kind: 'edit'; occurrence: Occurrence };
 
-export type OccurrencesByDay = ReadonlyMap<string, readonly Occurrence[]>;
+/** Запись дня: событие или срок */
+export type CalendarItem =
+  | { kind: 'event'; occurrence: Occurrence }
+  | { kind: 'deadline'; deadline: Deadline };
+
+export type ItemsByDay = ReadonlyMap<string, readonly CalendarItem[]>;
+
+/** Что показывать */
+export interface CalendarFilter {
+  hasEvents: boolean;
+  /** Сроки дел и этапов, публикации и релизы */
+  hasDeadlines: boolean;
+  /** Только события с моим участием и сроки, назначенные мне */
+  isMine: boolean;
+}
 
 /** Состояние и действия страницы */
 export interface UseCalendarPageResult {
@@ -32,18 +48,24 @@ export interface UseCalendarPageResult {
   canWork: boolean;
   view: CalendarView;
   onViewChange: (view: CalendarView) => void;
+  filter: CalendarFilter;
+  /** Что-то скрыто */
+  isFiltered: boolean;
+  onFilterChange: (filter: CalendarFilter) => void;
   /** Первый день показанного месяца */
   month: string;
-  /** Выбранный на телефоне день: его события под месяцем */
+  /** Выбранный на телефоне день; листание месяцев его не меняет */
   selectedDay: string;
+  /** Записи выбранного дня: они стоят под месяцем */
+  selectedItems: readonly CalendarItem[];
   today: string;
   canGoToday: boolean;
   onTodayClick: () => void;
   onMonthShift: (count: number) => void;
   onDayClick: (day: string) => void;
   monthDays: string[];
-  byDay: OccurrencesByDay;
-  /** Дни списка: сегодня и дни с событиями */
+  byDay: ItemsByDay;
+  /** Дни списка: сегодня и дни с записями */
   upcomingDays: string[];
   hasUpcoming: boolean;
   hasMoreDays: boolean;
@@ -65,15 +87,41 @@ export interface CalendarToolbarProps extends Pick<
   UseCalendarPageResult,
   | 'view'
   | 'onViewChange'
+  | 'filter'
+  | 'isFiltered'
+  | 'onFilterChange'
   | 'month'
   | 'canGoToday'
   | 'onTodayClick'
   | 'onMonthShift'
 > {}
 
+/** Пропсы кнопки "Показывать" */
+export interface ShowMenuProps extends Pick<
+  UseCalendarPageResult,
+  'filter' | 'isFiltered' | 'onFilterChange'
+> {}
+
+/** Пропсы пункта меню с галочкой */
+export interface CheckOptionProps {
+  label: string;
+  isChosen: boolean;
+  onSelect: () => void;
+}
+
+/** Пропсы ссылки на срок */
+export interface DeadlineLinkProps {
+  deadline: Deadline;
+  projectId: string;
+  className?: string;
+  title?: string;
+  children: ReactNode;
+}
+
 /** Пропсы сетки месяца */
 export interface MonthGridProps extends Pick<
   UseCalendarPageResult,
+  | 'projectId'
   | 'month'
   | 'monthDays'
   | 'byDay'
@@ -87,39 +135,50 @@ export interface MonthGridProps extends Pick<
 /** Пропсы дня в сетке */
 export interface MonthDayProps extends Pick<
   MonthGridProps,
-  'onDayClick' | 'onOpen'
+  'projectId' | 'onDayClick' | 'onOpen'
 > {
   day: string;
-  occurrences: readonly Occurrence[];
+  items: readonly CalendarItem[];
   isToday: boolean;
   /** День соседнего месяца */
   isOutside: boolean;
 }
 
 /** Пропсы дня в сетке на телефоне */
-export interface PhoneMonthDayProps extends Omit<MonthDayProps, 'onOpen'> {
+export interface PhoneMonthDayProps extends Omit<
+  MonthDayProps,
+  'projectId' | 'onOpen'
+> {
   isSelected: boolean;
 }
 
-/** Пропсы событий одного дня */
-export interface DayEventsProps extends Pick<
+/** Пропсы записей одного дня */
+export interface DayItemsProps extends Pick<
   UseCalendarPageResult,
-  'people' | 'onOpen'
+  'projectId' | 'people' | 'onOpen'
 > {
-  occurrences: readonly Occurrence[];
+  items: readonly CalendarItem[];
 }
 
 /** Пропсы дня с заголовком */
-export interface DaySectionProps extends DayEventsProps {
+export interface DaySectionProps extends DayItemsProps {
   day: string;
 }
 
 /** Пропсы строки события */
 export interface EventRowProps extends Pick<
-  DayEventsProps,
+  DayItemsProps,
   'people' | 'onOpen'
 > {
   occurrence: Occurrence;
+}
+
+/** Пропсы строки срока */
+export interface DeadlineRowProps extends Pick<
+  DayItemsProps,
+  'projectId' | 'people'
+> {
+  deadline: Deadline;
 }
 
 /** Пропсы окна дня */

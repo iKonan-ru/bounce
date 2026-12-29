@@ -2,6 +2,10 @@ export { PlanItemKind } from './types/plan';
 
 export type { PlanItem } from './types/plan';
 
+export type { PlanData, PlanEntry } from './types/plan-entry';
+
+export { usePlanEntries } from './hooks/use-plan-entries';
+
 export { PlanRow } from './ui/plan-row';
 
 export { WorkRow } from './ui/work-row';
@@ -16,7 +20,11 @@ export { NewTaskDialog } from './ui/new-task-dialog';
 
 export { TaskDialog } from './ui/task-dialog';
 
-export { convertToPlanTask, getPlanItems, groupPlanItems } from './utils/plan';
+export { getPlanItems, groupPlanItems } from './utils/plan';
+
+export { getPlanEntries } from './utils/plan-entries';
+
+export { getPlanItemSource } from './utils/plan-row';
 
 export { StageFields } from './ui/stage-fields';
 

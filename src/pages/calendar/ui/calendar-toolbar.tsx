@@ -5,6 +5,7 @@ import { Button, Segmented } from '@/shared/ui';
 import { VIEW_OPTIONS } from '../constants/calendar';
 import type { CalendarToolbarProps } from '../types/calendar';
 import { CalendarView } from '../types/calendar';
+import { ShowMenu } from './show-menu';
 
 /** Месяц со стрелками и переключатель вида; на телефоне - в две строки */
 export function CalendarToolbar({
@@ -14,6 +15,7 @@ export function CalendarToolbar({
   canGoToday,
   onTodayClick,
   onMonthShift,
+  ...filter
 }: CalendarToolbarProps): ReactNode {
   const isMonth = view === CalendarView.Month;
 
@@ -56,13 +58,16 @@ export function CalendarToolbar({
           Сегодня
         </Button>
       )}
-      <Segmented
-        label="Вид календаря"
-        options={VIEW_OPTIONS}
-        value={view}
-        onChange={onViewChange}
-        className="max-md:order-3 max-md:w-full md:ml-auto md:w-56"
-      />
+      <div className="flex items-center gap-1 max-md:order-3 max-md:w-full md:ml-auto">
+        <Segmented
+          label="Вид календаря"
+          options={VIEW_OPTIONS}
+          value={view}
+          onChange={onViewChange}
+          className="max-md:flex-1 md:w-56"
+        />
+        <ShowMenu {...filter} />
+      </div>
     </div>
   );
 }

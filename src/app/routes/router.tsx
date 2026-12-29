@@ -16,6 +16,9 @@ import { ProjectGuard } from '../ui/project-guard';
 /** Значение параметра create в адресе, которое открывает создание проекта */
 const CREATE_PARAM_TRUE = 'true';
 
+/** День в адресе календаря */
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 /** Параметры адреса списка проектов */
 interface ProjectsSearch {
   /** Сразу открыть создание проекта */
@@ -31,6 +34,41 @@ function parseProjectsSearch(raw: AbstractObject): ProjectsSearch {
   }
 
   return {};
+}
+
+/** Параметры адреса календаря: "Назад" возвращает на то же место; без них - сегодня и всё */
+interface CalendarSearch {
+  view?: 'list' | undefined;
+  /** Выбранный день */
+  day?: string | undefined;
+  /** Открытый месяц, если в нём нет выбранного дня: любой его день */
+  month?: string | undefined;
+  events?: false | undefined;
+  deadlines?: false | undefined;
+  mine?: true | undefined;
+}
+
+/** День вида "гггг-мм-дд" */
+function checkIsDay(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    DAY_RE.test(value) &&
+    !Number.isNaN(Date.parse(value))
+  );
+}
+
+/** Параметры адреса календаря из строки адреса; непонятные пропускаются */
+function parseCalendarSearch(raw: AbstractObject): CalendarSearch {
+  const { view, day, month, events, deadlines, mine } = raw;
+
+  return {
+    ...(view === 'list' && { view }),
+    ...(checkIsDay(day) && { day }),
+    ...(checkIsDay(month) && { month }),
+    ...(events === false && { events }),
+    ...(deadlines === false && { deadlines }),
+    ...(mine === true && { mine }),
+  };
 }
 
 /** Корневой маршрут */
@@ -209,6 +247,7 @@ const planRoute = createRoute({
 const calendarRoute = createRoute({
   getParentRoute: (): typeof projectRoute => projectRoute,
   path: 'calendar',
+  validateSearch: parseCalendarSearch,
   component: lazyRouteComponent(
     () => import('@/pages/calendar'),
     'CalendarPage'

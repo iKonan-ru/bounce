@@ -83,10 +83,3 @@ export interface EventPeoplePickerProps {
   onEveryoneSelect: () => void;
   onPersonToggle: (userId: string) => void;
 }
-
-/** Пропсы пункта в выборе участников */
-export interface PeopleOptionProps {
-  label: string;
-  isChosen: boolean;
-  onSelect: () => void;
-}

@@ -6,9 +6,10 @@ import type { SongWithStages } from '@/entities/song';
 import type { Task } from '@/entities/task';
 import type { Video } from '@/entities/video';
 import type { VideoPost } from '@/entities/video-post';
-import type { PlanData } from '@/pages/plan';
-import { getPlanEntries, sortDoneEntries } from '@/pages/plan';
+import { sortDoneEntries } from '@/pages/plan';
 import type { FileNameString, IsoAutoDateString } from '@/shared/api';
+import type { PlanData } from '@/widgets/plan';
+import { getPlanEntries } from '@/widgets/plan';
 
 /** Минимальные данные разных исходных коллекций, нужные для отбора */
 function createData(): PlanData {

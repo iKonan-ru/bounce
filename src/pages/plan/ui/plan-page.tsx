@@ -8,9 +8,9 @@ import {
   Loading,
   PageActions,
 } from '@/shared/ui';
+import type { PlanEntry } from '@/widgets/plan';
 import { NewTaskDialog } from '@/widgets/plan';
 import { usePlan } from '../hooks/use-plan';
-import type { PlanEntry } from '../types/plan';
 import { PlanScope } from '../types/plan';
 import { PlanEntryDialog } from './plan-entry-dialog';
 import { PlanEntryRow } from './plan-entry-row';

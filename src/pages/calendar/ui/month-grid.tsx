@@ -1,25 +1,28 @@
 import type { ReactNode } from 'react';
 import { getFullDayLabel, WEEKDAY_LABEL, WEEKDAYS } from '@/entities/event';
+import { MentionText } from '@/entities/user';
 import { GROUP } from '@/shared/constants';
 import { cn } from '@/shared/utils';
-import { DAY_EVENTS_MAX } from '../constants/calendar';
+import { DAY_ITEMS_MAX } from '../constants/calendar';
 import type {
   MonthDayProps,
   MonthGridProps,
   PhoneMonthDayProps,
 } from '../types/calendar';
+import { getItemKey } from '../utils/items';
+import { DeadlineLink } from './deadline-link';
 
 /** Подпись дня для экранного диктора */
 function getDayTitle(day: string, count: number): string {
   return count > 0
-    ? `${getFullDayLabel(day)}, событий: ${count}`
+    ? `${getFullDayLabel(day)}, записей: ${count}`
     : getFullDayLabel(day);
 }
 
-/** День на телефоне: число и точки, нажатие выбирает день. Сегодня - синяя плитка */
+/** День на телефоне: число и точки (у сроков - пустые внутри), нажатие выбирает день. Сегодня - синяя плитка */
 function PhoneMonthDay({
   day,
-  occurrences,
+  items,
   isToday,
   isOutside,
   isSelected,
@@ -30,7 +33,7 @@ function PhoneMonthDay({
   return (
     <button
       type="button"
-      aria-label={getDayTitle(day, occurrences.length)}
+      aria-label={getDayTitle(day, items.length)}
       aria-current={isToday ? 'date' : undefined}
       aria-pressed={isSelected}
       onClick={() => onDayClick(day)}
@@ -47,31 +50,38 @@ function PhoneMonthDay({
     >
       {Number(day.slice(8))}
       <span className="flex h-1.5 gap-0.75">
-        {occurrences.slice(0, DAY_EVENTS_MAX).map((occurrence) => (
-          <span
-            key={`${occurrence.event.id}:${occurrence.seriesDay}`}
-            className={cn('size-1.5 rounded-full', {
-              'bg-panel': isToday,
-              'bg-led-cyan': !isToday,
-            })}
-          />
-        ))}
+        {items.slice(0, DAY_ITEMS_MAX).map((item) => {
+          const isEvent = item.kind === 'event';
+
+          return (
+            <span
+              key={getItemKey(item)}
+              className={cn('size-1.5 rounded-full', {
+                'bg-panel': isEvent && isToday,
+                'bg-led-cyan': isEvent && !isToday,
+                'border-[1.5px] border-dim': !isEvent,
+                'border-panel': !isEvent && isToday,
+              })}
+            />
+          );
+        })}
       </span>
     </button>
   );
 }
 
-/** День на широком экране: события строками; нажатие на пустое место открывает день */
+/** День на широком экране: события строками, сроки - без заливки; нажатие на пустое место открывает день */
 function MonthDay({
+  projectId,
   day,
-  occurrences,
+  items,
   isToday,
   isOutside,
   onDayClick,
   onOpen,
 }: MonthDayProps): ReactNode {
-  const isCut = occurrences.length > DAY_EVENTS_MAX;
-  const shown = occurrences.slice(0, isCut ? DAY_EVENTS_MAX - 1 : undefined);
+  const isCut = items.length > DAY_ITEMS_MAX;
+  const shown = items.slice(0, isCut ? DAY_ITEMS_MAX - 1 : undefined);
 
   return (
     <div
@@ -82,7 +92,7 @@ function MonthDay({
     >
       <button
         type="button"
-        aria-label={getDayTitle(day, occurrences.length)}
+        aria-label={getDayTitle(day, items.length)}
         aria-current={isToday ? 'date' : undefined}
         onClick={() => onDayClick(day)}
         className="absolute inset-0 transition-colors outline-none hover:bg-groove/30 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
@@ -99,23 +109,51 @@ function MonthDay({
         {Number(day.slice(8))}
         {isToday && <span className="text-xs font-medium">сегодня</span>}
       </span>
-      {shown.map((occurrence) => (
-        <button
-          key={`${occurrence.event.id}:${occurrence.seriesDay}`}
-          type="button"
-          title={occurrence.event.title}
-          onClick={() => onOpen(occurrence)}
-          className="relative flex min-w-0 items-center gap-1.5 rounded-md bg-led-cyan/15 px-1.5 py-0.5 text-left text-xs transition-colors outline-none hover:bg-led-cyan/25 focus-visible:ring-2 focus-visible:ring-ring/50"
-        >
-          {occurrence.startTime && (
-            <span className="shrink-0 text-dim">{occurrence.startTime}</span>
-          )}
-          <span className="truncate font-medium">{occurrence.event.title}</span>
-        </button>
-      ))}
+      {shown.map((item) => {
+        if (item.kind === 'deadline') {
+          const { icon: Icon, isOverdue, title, note } = item.deadline;
+
+          return (
+            <DeadlineLink
+              key={getItemKey(item)}
+              deadline={item.deadline}
+              projectId={projectId}
+              title={note}
+              className={cn(
+                'relative flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs transition-colors outline-none hover:bg-groove focus-visible:ring-2 focus-visible:ring-ring/50',
+                { 'text-dim': !isOverdue, 'text-led-red': isOverdue }
+              )}
+            >
+              <Icon className="size-3 shrink-0" />
+              <span className="truncate">
+                <MentionText text={title} />
+              </span>
+            </DeadlineLink>
+          );
+        }
+
+        const { occurrence } = item;
+
+        return (
+          <button
+            key={getItemKey(item)}
+            type="button"
+            title={occurrence.event.title}
+            onClick={() => onOpen(occurrence)}
+            className="relative flex min-w-0 items-center gap-1.5 rounded-md bg-led-cyan/15 px-1.5 py-0.5 text-left text-xs transition-colors outline-none hover:bg-led-cyan/25 focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            {occurrence.startTime && (
+              <span className="shrink-0 text-dim">{occurrence.startTime}</span>
+            )}
+            <span className="truncate font-medium">
+              {occurrence.event.title}
+            </span>
+          </button>
+        );
+      })}
       {isCut && (
         <span className="pointer-events-none relative px-1.5 text-xs text-dim">
-          ещё {occurrences.length - shown.length}
+          ещё {items.length - shown.length}
         </span>
       )}
     </div>
@@ -124,6 +162,7 @@ function MonthDay({
 
 /** Месяц целиком: шесть недель с понедельника */
 export function MonthGrid({
+  projectId,
   month,
   monthDays,
   byDay,
@@ -153,7 +192,7 @@ export function MonthGrid({
         {monthDays.map((day) => {
           const dayProps = {
             day,
-            occurrences: byDay.get(day) ?? [],
+            items: byDay.get(day) ?? [],
             isToday: day === today,
             isOutside: !day.startsWith(month.slice(0, 7)),
             onDayClick,
@@ -166,7 +205,12 @@ export function MonthGrid({
               isSelected={day === selectedDay}
             />
           ) : (
-            <MonthDay key={day} {...dayProps} onOpen={onOpen} />
+            <MonthDay
+              key={day}
+              {...dayProps}
+              projectId={projectId}
+              onOpen={onOpen}
+            />
           );
         })}
       </div>
