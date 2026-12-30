@@ -13,16 +13,21 @@ import {
   requireBearerAuth,
 } from '@modelcontextprotocol/server';
 import { createReader } from './api/reader';
+import { sendFile } from './api/send-file';
 import { createVerifier, parseSession } from './api/session';
+import { DOWNLOAD_PATH } from './constants/files';
 import {
   BODY_MAX_BYTES,
   HEALTH_PATH,
   MCP_PATH,
+  NOT_FOUND_STATUS,
   PORT,
   SCOPE,
   TOO_MANY_STATUS,
 } from './constants/mcp';
+import type { Reader } from './types/mcp';
 import { createServer } from './utils/create-server';
+import { createDownload, forgetExpiredDownloads } from './utils/downloads';
 import { checkIsWithinLimit, resetLimits } from './utils/limit';
 
 /** Обязательная настройка */
@@ -39,17 +44,25 @@ function getSetting(name: string): string {
 const siteUrl = getSetting('BOUNCE_URL');
 const pocketbaseUrl = getSetting('POCKETBASE_URL');
 
+const verifier = createVerifier(pocketbaseUrl);
+
 const gate = requireBearerAuth({
-  verifier: createVerifier(pocketbaseUrl),
+  verifier,
   requiredScopes: [SCOPE],
   resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(
     new URL(`${siteUrl}${MCP_PATH}`)
   ),
 });
 
+/** Данные от имени человека, чьё подключение */
+function openReader(session: unknown): Promise<Reader> {
+  return createReader(pocketbaseUrl, siteUrl, parseSession(session));
+}
+
 const mcp = createMcpHandler(({ authInfo }) =>
-  createServer(() =>
-    createReader(pocketbaseUrl, siteUrl, parseSession(authInfo?.extra?.session))
+  createServer(
+    () => openReader(authInfo?.extra?.session),
+    (entry) => `${siteUrl}${createDownload(authInfo?.token ?? '', entry)}`
   )
 );
 
@@ -86,10 +99,26 @@ const server = createHttpServer((request, response) => {
     return;
   }
 
+  if (path?.startsWith(DOWNLOAD_PATH)) {
+    sendFile(request, response, verifier, openReader).catch(() => {
+      // нет доступа, файла или связи; если ответ уже начат, он обрывается
+      if (response.headersSent) {
+        response.destroy();
+      } else {
+        response.writeHead(NOT_FOUND_STATUS).end();
+      }
+    });
+
+    return;
+  }
+
   response.writeHead(path === HEALTH_PATH ? 200 : 404).end();
 });
 
-setInterval(resetLimits, MINUTE_MS).unref();
+setInterval(() => {
+  resetLimits();
+  forgetExpiredDownloads();
+}, MINUTE_MS).unref();
 server.listen(PORT);
 
 // Docker останавливает контейнер этим сигналом; без ответа ждал бы десять секунд

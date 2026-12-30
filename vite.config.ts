@@ -46,8 +46,8 @@ const AUDIO_MAX_ENTRIES = 40;
 /** Кэшируются только полные удачные ответы */
 const CACHEABLE_STATUSES = [200];
 
-/** API и админка PocketBase - всегда в сеть, в кэш service worker их не берёт */
-const NETWORK_ONLY_PATHS = [/^\/api\//, /^\/_\//];
+/** API и админка PocketBase, сервер MCP - всегда в сеть, в кэш service worker их не берёт */
+const NETWORK_ONLY_PATHS = [/^\/api\//, /^\/_\//, /^\/mcp\b/];
 
 /** Предупреждение о размере бандла: приложение целиком в кэше, один бандл около 300 КБ gzip - пока терпимо */
 const CHUNK_SIZE_WARNING_KB = 700;

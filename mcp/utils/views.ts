@@ -34,15 +34,11 @@ import type { VideoPost } from '@/entities/video-post';
 import { getPublicationDay } from '@/entities/video-post';
 import type { AbstractObject } from '@/shared/types';
 import { MentionPartKind } from '@/shared/types';
-import {
-  getDisplayFileName,
-  getField,
-  getIsoDayKey,
-  splitMentions,
-} from '@/shared/utils';
+import { getField, getIsoDayKey, splitMentions } from '@/shared/utils';
 import type { PlanEntry } from '@/widgets/plan';
 import { getPlanItemSource, PlanItemKind } from '@/widgets/plan';
 import type { MaterialKind, Reader } from '../types/mcp';
+import { getNoteFiles, getProjectFiles, getVideoPostFiles } from './files';
 
 /** Этап любого материала */
 type Stage = SongStage | VideoStage | TaskStage;
@@ -129,6 +125,7 @@ export function getProjectView(
       name: getLinkMeta(link)?.label,
       url: link.url,
     })),
+    files: getProjectFiles(project),
     url: `${reader.siteUrl}/p/${project.id}`,
   });
 }
@@ -278,6 +275,7 @@ export function getVideoPostView(
     account: account ? getLinkMeta(account)?.label : '',
     link: post.url,
     assignees: getNames(reader, post.assignees ? [post.assignees] : []),
+    files: getVideoPostFiles(post),
   });
 }
 
@@ -366,20 +364,6 @@ function getNotePath(note: Note): string {
   return note.project_task ? `tasks/${note.project_task}` : 'notes';
 }
 
-/** Имена документов заметки */
-function getFileNames(note: Note): string[] {
-  return note.files.map(
-    (file, index) => note.file_info?.[index]?.name ?? getDisplayFileName(file)
-  );
-}
-
-/** Имена аудио заметки */
-function getAudioNames(note: Note): string[] {
-  return note.audio.map(
-    (file, index) => note.audio_names?.[index] || getDisplayFileName(file)
-  );
-}
-
 /** Заметка: где лежит, что написано и что приложено */
 export function getNoteView(reader: Reader, note: Note): AbstractObject {
   const { expand } = note;
@@ -394,9 +378,7 @@ export function getNoteView(reader: Reader, note: Note): AbstractObject {
     material: getField(material, 'title'),
     stage: getField(stage, 'title'),
     text: getReadableText(reader, note.text),
-    audio: getAudioNames(note),
-    images: note.images.length > 0 ? note.images.length : undefined,
-    documents: getFileNames(note),
+    files: getNoteFiles(note),
     url: getUrl(reader, note.project, `${getNotePath(note)}#note-${note.id}`),
   });
 }

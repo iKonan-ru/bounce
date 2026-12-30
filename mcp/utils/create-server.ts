@@ -2,10 +2,12 @@ import { ClientResponseError } from 'pocketbase';
 import { z } from 'zod';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { McpServer } from '@modelcontextprotocol/server';
+import { readFile } from '../api/files';
 import { listEvents, listNotes, listTodos, search } from '../api/lists';
 import { listMaterials, readMaterial } from '../api/materials';
 import { INSTRUCTIONS, NOT_FOUND_STATUS, SCOPE } from '../constants/mcp';
 import { NOTES_MAX } from '../constants/records';
+import type { FileEntry } from '../types/files';
 import type { Reader } from '../types/mcp';
 import { getProjectView } from './views';
 
@@ -51,12 +53,12 @@ function getProblem(error: unknown): string {
   return 'Bounce сейчас не отвечает, попробуйте позже.';
 }
 
-/** Ответ инструмента: данные как JSON или причина отказа */
-async function respond(read: () => Promise<unknown>): Promise<CallToolResult> {
+/** Ответ инструмента или причина отказа */
+async function respondWith(
+  read: () => Promise<CallToolResult['content']>
+): Promise<CallToolResult> {
   try {
-    const text = JSON.stringify(await read());
-
-    return { content: [{ type: 'text', text }] };
+    return { content: await read() };
   } catch (error) {
     return {
       content: [{ type: 'text', text: getProblem(error) }],
@@ -65,8 +67,18 @@ async function respond(read: () => Promise<unknown>): Promise<CallToolResult> {
   }
 }
 
+/** Ответ с данными: JSON */
+function respond(read: () => Promise<unknown>): Promise<CallToolResult> {
+  return respondWith(async () => [
+    { type: 'text', text: JSON.stringify(await read()) },
+  ]);
+}
+
 /** Сервер MCP одного запроса: читает данные по правам того, чьё подключение */
-export function createServer(openReader: () => Promise<Reader>): McpServer {
+export function createServer(
+  openReader: () => Promise<Reader>,
+  createLink: (entry: FileEntry) => string
+): McpServer {
   const server = new McpServer(
     { name: 'bounce', title: 'Bounce', version: '1.0.0' },
     { instructions: INSTRUCTIONS }
@@ -200,6 +212,19 @@ export function createServer(openReader: () => Promise<Reader>): McpServer {
           limit,
         })
       )
+  );
+
+  server.registerTool(
+    'get_file',
+    {
+      title: 'Файл',
+      description:
+        'Файл по file_id из list_projects, get_material или list_notes: обложка, трек, картинка, аудио или документ. Картинка и небольшой текстовый файл приходят сразу, для остальных - download_url: по нему файл скачивается без входа, пока ссылка действует.',
+      inputSchema: z.object({ file_id: z.string().min(1).max(400) }),
+      ...READ_ONLY,
+    },
+    ({ file_id: fileId }) =>
+      respondWith(async () => readFile(await openReader(), fileId, createLink))
   );
 
   server.registerTool(

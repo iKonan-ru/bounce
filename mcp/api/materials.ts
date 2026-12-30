@@ -8,6 +8,7 @@ import type { VideoPost } from '@/entities/video-post';
 import { Collections, getCollection } from '@/shared/api';
 import type { AbstractObject } from '@/shared/types';
 import type { MaterialKind, Reader } from '../types/mcp';
+import { getSongFiles, getVideoFiles } from '../utils/files';
 import {
   checkHasRelease,
   compact,
@@ -162,6 +163,7 @@ async function readSong(reader: Reader, id: string): Promise<AbstractObject> {
     tasks,
     publications: posts.map((post) => getPostView(reader, post, [song])),
     lyrics: song.lyrics,
+    files: getSongFiles(song, checkHasRelease(project)),
   });
 }
 
@@ -192,6 +194,7 @@ async function readVideo(reader: Reader, id: string): Promise<AbstractObject> {
       .map((stage) => getStageView(reader, stage)),
     tasks,
     publications: posts.map((post) => getVideoPostView(reader, post)),
+    files: getVideoFiles(video),
   });
 }
 
