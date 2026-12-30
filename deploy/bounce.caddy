@@ -29,7 +29,8 @@ __DOMAIN__ {
 	# сайт закрыт от поисковиков и сборщиков данных: robots.txt запрещает всё, в каждом ответе
 	# noindex, а известные роботы (поиск, ИИ, SEO-сервисы, превью ссылок) получают 403
 	@robot {
-		not path /robots.txt
+		# к серверу MCP и входу через Bounce приложения ИИ приходят по просьбе человека
+		not path /robots.txt /mcp /.well-known/oauth-* /api/bounce/ai/oauth/*
 		header_regexp User-Agent (?i)(googlebot|google-extended|google-inspectiontool|adsbot|mediapartners|bingbot|bingpreview|msnbot|yandex\.com/bots|baiduspider|duckduckbot|slurp|applebot|petalbot|sogou|seznambot|mail\.ru_bot|gptbot|chatgpt-user|oai-searchbot|claudebot|claude-web|anthropic-ai|perplexitybot|ccbot|bytespider|amazonbot|meta-externalagent|facebookexternalhit|facebookbot|twitterbot|linkedinbot|telegrambot|whatsapp|discordbot|slackbot|vkshare|ahrefsbot|semrushbot|mj12bot|dotbot|dataforseobot|blexbot|serpstatbot|ia_archiver|archive\.org_bot|cohere-ai|diffbot|imagesiftbot|omgili|youbot|timpibot)
 	}
 	handle @robot {
@@ -47,6 +48,28 @@ __DOMAIN__ {
 		respond "User-agent: *
 Disallow: /
 " 200
+	}
+	# Чьё это подключение ИИ, узнаёт только сервер MCP, а он ходит к PocketBase мимо Caddy
+	# (pb_hooks/ai.pb.js отвечает на такой запрос 404 и сам)
+	handle /api/bounce/ai/session {
+		respond 404
+	}
+	# Вход приложений ИИ: до него сессии нет, поэтому мимо проверки больших текстов ниже
+	handle /api/bounce/ai/oauth/* {
+		request_body {
+			max_size 10KB
+		}
+		import bounce_proxy
+	}
+	# Сервер MCP (папка mcp): в вызовах только параметры
+	handle /mcp {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy bounce-mcp:8080 {
+			lb_try_duration 30s
+			lb_try_interval 250ms
+		}
 	}
 	# Обратные связи (_via_) в запросах: через них один запрос собирает всю базу. Приложению нужны
 	# только этапы вместе с песней и видео
