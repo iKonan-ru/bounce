@@ -1,5 +1,6 @@
 import { Users, ChevronRight, DatabaseBackup, LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { AiSection } from '@/features/ai-connections';
 import { logout } from '@/features/auth';
 import { setTheme } from '@/features/theme';
 import { GROUP_ROWS } from '@/shared/constants';
@@ -52,7 +53,7 @@ function AdminLinks(): ReactNode {
   );
 }
 
-/** Профиль: фото, имя, тема, уведомления, пароль и выход */
+/** Профиль: фото, имя, тема, уведомления, подключения ИИ, пароль и выход */
 export function MePage(): ReactNode {
   const {
     me,
@@ -140,6 +141,8 @@ export function MePage(): ReactNode {
         </Section>
 
         <PushSection />
+
+        <AiSection />
 
         {me.isAdmin ? <AdminLinks /> : <InvitedLink userId={me.id} />}
 

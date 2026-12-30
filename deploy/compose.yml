@@ -40,6 +40,32 @@ services:
         max-size: 10m
         max-file: '3'
 
+  # Сервер MCP: ChatGPT, Claude и другие читают данные по правам того, кто их подключил. Имя - адрес в
+  # общей сети Docker: Caddy ходит к bounce-mcp:8080
+  bounce-mcp:
+    image: bounce-mcp:local
+    build:
+      context: ./src
+      target: mcp
+    restart: unless-stopped
+    environment:
+      BOUNCE_URL: https://${BOUNCE_DOMAIN:?BOUNCE_DOMAIN не задан в .env}
+      # напрямую, мимо Caddy: проверку подключений PocketBase отдаёт только так
+      POCKETBASE_URL: http://bounce:8090
+      TZ: Europe/Moscow
+    networks: [proxy]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 192m
+    cpus: 0.4
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
 networks:
   proxy:
     name: ${BOUNCE_NETWORK:?BOUNCE_NETWORK не задан в .env}

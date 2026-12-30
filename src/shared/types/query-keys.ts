@@ -36,6 +36,10 @@ export enum QueryRoot {
   TotpSetup = 'totp-setup',
   /** Одноразовая ссылка: приглашение или новый пароль */
   AccessLink = 'access-link',
+  /** Подключения ИИ */
+  AiConnections = 'ai_connections',
+  /** Приложение ИИ просит доступ */
+  AiRequest = 'ai-request',
   /** Закрыт ли вход в учётную запись */
   AccountState = 'account-state',
 }

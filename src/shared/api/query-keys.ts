@@ -113,6 +113,8 @@ export const queryKeys = {
   },
   fileToken: [QueryRoot.FileToken],
   accessLink: (token: string) => [QueryRoot.AccessLink, token],
+  aiConnections: [QueryRoot.AiConnections],
+  aiRequest: (request: string) => [QueryRoot.AiRequest, request],
   accountState: (userId: string) => [QueryRoot.AccountState, userId],
   totpSetup: (userId: string | undefined) => [QueryRoot.TotpSetup, userId],
 } as const;

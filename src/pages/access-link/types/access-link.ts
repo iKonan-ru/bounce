@@ -1,12 +1,6 @@
-import type { ChangeEvent, FormEvent, ReactNode } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
 import type { InviteView, PasswordView } from '@/features/access-links';
 import type { Me } from '@/shared/types';
-
-/** Пропсы каркаса страницы */
-export interface LinkLayoutProps {
-  title: string;
-  children: ReactNode;
-}
 
 /** Пропсы приглашения: ключ ссылки и что она открывает */
 export interface InviteProps {

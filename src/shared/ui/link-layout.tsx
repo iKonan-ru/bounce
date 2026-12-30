@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { Logo } from '@/shared/ui';
-import type { LinkLayoutProps } from '../types/access-link';
+import type { LinkLayoutProps } from '../types/link-layout';
+import { Logo } from './logo';
 
-/** Каркас страницы ссылки - как у входа */
+/** Каркас страницы, которую открывает ссылка снаружи, - как у входа */
 export function LinkLayout({ title, children }: LinkLayoutProps): ReactNode {
   return (
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6 py-10">

@@ -104,6 +104,13 @@ const accessLinkRoute = createRoute({
   ),
 });
 
+/** Приложение ИИ просит доступ к проектам (pb_hooks/ai.pb.js) */
+const connectRoute = createRoute({
+  getParentRoute: (): typeof rootRoute => rootRoute,
+  path: '/connect',
+  component: lazyRouteComponent(() => import('@/pages/connect'), 'ConnectPage'),
+});
+
 /** Всё остальное - после входа и подключения обязательной 2FA (AuthGate) */
 const appRoute = createRoute({
   getParentRoute: (): typeof rootRoute => rootRoute,
@@ -392,6 +399,7 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   setupRoute,
   accessLinkRoute,
+  connectRoute,
   appRoute.addChildren([
     indexRoute,
     projectsRoute,

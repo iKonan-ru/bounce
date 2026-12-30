@@ -87,4 +87,8 @@ export { sendForm, sendRecordForm } from './upload';
 
 export type { OtherStagesResponse } from './pb-types';
 
-export type { AccessLinksResponse, ProjectTasksResponse } from './pb-types';
+export type {
+  AccessLinksResponse,
+  AiConnectionsResponse,
+  ProjectTasksResponse,
+} from './pb-types';

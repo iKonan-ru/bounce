@@ -181,4 +181,4 @@ function send(device, keys, subject, message, ttl = TTL_SECONDS) {
   }).statusCode;
 }
 
-module.exports = { createKeys, send };
+module.exports = { createKeys, encode, send };

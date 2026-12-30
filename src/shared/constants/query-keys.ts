@@ -12,6 +12,7 @@ export const ALL_NOTES_SEGMENT = 'all';
 export const SECRET_ROOTS: ReadonlySet<string> = new Set([
   QueryRoot.TotpSetup,
   QueryRoot.AccessLink,
+  QueryRoot.AiRequest,
 ]);
 
 /**

@@ -2,14 +2,13 @@ import type { ReactNode } from 'react';
 import { linkQuery } from '@/features/access-links';
 import { getErrorText } from '@/shared/api';
 import { useMe } from '@/shared/hooks';
-import { Button, Loading } from '@/shared/ui';
+import { Button, LinkLayout, Loading } from '@/shared/ui';
 import { setReturn } from '@/shared/utils';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useLocation } from '@tanstack/react-router';
 import { NO_CONNECTION } from '../constants/access-link';
 import type { InviteProps } from '../types/access-link';
 import { JoinPanel } from './join-panel';
-import { LinkLayout } from './link-layout';
 import { NewPasswordForm } from './new-password-form';
 import { RegisterForm } from './register-form';
 

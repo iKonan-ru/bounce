@@ -12,6 +12,7 @@ export const Collections = {
 	Otps: "_otps",
 	Superusers: "_superusers",
 	AccessLinks: "access_links",
+	AiConnections: "ai_connections",
 	Events: "events",
 	Notes: "notes",
 	OtherStages: "other_stages",
@@ -139,6 +140,27 @@ export type AccessLinksRecord = {
 	token_hash: string
 	updated: IsoAutoDateString
 	user?: RecordIdString
+}
+
+export const AiConnectionsKindOptions = {
+	"key": "key",
+	"oauth": "oauth",
+} as const
+export type AiConnectionsKindOptions = typeof AiConnectionsKindOptions[keyof typeof AiConnectionsKindOptions]
+export type AiConnectionsRecord<Tcode_request = unknown> = {
+	code_hash?: string
+	code_request?: null | Tcode_request
+	created: IsoAutoDateString
+	expires_at?: IsoDateString
+	generation?: number
+	id: string
+	key_hash?: string
+	kind: AiConnectionsKindOptions
+	last_used_at?: IsoDateString
+	name: string
+	rotated_at?: IsoDateString
+	secret?: string
+	user: RecordIdString
 }
 
 export const EventsRepeatOptions = {
@@ -587,6 +609,7 @@ export type MfasResponse<Texpand = unknown> = Required<MfasRecord> & BaseSystemF
 export type OtpsResponse<Texpand = unknown> = Required<OtpsRecord> & BaseSystemFields<Texpand>
 export type SuperusersResponse<Texpand = unknown> = Required<SuperusersRecord> & AuthSystemFields<Texpand>
 export type AccessLinksResponse<Texpand = unknown> = Required<AccessLinksRecord> & BaseSystemFields<Texpand>
+export type AiConnectionsResponse<Tcode_request = unknown, Texpand = unknown> = Required<AiConnectionsRecord<Tcode_request>> & BaseSystemFields<Texpand>
 export type EventsResponse<Treminders = unknown, Tskipped = unknown, Texpand = unknown> = Required<EventsRecord<Treminders, Tskipped>> & BaseSystemFields<Texpand>
 export type NotesResponse<Taudio_names = unknown, Tfile_info = unknown, Texpand = unknown> = Required<NotesRecord<Taudio_names, Tfile_info>> & BaseSystemFields<Texpand>
 export type OtherStagesResponse<Tsubsteps = unknown, Texpand = unknown> = Required<OtherStagesRecord<Tsubsteps>> & BaseSystemFields<Texpand>
@@ -617,6 +640,7 @@ export type CollectionRecords = {
 	_otps: OtpsRecord
 	_superusers: SuperusersRecord
 	access_links: AccessLinksRecord
+	ai_connections: AiConnectionsRecord
 	events: EventsRecord
 	notes: NotesRecord
 	other_stages: OtherStagesRecord
@@ -646,6 +670,7 @@ export type CollectionResponses = {
 	_otps: OtpsResponse
 	_superusers: SuperusersResponse
 	access_links: AccessLinksResponse
+	ai_connections: AiConnectionsResponse
 	events: EventsResponse
 	notes: NotesResponse
 	other_stages: OtherStagesResponse

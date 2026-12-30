@@ -75,3 +75,6 @@ jobs:
 
       - name: Сборка образа
         run: docker build --pull -t bounce:ci .
+
+      - name: Сборка сервера MCP
+        run: docker build --target mcp -t bounce-mcp:ci .

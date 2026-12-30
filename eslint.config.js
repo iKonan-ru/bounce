@@ -55,6 +55,7 @@ export default tseslint.config(
   {
     ignores: [
       'dist',
+      'dist-mcp',
       'dev-dist',
       '.pnpm-store',
       'pocketbase/bin',
@@ -244,7 +245,7 @@ export default tseslint.config(
   },
   // настройки сборки и тесты работают в Node
   {
-    files: ['*.config.ts', 'tests/**/*.ts'],
+    files: ['*.config.ts', 'tests/**/*.ts', 'mcp/**/*.ts'],
     languageOptions: { globals: { ...globals.node } },
   },
   // shadcn: код генератора, правила оформления проекта к нему не применяются

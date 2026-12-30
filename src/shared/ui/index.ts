@@ -32,6 +32,8 @@ export { ImageViewer } from './image-viewer';
 
 export { ItemDialogFooter } from './item-dialog-footer';
 
+export { LinkLayout } from './link-layout';
+
 export { Loading } from './loading';
 
 export { Logo } from './logo';

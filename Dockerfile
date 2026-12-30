@@ -1,7 +1,8 @@
 # Bounce: PocketBase с приложением в pb_public. Сборка: интерфейс (pnpm build), затем официальный
 # бинарник PocketBase версии из pocketbase/VERSION и модель расшифровки речи (tools/speech.sh), оба со
 # сверкой sha256. Базовые образы - с зеркала
-# mirror.gcr.io: Docker Hub из РФ бывает недоступен или режет частоту запросов.
+# mirror.gcr.io: Docker Hub из РФ бывает недоступен или режет частоту запросов. Последний образ - сам
+# Bounce, сервер MCP собирается отдельно: --target mcp.
 ARG REGISTRY=mirror.gcr.io/library
 
 FROM ${REGISTRY}/node:22-alpine AS web
@@ -11,6 +12,20 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
+
+# сервер MCP для ChatGPT, Claude и других (папка mcp): один файл со всеми зависимостями
+FROM web AS mcp-build
+RUN pnpm build:mcp
+
+FROM ${REGISTRY}/node:22-alpine AS mcp
+RUN apk add --no-cache tzdata
+WORKDIR /mcp
+COPY --from=mcp-build /app/dist-mcp/main.js main.mjs
+USER node
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:8080/health >/dev/null || exit 1
+CMD ["node", "--max-old-space-size=96", "main.mjs"]
 
 FROM ${REGISTRY}/alpine:3.22 AS pocketbase
 ARG TARGETARCH

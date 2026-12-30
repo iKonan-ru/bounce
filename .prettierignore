@@ -1,4 +1,5 @@
 dist/
+dist-mcp/
 dev-dist/
 coverage/
 node_modules/
