@@ -64,16 +64,15 @@ routerAdd('POST', '/api/bounce/ai/oauth/token', (event) =>
   require(`${__hooks}/lib/ai-oauth.js`).issueTokens(event)
 );
 
-// Сменился пароль, сбросили 2FA, человека заблокировали или удалили: вместе с входами закрываются
-// и подключения ИИ
+// Сменился пароль, сбросили 2FA, человека заблокировали или удалили, забрали право создавать проекты:
+// подключения ИИ закрываются
 onRecordUpdate((event) => {
   const before = event.record.original().tokenKey();
   event.next();
 
-  if (event.record.tokenKey() !== before) {
-    require(`${__hooks}/lib/ai.js`).forgetConnections(
-      event.app,
-      event.record.id
-    );
+  const ai = require(`${__hooks}/lib/ai.js`);
+
+  if (event.record.tokenKey() !== before || !ai.checkCanConnect(event.record)) {
+    ai.forgetConnections(event.app, event.record.id);
   }
 }, 'users');

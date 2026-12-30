@@ -38,10 +38,19 @@ function forgetConnections(app, userId) {
   }
 }
 
-/** Новое подключение; без обязательной 2FA и сверх предела - отказ */
+/** Подключать ИИ могут администратор и создатели проектов, с подключённой 2FA */
+function checkCanConnect(user) {
+  const access = require(`${__hooks}/lib/access.js`);
+
+  return access.checkIsTotpRequired(user) && access.checkIsConfirmed(user);
+}
+
+/** Новое подключение; без права, без 2FA и сверх предела - отказ */
 function createConnection(app, user, fields) {
-  if (!require(`${__hooks}/lib/access.js`).checkIsConfirmed(user)) {
-    throw new ForbiddenError('Сначала подключите 2FA.');
+  if (!checkCanConnect(user)) {
+    throw new ForbiddenError(
+      'Подключать ИИ могут администратор и создатели проектов, с подключённой 2FA.'
+    );
   }
 
   if (findConnections(app, user.id).length >= CONNECTIONS_MAX) {
@@ -137,7 +146,7 @@ function openSession(event) {
 
   const user = event.app.findRecordById('users', connection.getString('user'));
 
-  if (!require(`${__hooks}/lib/access.js`).checkIsConfirmed(user)) {
+  if (!checkCanConnect(user)) {
     throw new UnauthorizedError('Доступ закрыт.');
   }
 
@@ -153,6 +162,7 @@ function openSession(event) {
 module.exports = {
   ACCESS_TOKEN,
   COLLECTION,
+  checkCanConnect,
   createConnection,
   createKey,
   forgetConnections,

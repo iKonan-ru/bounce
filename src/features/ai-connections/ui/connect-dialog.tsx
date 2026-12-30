@@ -29,7 +29,7 @@ export function ConnectDialog(): ReactNode {
         Подключить
       </SectionButton>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
             <DialogTitle>Подключить ИИ</DialogTitle>
           </DialogHeader>
@@ -60,6 +60,7 @@ function KeyForm(): ReactNode {
           label={`Ключ: ${form.name.trim()}`}
           value={form.key}
           copiedText="Ключ скопирован"
+          secretName="ключ"
         />
         <p className="text-sm text-dim">
           Сохраните его сейчас: после закрытия окна ключ не показать снова. С
@@ -89,6 +90,7 @@ function KeyForm(): ReactNode {
         <Button
           type="submit"
           variant="secondary"
+          className="h-11"
           disabled={form.isSubmitDisabled}
         >
           Создать ключ

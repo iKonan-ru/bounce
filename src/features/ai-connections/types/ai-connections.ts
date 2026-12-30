@@ -27,6 +27,8 @@ export interface CopyFieldProps {
   value: string;
   /** Сообщение после копирования */
   copiedText: string;
+  /** Что скрыто за точками до нажатия на глазик; без него значение видно сразу */
+  secretName?: string;
 }
 
 /** Состояние и действия создания ключа */

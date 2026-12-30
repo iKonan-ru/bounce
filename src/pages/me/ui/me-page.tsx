@@ -142,7 +142,7 @@ export function MePage(): ReactNode {
 
         <PushSection />
 
-        <AiSection />
+        {me.canCreateProjects && <AiSection />}
 
         {me.isAdmin ? <AdminLinks /> : <InvitedLink userId={me.id} />}
 

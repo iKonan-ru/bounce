@@ -21,6 +21,20 @@ export function ConnectPage(): ReactNode {
     return <Navigate to={me ? '/setup-2fa' : '/login'} />;
   }
 
+  if (!me.canCreateProjects) {
+    return (
+      <LinkLayout title="Подключить ИИ нельзя">
+        <p className="mb-6 text-sm text-dim">
+          Это могут только администратор и те, кому он разрешил создавать
+          проекты.
+        </p>
+        <Button asChild variant="secondary" size="lg">
+          <Link to="/">Перейти в Bounce</Link>
+        </Button>
+      </LinkLayout>
+    );
+  }
+
   if (!request || client.isError) {
     return (
       <LinkLayout title="Не удалось подключить">
