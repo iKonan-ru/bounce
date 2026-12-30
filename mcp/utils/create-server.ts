@@ -2,6 +2,7 @@ import { ClientResponseError } from 'pocketbase';
 import { z } from 'zod';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { McpServer } from '@modelcontextprotocol/server';
+import { readAudio } from '../api/audio';
 import { readFile } from '../api/files';
 import { listEvents, listNotes, listTodos, search } from '../api/lists';
 import { listMaterials, readMaterial } from '../api/materials';
@@ -33,6 +34,16 @@ const ID = z.string().regex(/^[a-z0-9]{1,20}$/);
 const PROJECT_ID = ID.optional().describe(
   'Id проекта из list_projects; без него - все доступные проекты'
 );
+
+/** Файл */
+const FILE_ID = z
+  .string()
+  .min(1)
+  .max(400)
+  .describe('file_id из list_projects, get_material или list_notes');
+
+/** Предел начала записи: сутки, секунды */
+const START_MAX = 86_400;
 
 /** Вид материала */
 const KIND = z.enum(['song', 'video', 'task']);
@@ -220,11 +231,33 @@ export function createServer(
       title: 'Файл',
       description:
         'Файл по file_id из list_projects, get_material или list_notes: обложка, трек, картинка, аудио или документ. Картинка и небольшой текстовый файл приходят сразу, для остальных - download_url: по нему файл скачивается без входа, пока ссылка действует.',
-      inputSchema: z.object({ file_id: z.string().min(1).max(400) }),
+      inputSchema: z.object({ file_id: FILE_ID }),
       ...READ_ONLY,
     },
     ({ file_id: fileId }) =>
       respondWith(async () => readFile(await openReader(), fileId, createLink))
+  );
+
+  server.registerTool(
+    'listen_audio',
+    {
+      title: 'Прослушать запись',
+      description:
+        'Звук трека или аудио из заметки прямо в ответе, до пяти минут за вызов. Только для моделей, которые принимают аудио на вход: если твоя модель не умеет слушать, не вызывай, а скажи об этом и дай ссылку из get_file.',
+      inputSchema: z.object({
+        file_id: FILE_ID,
+        start_seconds: z
+          .number()
+          .int()
+          .min(0)
+          .max(START_MAX)
+          .optional()
+          .describe('С какой секунды; для продолжения - next_start_seconds'),
+      }),
+      ...READ_ONLY,
+    },
+    ({ file_id: fileId, start_seconds: start }) =>
+      respondWith(async () => readAudio(await openReader(), fileId, start))
   );
 
   server.registerTool(

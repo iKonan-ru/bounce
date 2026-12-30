@@ -18,7 +18,8 @@ FROM web AS mcp-build
 RUN pnpm build:mcp
 
 FROM ${REGISTRY}/node:22-alpine AS mcp
-RUN apk add --no-cache tzdata
+# ffmpeg сжимает записи для моделей, которые умеют слушать
+RUN apk add --no-cache tzdata ffmpeg
 WORKDIR /mcp
 COPY --from=mcp-build /app/dist-mcp/main.js main.mjs
 USER node

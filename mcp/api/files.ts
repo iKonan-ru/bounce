@@ -97,19 +97,28 @@ export async function findFile(
   return entry;
 }
 
-/** Содержимое файла из PocketBase */
-export async function openFile(
+/** Адрес файла в PocketBase с токеном человека: только внутри сервера */
+export async function getFileUrl(
   { client }: Reader,
   { file_id: fileId }: FileEntry,
-  { method = 'GET', range, thumb }: FileQuery = {}
-): Promise<Response> {
+  thumb?: string
+): Promise<string> {
   const query = new URLSearchParams({ token: await client.files.getToken() });
 
   if (thumb) {
     query.set('thumb', thumb);
   }
 
-  return fetch(client.buildURL(`/api/files/${fileId}?${query.toString()}`), {
+  return client.buildURL(`/api/files/${fileId}?${query.toString()}`);
+}
+
+/** Содержимое файла из PocketBase */
+export async function openFile(
+  reader: Reader,
+  entry: FileEntry,
+  { method = 'GET', range, thumb }: FileQuery = {}
+): Promise<Response> {
+  return fetch(await getFileUrl(reader, entry, thumb), {
     method,
     headers: range ? { Range: range } : {},
   });
