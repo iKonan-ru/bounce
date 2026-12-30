@@ -3,9 +3,10 @@ import { z } from 'zod';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { McpServer } from '@modelcontextprotocol/server';
 import { readAudio } from '../api/audio';
-import { readFile } from '../api/files';
+import { readChunk, readFile } from '../api/files';
 import { listEvents, listNotes, listTodos, search } from '../api/lists';
 import { listMaterials, readMaterial } from '../api/materials';
+import { CHUNK_MAX_BYTES } from '../constants/files';
 import { INSTRUCTIONS, NOT_FOUND_STATUS, SCOPE } from '../constants/mcp';
 import { NOTES_MAX } from '../constants/records';
 import type { FileEntry } from '../types/files';
@@ -239,11 +240,33 @@ export function createServer(
   );
 
   server.registerTool(
+    'get_file_chunk',
+    {
+      title: 'Часть файла',
+      description:
+        'Часть исходного файла без сжатия в Base64 (data_base64), чтобы собрать его целиком, если download_url не открывается. Вызывай из кода и сохраняй на диск: в тексте чата Base64 бесполезен и займёт весь контекст. Следующая часть - с next_offset, его нет - файл закончился.',
+      inputSchema: z.object({
+        file_id: FILE_ID,
+        offset: z.number().int().min(0).describe('С какого байта'),
+        length: z
+          .number()
+          .int()
+          .min(1)
+          .max(CHUNK_MAX_BYTES)
+          .describe('Сколько байтов, до 2 МБ (2097152)'),
+      }),
+      ...READ_ONLY,
+    },
+    ({ file_id: fileId, offset, length }) =>
+      respond(async () => readChunk(await openReader(), fileId, offset, length))
+  );
+
+  server.registerTool(
     'listen_audio',
     {
       title: 'Прослушать запись',
       description:
-        'Звук трека или аудио из заметки прямо в ответе, до пяти минут за вызов. Только для моделей, которые принимают аудио на вход: если твоя модель не умеет слушать, не вызывай, а скажи об этом и дай ссылку из get_file.',
+        'Звук трека или аудио из заметки прямо в ответе, до пяти минут за вызов. Для разбора сведения и мастеринга - high_quality, до двух минут за вызов. Только для моделей, которые принимают аудио на вход: если твоя модель не умеет слушать, не вызывай, а скажи об этом и дай ссылку из get_file.',
       inputSchema: z.object({
         file_id: FILE_ID,
         start_seconds: z
@@ -253,11 +276,17 @@ export function createServer(
           .max(START_MAX)
           .optional()
           .describe('С какой секунды; для продолжения - next_start_seconds'),
+        high_quality: z
+          .boolean()
+          .optional()
+          .describe('MP3 320 кбит/с вместо 96'),
       }),
       ...READ_ONLY,
     },
-    ({ file_id: fileId, start_seconds: start }) =>
-      respondWith(async () => readAudio(await openReader(), fileId, start))
+    ({ file_id: fileId, start_seconds: start, high_quality: isHigh }) =>
+      respondWith(async () =>
+        readAudio(await openReader(), fileId, start, isHigh)
+      )
   );
 
   server.registerTool(

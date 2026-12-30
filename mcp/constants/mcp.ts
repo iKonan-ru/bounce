@@ -22,6 +22,9 @@ export const REQUESTS_PER_MINUTE = 60;
 /** Подключение отозвано или токен истёк */
 export const UNAUTHORIZED_STATUS = 401;
 
+/** Начало части за концом файла */
+export const RANGE_STATUS = 416;
+
 /** Слишком много запросов */
 export const TOO_MANY_STATUS = 429;
 

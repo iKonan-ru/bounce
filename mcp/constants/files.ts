@@ -19,6 +19,9 @@ export const IMAGE_MAX_BYTES = 3 * 1024 * 1024;
 /** Текстовый файл больше этого - только ссылкой: ответ приложения ИИ ограничивают */
 export const TEXT_MAX_BYTES = 100 * 1024;
 
+/** Предел части файла: больше не помещается в память сервера, когда части просят сразу несколько */
+export const CHUNK_MAX_BYTES = 2 * 1024 * 1024;
+
 /** Картинки, которые умеют смотреть модели */
 export const IMAGE_TYPES: ReadonlySet<string> = new Set([
   'image/jpeg',

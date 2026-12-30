@@ -3,6 +3,7 @@ import type { Song } from '@/entities/song';
 import type { Video } from '@/entities/video';
 import type { VideoPost } from '@/entities/video-post';
 import { Collections, getCollection } from '@/shared/api';
+import type { AbstractObject } from '@/shared/types';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import {
   DOWNLOAD_MINUTES,
@@ -12,6 +13,7 @@ import {
   TEXT_NAME_RE,
   THUMBS,
 } from '../constants/files';
+import { RANGE_STATUS } from '../constants/mcp';
 import type { FileEntry, FileQuery } from '../types/files';
 import type { Reader } from '../types/mcp';
 import {
@@ -220,4 +222,42 @@ export async function readFile(
     { type: 'text', text: JSON.stringify(about) },
     ...(await readContent(reader, entry, response)),
   ];
+}
+
+/** Часть исходного файла в Base64: приложение без доступа к ссылке собирает файл из частей */
+export async function readChunk(
+  reader: Reader,
+  fileId: string,
+  offset: number,
+  length: number
+): Promise<AbstractObject> {
+  const entry = await findFile(reader, fileId);
+  const response = await openFile(reader, entry, {
+    range: `bytes=${offset}-${offset + length - 1}`,
+  });
+
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(
+      response.status === RANGE_STATUS
+        ? 'Файл короче: с этого места данных нет.'
+        : 'Файл не открылся, попробуйте позже.'
+    );
+  }
+
+  const bytes = Buffer.from(await response.arrayBuffer());
+  // "bytes 0-99/1000": после черты - размер всего файла
+  const total = Number(response.headers.get('content-range')?.split('/')[1]);
+  const end = offset + bytes.length;
+
+  return {
+    name: entry.name,
+    type: getType(response),
+    offset,
+    length: bytes.length,
+    size_bytes: total,
+    // у последней части продолжения нет
+    next_offset: end < total ? end : undefined,
+    data_base64: bytes.toString('base64'),
+  };
 }

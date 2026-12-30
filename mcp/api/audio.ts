@@ -2,11 +2,11 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import {
-  AUDIO_BITRATE,
   AUDIO_FORMATS,
+  AUDIO_HIGH,
   AUDIO_MAX_BYTES,
+  AUDIO_NORMAL,
   AUDIO_PROTOCOLS,
-  AUDIO_SECONDS,
   AUDIO_TIMEOUT_MS,
   AUDIO_TYPE,
 } from '../constants/audio';
@@ -22,7 +22,11 @@ const BYTE_BITS = 8;
 let isBusy = false;
 
 /** Часть записи в MP3 */
-async function compress(url: string, start: number): Promise<Buffer> {
+async function compress(
+  url: string,
+  start: number,
+  quality: typeof AUDIO_NORMAL
+): Promise<Buffer> {
   if (isBusy) {
     throw new Error('Готовится другая запись, повторите через минуту.');
   }
@@ -36,9 +40,9 @@ async function compress(url: string, start: number): Promise<Buffer> {
         ...['-nostdin', '-loglevel', 'error', '-threads', '1'],
         ...['-protocol_whitelist', AUDIO_PROTOCOLS],
         ...['-format_whitelist', AUDIO_FORMATS],
-        ...['-ss', String(start), '-i', url, '-t', String(AUDIO_SECONDS)],
+        ...['-ss', String(start), '-i', url, '-t', String(quality.seconds)],
         ...['-map', '0:a:0', '-map_metadata', '-1', '-ac', '2', '-ar', '44100'],
-        ...['-b:a', String(AUDIO_BITRATE), '-write_xing', '0'],
+        ...['-b:a', String(quality.bitrate), '-write_xing', '0'],
         ...['-id3v2_version', '0', '-f', 'mp3', 'pipe:1'],
       ],
       {
@@ -62,16 +66,19 @@ async function compress(url: string, start: number): Promise<Buffer> {
 export async function readAudio(
   reader: Reader,
   fileId: string,
-  start = 0
+  start = 0,
+  isHigh = false
 ): Promise<CallToolResult['content']> {
   const entry = await findFile(reader, fileId);
-  const audio = await compress(await getFileUrl(reader, entry), start);
+  const quality = isHigh ? AUDIO_HIGH : AUDIO_NORMAL;
+  const url = await getFileUrl(reader, entry);
+  const audio = await compress(url, start, quality);
 
   if (audio.length === 0) {
     throw new Error('Запись короче: с этого места звука нет.');
   }
 
-  const seconds = Math.round((audio.length * BYTE_BITS) / AUDIO_BITRATE);
+  const seconds = Math.round((audio.length * BYTE_BITS) / quality.bitrate);
   const about = {
     name: entry.name,
     kind: entry.kind,
@@ -79,8 +86,9 @@ export async function readAudio(
     seconds,
     // часть полная - запись может продолжаться
     next_start_seconds:
-      seconds >= AUDIO_SECONDS ? start + AUDIO_SECONDS : undefined,
-    note: 'Звук сжат в MP3 для прослушивания; оригинал - через get_file.',
+      seconds >= quality.seconds ? start + quality.seconds : undefined,
+    bitrate_kbps: quality.bitrate / 1000,
+    note: 'Звук сжат в MP3 для прослушивания. Измерять громкость, пики и спектр - по оригиналу из get_file.',
   };
 
   return [
